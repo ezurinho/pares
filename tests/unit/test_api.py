@@ -46,6 +46,13 @@ def test_graph_without_lake_has_nodes_and_no_edges(tmp_path: Path) -> None:
     assert all(node["points"] == 0 for node in payload["nodes"])
 
 
+def test_graph_cache_is_keyed_by_window(tmp_path: Path) -> None:
+    client = _empty_client(tmp_path)
+    assert client.get("/api/graph?days=30").json()["window_days"] == 30
+    assert client.get("/api/graph?days=365").json()["window_days"] == 365
+    assert client.get("/api/graph?days=30").json()["window_days"] == 30
+
+
 def test_index_is_served() -> None:
     response = _client().get("/")
     assert response.status_code == 200

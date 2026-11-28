@@ -28,6 +28,9 @@
     let pointer = { x: 0, y: 0 };
     let clock = 0;
     let raf = null;
+    let lastPayload = null;
+    // Adjacency is rebuilt only when the data changes, never inside the frame.
+    let neighboursOf = new Map();
 
     function colorFor(group) {
       return GROUP_COLORS[group] ?? FALLBACK;
@@ -61,6 +64,11 @@
       });
       byId = new Map(nodes.map((node) => [node.symbol, node]));
       edges = payload.edges.filter((edge) => byId.has(edge.a) && byId.has(edge.b));
+      neighboursOf = new Map(nodes.map((node) => [node.symbol, new Set()]));
+      for (const edge of edges) {
+        neighboursOf.get(edge.a)?.add(edge.b);
+        neighboursOf.get(edge.b)?.add(edge.a);
+      }
 
       for (let step = 0; step < 380; step += 1) simulate();
       separate();
@@ -201,13 +209,7 @@
 
       for (const node of nodes) {
         const isFocus = node.symbol === focus;
-        const incident =
-          focus &&
-          edges.some(
-            (edge) =>
-              (edge.a === focus && edge.b === node.symbol) ||
-              (edge.b === focus && edge.a === node.symbol),
-          );
+        const incident = focus && neighboursOf.get(focus)?.has(node.symbol);
         const dim = focus && !isFocus && !incident ? 0.28 : 1;
         const radius = radiusFor(node);
         const scale = isFocus ? 1.35 : 1;
@@ -363,8 +365,12 @@
     });
 
     new ResizeObserver(() => {
-      if (!nodes.length) return;
+      if (!lastPayload || !nodes.length) return;
       layout(lastPayload);
+      // The cursor is no longer where the tooltip was anchored.
+      hover = null;
+      tip.hidden = true;
+      draw();
     }).observe(canvas);
 
     document.addEventListener("visibilitychange", () => {
@@ -372,11 +378,13 @@
       else start();
     });
 
-    let lastPayload = null;
-
     return {
       setData(payload) {
+        // New data invalidates both the hover target and the tooltip numbers.
         lastPayload = payload;
+        hover = null;
+        tip.hidden = true;
+        canvas.style.cursor = "default";
         layout(payload);
         draw();
         start();
