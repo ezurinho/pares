@@ -209,7 +209,7 @@
               (edge.b === focus && edge.a === node.symbol),
           );
         const dim = focus && !isFocus && !incident ? 0.28 : 1;
-        const radius = radiusFor(node || 0);
+        const radius = radiusFor(node);
         const scale = isFocus ? 1.35 : 1;
 
         ctx.globalAlpha = dim;
@@ -327,9 +327,10 @@
       if (!chip) return;
       chip.textContent = `${payload.nodes.length} símbolos · ${payload.edges.length} enlaces`;
       if (sub) {
+        const threshold = (payload.min_rho ?? 0.45).toFixed(2).replace(".", ",");
         sub.textContent =
-          `Retornos diarios · ${payload.window_days} d · |ρ| ≥ 0,45 · ` +
-          `aristas = 3 correlaciones más fuertes por símbolo`;
+          `Retornos diarios · ${payload.window_days} d · |ρ| ≥ ${threshold} · ` +
+          `aristas = ${payload.top ?? 3} correlaciones más fuertes por símbolo`;
       }
     }
 

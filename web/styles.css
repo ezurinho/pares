@@ -28,6 +28,9 @@ body {
   -webkit-font-smoothing: antialiased;
   display: grid;
   grid-template-rows: 56px minmax(0, 1fr) 34px;
+  /* Without an explicit column the implicit one is auto-sized: a wide child
+     (the coverage table) stretches the page instead of scrolling inside it. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
@@ -220,7 +223,7 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
   gap: 18px;
   align-items: stretch;
 }
-.graph-wrap { position: relative; height: 380px; }
+.graph-wrap { position: relative; height: 380px; min-width: 0; }
 .graph-top {
   list-style: none;
   margin: 0;
@@ -305,7 +308,7 @@ tbody tr:hover { background: var(--surface-2); }
 }
 
 @media (max-width: 1080px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
   .rail { border-right: 0; border-bottom: 1px solid var(--line); max-height: 168px; }
   .symbols { display: flex; overflow-x: auto; gap: 4px; }
   .group-label { display: none; }

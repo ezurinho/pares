@@ -18,6 +18,8 @@ lectura; el motor estadístico y el backtest walk-forward son la Fase 2.
   entre venues. Los outliers se miden y se reportan, pero no bloquean la admisión.
 - Sirve un tablero local en `127.0.0.1:8088` con precios, funding, base entre
   venues y el estado de cada serie.
+- Dibuja la **red de pares**: correlación de retornos diarios entre los 23
+  símbolos, calculada del lake, con el ranking de los pares más acoplados.
 
 Sin datos inventados: si una serie no existe, el tablero lo dice.
 

@@ -34,6 +34,31 @@ class ApiError(ValueError):
     pass
 
 
+def build_edges(corr: pd.DataFrame, min_rho: float, top: int) -> list[dict]:
+    """Undirected edge set: union of each node's strongest correlations.
+
+    A pair must survive even when it only appears in the ranking of the
+    alphabetically later symbol; filtering by ``left < right`` silently drops
+    half the network and leaves nodes isolated.
+    """
+    seen: dict[tuple[str, str], float] = {}
+    for left in corr.columns:
+        row = corr.loc[left].drop(labels=[left], errors="ignore").dropna()
+        if row.empty:
+            continue
+        ranked = row.reindex(row.abs().sort_values(ascending=False).index).head(top)
+        for right, rho in ranked.items():
+            if abs(rho) < min_rho:
+                continue
+            key = (left, right) if left < right else (right, left)
+            current = seen.get(key)
+            if current is None or abs(rho) > abs(current):
+                seen[key] = float(rho)
+    return [
+        {"a": a, "b": b, "rho": round(rho, 3)} for (a, b), rho in sorted(seen.items())
+    ]
+
+
 class DashboardData:
     def __init__(self, cfg: AppConfig, ttl_s: float = 30.0) -> None:
         self.cfg = cfg
@@ -43,7 +68,7 @@ class DashboardData:
         self.thresholds = QualityThresholds()
         self._overview: tuple[float, dict] | None = None
         self._report: tuple[float, dict | None] | None = None
-        self._graph: tuple[float, dict] | None = None
+        self._graph: dict[tuple[int, float], tuple[float, dict]] = {}
 
     # -- quality report ---------------------------------------------------
     def _latest_report(self) -> dict | None:
@@ -292,10 +317,11 @@ class DashboardData:
         drawing stays readable with 23 symbols and reflects the actual window.
         """
         now = time.monotonic()
-        if self._graph and now - self._graph[0] < 300.0:
-            return self._graph[1]
-
         days = max(14, min(days, 400))
+        cache_key = (days, round(min_rho, 4))
+        cached = self._graph.get(cache_key)
+        if cached and now - cached[0] < 300.0:
+            return cached[1]
         start = int(time.time() * 1000) - days * 86_400_000
         returns: dict[str, pd.Series] = {}
         adv: dict[str, float] = {}
@@ -332,25 +358,17 @@ class DashboardData:
         if len(returns) >= 2:
             frame = pd.DataFrame(returns)
             corr = frame.corr(min_periods=max(10, days // 3))
-            for left in corr.columns:
-                row = corr.loc[left].drop(labels=[left], errors="ignore").dropna()
-                if row.empty:
-                    continue
-                ranked = row.reindex(row.abs().sort_values(ascending=False).index).head(top)
-                for right, rho in ranked.items():
-                    if abs(rho) < min_rho or left >= right:
-                        continue
-                    edges.append(
-                        {"a": left, "b": right, "rho": round(float(rho), 3)}
-                    )
+            edges = build_edges(corr, min_rho, top)
 
         payload = {
             "window_days": days,
+            "min_rho": min_rho,
+            "top": top,
             "nodes": nodes,
             "edges": sorted(edges, key=lambda e: -abs(e["rho"])),
             "computed_at": int(time.time() * 1000),
         }
-        self._graph = (now, payload)
+        self._graph[cache_key] = (now, payload)
         return payload
 
     def funding(self, symbol: str, days: int) -> dict:

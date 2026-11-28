@@ -287,6 +287,15 @@ async function loadSymbol() {
   }
 }
 
+async function loadGraph() {
+  try {
+    graphView.setData(await getJSON(`/api/graph?days=${state.days}`));
+  } catch (error) {
+    // The graph is informational: a failure must not blank the dashboard.
+    console.warn("graph unavailable", error);
+  }
+}
+
 function applyFilter() {
   const query = $("#filter").value.trim().toUpperCase();
   let group = null;
@@ -398,7 +407,7 @@ $("#range-seg").addEventListener("click", (event) => {
   if (!button) return;
   state.days = Number(button.dataset.days);
   for (const el of $("#range-seg").children) el.classList.toggle("on", el === button);
-  loadSymbol().catch(reportError);
+  Promise.all([loadSymbol(), loadGraph()]).catch(reportError);
 });
 
 $("#filter").addEventListener("input", applyFilter);
@@ -425,12 +434,7 @@ async function refresh() {
     renderTable(overview);
     tickClock();
     await loadSymbol();
-    try {
-      graphView.setData(await getJSON(`/api/graph?days=${state.days}`));
-    } catch (error) {
-      // The graph is informational: a failure must not blank the dashboard.
-      console.warn("graph unavailable", error);
-    }
+    await loadGraph();
   } finally {
     refreshing = false;
   }

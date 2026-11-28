@@ -6,7 +6,9 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-from pares.api.data import DashboardData
+import pandas as pd
+
+from pares.api.data import DashboardData, build_edges
 from pares.config.loaders import AppConfig, load_config
 
 VENUE = "okx"
@@ -51,6 +53,28 @@ def _funding_entry(spec) -> dict:
         "passed": True,
         "failures": [],
     }
+
+
+def test_build_edges_keeps_pairs_found_from_either_side() -> None:
+    # A's strongest partner is C, so the A-B pair only shows up in B's ranking.
+    # Filtering by "left < right" would drop it and leave B isolated.
+    corr = pd.DataFrame(
+        [[1.0, 0.9, 0.95], [0.9, 1.0, 0.1], [0.95, 0.1, 1.0]],
+        index=["A", "B", "C"],
+        columns=["A", "B", "C"],
+    )
+    edges = build_edges(corr, min_rho=0.45, top=1)
+    pairs = {tuple(sorted((edge["a"], edge["b"]))) for edge in edges}
+    assert pairs == {("A", "B"), ("A", "C")}
+    assert len(edges) == 2
+
+
+def test_build_edges_deduplicates_and_filters_by_threshold() -> None:
+    corr = pd.DataFrame(
+        [[1.0, 0.8], [0.8, 1.0]], index=["A", "B"], columns=["A", "B"]
+    )
+    assert build_edges(corr, min_rho=0.45, top=3) == [{"a": "A", "b": "B", "rho": 0.8}]
+    assert build_edges(corr, min_rho=0.9, top=3) == []
 
 
 def test_empty_lake_reports_missing_not_failed(tmp_path: Path) -> None:
