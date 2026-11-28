@@ -5,7 +5,8 @@ There is no synthetic data: a panel with nothing to show says so.
 
 The overview prefers the latest `verify-data` report because it already computed
 coverage over all 46 series; recomputing it on every cold cache costs seconds.
-When no report exists, the live path runs the same checks.
+When a report is missing or incomplete, the live path runs the same checks and
+the payload says which source each row came from.
 """
 
 from __future__ import annotations
@@ -14,9 +15,8 @@ import json
 import time
 from pathlib import Path
 
-import pandas as pd
-
 from pares.config.loaders import AppConfig
+from pares.config.models import SymbolSpec
 from pares.domain.types import Market
 from pares.lake.reader import LakeReader
 from pares.quality.checks import (
@@ -72,6 +72,70 @@ class DashboardData:
             "failed": sum(1 for c in checks if not c.get("passed")),
         }
 
+    # -- rows -------------------------------------------------------------
+    @staticmethod
+    def _row(
+        spec: SymbolSpec,
+        market: Market,
+        *,
+        rows: int,
+        coverage: float,
+        max_gap_bars: int,
+        last_ts: int | None,
+        passed: bool,
+        failures: list[str],
+    ) -> dict:
+        return {
+            "symbol": spec.symbol,
+            "group": spec.group,
+            "market": market.value,
+            "rows": rows,
+            "coverage": coverage,
+            "max_gap_bars": max_gap_bars,
+            "last_ts": last_ts,
+            "passed": passed,
+            "failures": failures,
+        }
+
+    def _from_report(self, spec: SymbolSpec, market: Market, entry: dict) -> dict:
+        return self._row(
+            spec,
+            market,
+            rows=int(entry["rows"]),
+            coverage=float(entry.get("coverage") or 0.0),
+            max_gap_bars=int(entry.get("max_gap_bars") or 0),
+            last_ts=entry.get("last_ts"),
+            passed=bool(entry.get("passed")),
+            failures=entry.get("failures") or [],
+        )
+
+    def _from_lake(self, spec: SymbolSpec, market: Market, key: str) -> dict:
+        frame = self.reader.read_bars(
+            venue=self.venue, market=market.value, symbol=spec.symbol, timeframe=TF
+        )
+        if frame.empty:
+            return self._row(
+                spec,
+                market,
+                rows=0,
+                coverage=0.0,
+                max_gap_bars=0,
+                last_ts=None,
+                passed=False,
+                failures=["sin datos"],
+            )
+        checks = check_bars(frame, name=key, timeframe=TF, thresholds=self.thresholds)
+        return self._row(
+            spec,
+            market,
+            rows=checks.rows,
+            coverage=round(checks.coverage, 6),
+            max_gap_bars=checks.max_gap_bars,
+            last_ts=checks.last_ts,
+            passed=checks.passed,
+            failures=checks.failures,
+        )
+
     # -- overview ---------------------------------------------------------
     def overview(self) -> dict:
         now = time.monotonic()
@@ -86,78 +150,29 @@ class DashboardData:
         series: list[dict] = []
         funding: list[dict] = []
         last_bar = 0
-        live = False
+        reported = 0
 
         for spec in self.cfg.universe.symbols:
             for market in (Market.SPOT, Market.PERP):
                 key = f"{self.venue}/{market.value}/{spec.symbol}/{TF}"
-                row = index.get(key)
-                if row and row.get("rows"):
-                    last_bar = max(last_bar, int(row.get("last_ts") or 0))
-                    series.append(
-                        {
-                            "symbol": spec.symbol,
-                            "group": spec.group,
-                            "market": market.value,
-                            "rows": int(row["rows"]),
-                            "coverage": float(row.get("coverage") or 0.0),
-                            "max_gap_bars": int(row.get("max_gap_bars") or 0),
-                            "last_ts": row.get("last_ts"),
-                            "passed": bool(row.get("passed")),
-                            "failures": row.get("failures") or [],
-                        }
-                    )
-                    continue
-
-                live = True
-                frame = self.reader.read_bars(
-                    venue=self.venue, market=market.value, symbol=spec.symbol, timeframe=TF
-                )
-                if frame.empty:
-                    series.append(
-                        {
-                            "symbol": spec.symbol,
-                            "group": spec.group,
-                            "market": market.value,
-                            "rows": 0,
-                            "coverage": 0.0,
-                            "max_gap_bars": 0,
-                            "last_ts": None,
-                            "passed": False,
-                            "failures": ["sin datos"],
-                        }
-                    )
-                    continue
-                checks = check_bars(
-                    frame,
-                    name=key,
-                    timeframe=TF,
-                    thresholds=self.thresholds,
-                )
-                last_bar = max(last_bar, int(checks.last_ts or 0))
-                series.append(
-                    {
-                        "symbol": spec.symbol,
-                        "group": spec.group,
-                        "market": market.value,
-                        "rows": checks.rows,
-                        "coverage": round(checks.coverage, 6),
-                        "max_gap_bars": checks.max_gap_bars,
-                        "last_ts": checks.last_ts,
-                        "passed": checks.passed,
-                        "failures": checks.failures,
-                    }
-                )
+                entry = index.get(key)
+                if entry and entry.get("rows"):
+                    reported += 1
+                    row = self._from_report(spec, market, entry)
+                else:
+                    row = self._from_lake(spec, market, key)
+                last_bar = max(last_bar, int(row["last_ts"] or 0))
+                series.append(row)
 
             funding_key = f"{self.venue}/funding/{spec.symbol}"
-            frow = index.get(funding_key)
-            if frow and frow.get("rows"):
+            fentry = index.get(funding_key)
+            if fentry and fentry.get("rows"):
                 funding.append(
                     {
                         "symbol": spec.symbol,
-                        "rows": int(frow["rows"]),
-                        "last_ts": frow.get("last_ts"),
-                        "interval_h": int(frow.get("interval_h") or 8),
+                        "rows": int(fentry["rows"]),
+                        "last_ts": fentry.get("last_ts"),
+                        "interval_h": int(fentry.get("interval_h") or 8),
                     }
                 )
                 continue
@@ -173,7 +188,13 @@ class DashboardData:
                     }
                 )
 
-        summary = self._report_summary(report)
+        if reported == 0:
+            source = "live"
+        elif reported == len(series):
+            source = "report"
+        else:
+            source = "mixed"
+
         payload = {
             "generated_at": int(time.time() * 1000),
             "mode": self.cfg.settings.mode,
@@ -184,10 +205,10 @@ class DashboardData:
             },
             "universe_size": len(self.cfg.universe.symbols),
             "last_bar_ts": last_bar or None,
-            "series_source": "live" if live else "report",
+            "series_source": source,
             "series": series,
             "funding": funding,
-            "quality": summary,
+            "quality": self._report_summary(report),
             "strategy": {
                 "entry_z": self.cfg.strategy.entry_z,
                 "exit_z": self.cfg.strategy.exit_z,
@@ -201,7 +222,7 @@ class DashboardData:
         return payload
 
     # -- series -----------------------------------------------------------
-    def _symbol(self, symbol: str):
+    def _symbol(self, symbol: str) -> SymbolSpec:
         spec = self.cfg.universe.by_symbol().get(symbol.upper())
         if spec is None:
             raise ApiError(f"symbol not in universe: {symbol}")
@@ -229,42 +250,33 @@ class DashboardData:
         spec = self._symbol(symbol)
         days = max(1, min(days, 400))
         start = int(time.time() * 1000) - days * 86_400_000
+        reference = self.cfg.settings.secondary_venue
+        empty = {
+            "symbol": spec.symbol,
+            "venue": self.venue,
+            "reference": reference,
+            "t": [],
+            "bps": [],
+            "available": False,
+        }
         primary = self.reader.read_bars(
             venue=self.venue, market="spot", symbol=spec.symbol, timeframe=TF, start_ms=start
         )
         secondary = self.reader.read_bars(
-            venue=self.cfg.settings.secondary_venue,
-            market="spot",
-            symbol=spec.symbol,
-            timeframe=TF,
-            start_ms=start,
+            venue=reference, market="spot", symbol=spec.symbol, timeframe=TF, start_ms=start
         )
         if primary.empty or secondary.empty:
-            return {
-                "symbol": spec.symbol,
-                "venue": self.venue,
-                "reference": self.cfg.settings.secondary_venue,
-                "t": [],
-                "bps": [],
-                "available": False,
-            }
+            return empty
         merged = primary[["open_ts", "close"]].merge(
             secondary[["open_ts", "close"]], on="open_ts", suffixes=("_a", "_b")
         )
         if merged.empty:
-            return {
-                "symbol": spec.symbol,
-                "venue": self.venue,
-                "reference": self.cfg.settings.secondary_venue,
-                "t": [],
-                "bps": [],
-                "available": False,
-            }
+            return empty
         bps = (merged["close_a"] / merged["close_b"] - 1.0) * 10_000
         return {
             "symbol": spec.symbol,
             "venue": self.venue,
-            "reference": self.cfg.settings.secondary_venue,
+            "reference": reference,
             "available": True,
             "t": (merged["open_ts"] // 1000).astype("int64").tolist(),
             "bps": bps.astype(float).round(2).tolist(),

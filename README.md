@@ -10,11 +10,12 @@ lectura; el motor estadístico y el backtest walk-forward son la Fase 2.
 ## Qué hace hoy
 
 - Descarga velas de 1 h de spot y perp en OKX, y una segunda fuente (Gate) para
-  control cruzado, con reanudación idempotente.
+  BTC como control cruzado de precios, con reanudación idempotente.
 - Guarda todo en un lake Parquet inmutable (`data/lake/...`) con escritura atómica
   y deduplicado por `open_ts`.
-- Pasa un gate de calidad: cobertura, huecos, duplicados, barras planas, outliers,
-  alineación a la grilla, *funding* completo y divergencia entre venues.
+- Pasa un gate de calidad: cobertura, huecos, duplicados, barras planas,
+  alineación a la grilla, *funding* (tolera una liquidación perdida) y divergencia
+  entre venues. Los outliers se miden y se reportan, pero no bloquean la admisión.
 - Sirve un tablero local en `127.0.0.1:8088` con precios, funding, base entre
   venues y el estado de cada serie.
 

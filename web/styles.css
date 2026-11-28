@@ -152,6 +152,7 @@ body {
 .sym[aria-current="true"] { background: var(--accent-soft); color: #ede2ff; }
 .sym .flag { font: 500 10px/1 var(--mono); color: var(--muted); }
 .sym .flag.bad { color: var(--bad); }
+.sym .flag.none { color: var(--muted); opacity: 0.55; }
 
 .rail-foot {
   padding: 10px 12px;
@@ -236,6 +237,7 @@ tbody tr:hover { background: var(--surface-2); }
 .tag.ok { color: var(--ok); }
 .tag.bad { color: var(--bad); }
 .muted { color: var(--muted); }
+.tag.muted { color: var(--muted); opacity: 0.7; font-weight: 500; }
 
 .foot {
   display: flex;

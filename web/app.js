@@ -10,6 +10,7 @@ const int = new Intl.NumberFormat("es-AR");
 
 const state = { symbol: "BTC", market: "spot", days: 90, overview: null };
 const charts = { price: null, funding: null, basis: null };
+const REFRESH_MS = 60_000;
 
 /* ---------- formatting ---------- */
 
@@ -131,6 +132,14 @@ function ensureChart(kind) {
   return charts[kind];
 }
 
+function mount(kind, hasData, data, emptyText) {
+  $(`#${kind}-chart`).hidden = !hasData;
+  const empty = $(`#${kind}-empty`);
+  empty.hidden = hasData;
+  if (emptyText) empty.textContent = emptyText;
+  if (hasData) ensureChart(kind).setData(data);
+}
+
 /* ---------- data ---------- */
 
 async function getJSON(url) {
@@ -159,7 +168,10 @@ function renderFacts(ov) {
 }
 
 function renderSymbols(ov) {
-  const failed = new Set(ov.series.filter((row) => !row.passed).map((row) => row.symbol));
+  const missing = new Set(ov.series.filter((row) => row.rows === 0).map((row) => row.symbol));
+  const failed = new Set(
+    ov.series.filter((row) => row.rows > 0 && !row.passed).map((row) => row.symbol),
+  );
   const groups = new Map();
   for (const row of ov.series.filter((s) => s.market === "spot")) {
     const list = groups.get(row.group) ?? [];
@@ -169,12 +181,14 @@ function renderSymbols(ov) {
   $("#symbols").innerHTML = [...groups.entries()]
     .map(([group, names]) => {
       const items = names
-        .map(
-          (name) =>
+        .map((name) => {
+          const flag = missing.has(name) ? "–" : failed.has(name) ? "!" : "ok";
+          const tone = missing.has(name) ? "none" : failed.has(name) ? "bad" : "";
+          return (
             `<button class="sym" data-symbol="${name}" aria-current="${name === state.symbol}">` +
-            `<span>${name}</span><span class="flag ${failed.has(name) ? "bad" : ""}">` +
-            `${failed.has(name) ? "!" : "ok"}</span></button>`,
-        )
+            `<span>${name}</span><span class="flag ${tone}">${flag}</span></button>`
+          );
+        })
         .join("");
       return `<div class="group-label">${group}</div>${items}`;
     })
@@ -191,9 +205,11 @@ function renderTable(ov) {
       const fundingCell = fund
         ? `${int.format(fund.rows)} · ${fund.interval_h} h`
         : `<span class="muted">—</span>`;
-      const status = row.passed
-        ? '<span class="tag ok">pass</span>'
-        : `<span class="tag bad" title="${(row.failures || []).join("; ")}">fail</span>`;
+      let status;
+      if (row.rows === 0) status = '<span class="tag muted">sin datos</span>';
+      else if (row.passed) status = '<span class="tag ok">pass</span>';
+      else
+        status = `<span class="tag bad" title="${(row.failures || []).join("; ")}">fail</span>`;
       return (
         `<tr><td>${row.symbol} · ${row.market}</td>` +
         `<td class="num">${row.rows ? int.format(row.rows) : "—"}</td>` +
@@ -205,15 +221,21 @@ function renderTable(ov) {
       );
     })
     .join("");
-  $("#coverage tbody").innerHTML = rows;
+
+  const body = $("#coverage tbody");
+  const scroll = $(".table-scroll").scrollTop;
+  body.innerHTML = rows;
+  $(".table-scroll").scrollTop = scroll;
 
   const quality = ov.quality;
   const asOf = quality?.generated_at ? quality.generated_at.slice(0, 10) : null;
+  const sources = {
+    report: asOf ? `del gate de calidad del ${asOf}` : "del gate de calidad",
+    live: "recalculado sobre el lake",
+    mixed: "mixto: reporte y lake",
+  };
   $("#coverage-sub").textContent =
-    `${ov.series.length} series · 1 h · ` +
-    (ov.series_source === "report" && asOf
-      ? `del gate de calidad del ${asOf}`
-      : "recalculado sobre el lake");
+    `${ov.series.length} series · 1 h · ${sources[ov.series_source] ?? sources.live}`;
 
   const chip = $("#quality-chip");
   if (!quality) {
@@ -227,14 +249,8 @@ function renderTable(ov) {
   }
 }
 
-function setChartSubtitle(text) {
-  $("#chart-sub").textContent = text;
-}
-
 async function loadSymbol() {
-  const symbol = state.symbol;
-  const market = state.market;
-  const days = state.days;
+  const { symbol, market, days } = state;
   $("#chart-title").textContent = `${symbol} · ${market}`;
 
   const [series, funding, basis] = await Promise.all([
@@ -244,38 +260,54 @@ async function loadSymbol() {
   ]);
 
   const hasPrice = series.t.length > 0;
-  $("#price-chart").hidden = !hasPrice;
-  $("#price-empty").hidden = hasPrice;
-  if (hasPrice) {
-    ensureChart("price").setData([series.t, series.c]);
-    const last = series.c[series.c.length - 1];
-    setChartSubtitle(`Cierre de 1 h en UTC · ${fmtPrice(last)} USD · ${days} días`);
-  }
+  mount(
+    "price",
+    hasPrice,
+    [series.t, series.c],
+    "Sin velas para esta serie en el rango.",
+  );
+  $("#chart-sub").textContent = hasPrice
+    ? `Cierre de 1 h en UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} días`
+    : "Sin datos";
 
   const hasFunding = funding.t.length > 0;
-  $("#funding-chart").hidden = !hasFunding;
-  $("#funding-empty").hidden = hasFunding;
-  if (hasFunding) {
-    ensureChart("funding").setData([funding.t, funding.rate]);
-    const lastRate = funding.rate[funding.rate.length - 1];
-    $("#funding-sub").textContent =
-      `OKX · última ${lastRate.toFixed(4)}% · ${funding.t.length} liquidaciones`;
-  } else {
-    $("#funding-sub").textContent = "OKX · sin liquidaciones en el rango";
-  }
+  mount("funding", hasFunding, [funding.t, funding.rate], "Sin liquidaciones en el rango.");
+  $("#funding-sub").textContent = hasFunding
+    ? `OKX · última ${funding.rate[funding.rate.length - 1].toFixed(4)}% · ${funding.t.length} liquidaciones`
+    : "OKX · sin liquidaciones";
 
   const hasBasis = basis.available && basis.t.length > 0;
-  $("#basis-chart").hidden = !hasBasis;
-  $("#basis-empty").hidden = hasBasis;
+  mount(
+    "basis",
+    hasBasis,
+    [basis.t, basis.bps],
+    `${basis.reference.toUpperCase()} no cubre este símbolo.`,
+  );
   if (hasBasis) {
-    ensureChart("basis").setData([basis.t, basis.bps]);
     const absc = basis.bps.map(Math.abs).sort((a, b) => a - b);
     $("#basis-sub").textContent =
       `|${basis.venue.toUpperCase()}−${basis.reference.toUpperCase()}| ` +
       `mediana ${quantile(absc, 0.5).toFixed(1)} pb · p95 ${quantile(absc, 0.95).toFixed(1)} pb`;
   } else {
-    $("#basis-sub").textContent = `${basis.reference.toUpperCase()} no cubre este símbolo`;
+    $("#basis-sub").textContent = "Diferencia de cierre, puntos base";
   }
+}
+
+function applyFilter() {
+  const query = $("#filter").value.trim().toUpperCase();
+  let group = null;
+  const groups = [];
+  for (const el of $("#symbols").children) {
+    if (el.classList.contains("group-label")) {
+      group = { label: el, shown: 0 };
+      groups.push(group);
+      continue;
+    }
+    const visible = query.length === 0 || el.dataset.symbol.includes(query);
+    el.hidden = !visible;
+    if (visible && group) group.shown += 1;
+  }
+  for (const entry of groups) entry.label.hidden = entry.shown === 0;
 }
 
 /* ---------- mesh ---------- */
@@ -355,22 +387,7 @@ $("#range-seg").addEventListener("click", (event) => {
   loadSymbol().catch(reportError);
 });
 
-$("#filter").addEventListener("input", (event) => {
-  const query = event.target.value.trim().toUpperCase();
-  let group = null;
-  const groups = [];
-  for (const el of $("#symbols").children) {
-    if (el.classList.contains("group-label")) {
-      group = { label: el, shown: 0 };
-      groups.push(group);
-      continue;
-    }
-    const visible = query.length === 0 || el.dataset.symbol.includes(query);
-    el.hidden = !visible;
-    if (visible && group) group.shown += 1;
-  }
-  for (const entry of groups) entry.label.hidden = entry.shown === 0;
-});
+$("#filter").addEventListener("input", applyFilter);
 
 function reportError(error) {
   console.error(error);
@@ -380,20 +397,31 @@ function reportError(error) {
 
 /* ---------- boot ---------- */
 
+async function refresh() {
+  const overview = await getJSON("/api/overview");
+  state.overview = overview;
+  renderFacts(overview);
+  renderSymbols(overview);
+  applyFilter();
+  renderTable(overview);
+  tickClock();
+  await loadSymbol();
+}
+
 async function boot() {
   drawMesh();
   setInterval(tickClock, 1000);
   try {
-    const overview = await getJSON("/api/overview");
-    state.overview = overview;
-    renderFacts(overview);
-    renderSymbols(overview);
-    renderTable(overview);
-    tickClock();
-    await loadSymbol();
+    await refresh();
   } catch (error) {
     reportError(error);
   }
+  setInterval(() => {
+    if (!document.hidden) refresh().catch(reportError);
+  }, REFRESH_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh().catch(reportError);
+  });
 }
 
 boot();

@@ -18,6 +18,7 @@ class Market(StrEnum):
     PERP = "perp"
 
 
+
 TIMEFRAME_MINUTES: dict[str, int] = {
     "1m": 1,
     "3m": 3,
