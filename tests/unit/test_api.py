@@ -22,8 +22,8 @@ def test_unknown_symbol_is_404() -> None:
     assert _client().get("/api/series/NOPE").status_code == 404
 
 
-def test_bad_market_is_404() -> None:
-    assert _client().get("/api/series/BTC?market=futures").status_code == 404
+def test_bad_market_is_400() -> None:
+    assert _client().get("/api/series/BTC?market=futures").status_code == 400
 
 
 def test_index_is_served() -> None:

@@ -210,7 +210,6 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .chart-sm { height: 150px; }
 .uplot { font-family: var(--mono) !important; }
 .u-legend { display: none; }
-.empty { margin: 8px 0 10px; color: var(--muted); font: 12px/1.4 var(--mono); }
 
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 
@@ -262,4 +261,9 @@ tbody tr:hover { background: var(--surface-2); }
 
 @media (prefers-reduced-motion: reduce) {
   #mesh { display: none; }
+}
+
+@media (max-width: 760px) {
+  #rules { display: none; }
+  .foot { justify-content: flex-end; }
 }

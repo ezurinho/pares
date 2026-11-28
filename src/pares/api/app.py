@@ -47,6 +47,8 @@ def create_app(cfg: AppConfig) -> FastAPI:
         market: str = Query("spot"),
         days: int = Query(90, ge=1, le=400),
     ) -> JSONResponse:
+        if market not in {"spot", "perp"}:
+            raise HTTPException(status_code=400, detail="market must be 'spot' or 'perp'")
         try:
             return JSONResponse(data.series(symbol, market, days))
         except ApiError as exc:

@@ -132,11 +132,8 @@ function ensureChart(kind) {
   return charts[kind];
 }
 
-function mount(kind, hasData, data, emptyText) {
+function mount(kind, hasData, data) {
   $(`#${kind}-chart`).hidden = !hasData;
-  const empty = $(`#${kind}-empty`);
-  empty.hidden = hasData;
-  if (emptyText) empty.textContent = emptyText;
   if (hasData) ensureChart(kind).setData(data);
 }
 
@@ -260,36 +257,26 @@ async function loadSymbol() {
   ]);
 
   const hasPrice = series.t.length > 0;
-  mount(
-    "price",
-    hasPrice,
-    [series.t, series.c],
-    "Sin velas para esta serie en el rango.",
-  );
+  mount("price", hasPrice, [series.t, series.c]);
   $("#chart-sub").textContent = hasPrice
     ? `Cierre de 1 h en UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} días`
-    : "Sin datos";
+    : "Sin velas de 1 h en el rango";
 
   const hasFunding = funding.t.length > 0;
-  mount("funding", hasFunding, [funding.t, funding.rate], "Sin liquidaciones en el rango.");
+  mount("funding", hasFunding, [funding.t, funding.rate]);
   $("#funding-sub").textContent = hasFunding
     ? `OKX · última ${funding.rate[funding.rate.length - 1].toFixed(4)}% · ${funding.t.length} liquidaciones`
-    : "OKX · sin liquidaciones";
+    : "OKX · sin liquidaciones en el rango";
 
   const hasBasis = basis.available && basis.t.length > 0;
-  mount(
-    "basis",
-    hasBasis,
-    [basis.t, basis.bps],
-    `${basis.reference.toUpperCase()} no cubre este símbolo.`,
-  );
+  mount("basis", hasBasis, [basis.t, basis.bps]);
   if (hasBasis) {
     const absc = basis.bps.map(Math.abs).sort((a, b) => a - b);
     $("#basis-sub").textContent =
       `|${basis.venue.toUpperCase()}−${basis.reference.toUpperCase()}| ` +
       `mediana ${quantile(absc, 0.5).toFixed(1)} pb · p95 ${quantile(absc, 0.95).toFixed(1)} pb`;
   } else {
-    $("#basis-sub").textContent = "Diferencia de cierre, puntos base";
+    $("#basis-sub").textContent = `${basis.reference.toUpperCase()} no cubre este símbolo`;
   }
 }
 
@@ -354,7 +341,12 @@ function drawMesh() {
 function tickClock() {
   $("#clock").textContent = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
   const last = state.overview?.last_bar_ts;
-  const stale = last ? (Date.now() - last) / 3_600_000 > 3 : true;
+  if (!last) {
+    $("#status").className = "status";
+    $("#status-text").textContent = "sin datos";
+    return;
+  }
+  const stale = (Date.now() - last) / 3_600_000 > 3;
   $("#status").className = `status ${stale ? "" : "ok"}`;
   $("#status-text").textContent = stale ? "datos atrasados" : "datos al día";
 }
@@ -397,15 +389,23 @@ function reportError(error) {
 
 /* ---------- boot ---------- */
 
+let refreshing = false;
+
 async function refresh() {
-  const overview = await getJSON("/api/overview");
-  state.overview = overview;
-  renderFacts(overview);
-  renderSymbols(overview);
-  applyFilter();
-  renderTable(overview);
-  tickClock();
-  await loadSymbol();
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const overview = await getJSON("/api/overview");
+    state.overview = overview;
+    renderFacts(overview);
+    renderSymbols(overview);
+    applyFilter();
+    renderTable(overview);
+    tickClock();
+    await loadSymbol();
+  } finally {
+    refreshing = false;
+  }
 }
 
 async function boot() {
