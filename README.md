@@ -23,7 +23,9 @@ lectura; el motor estadístico y el backtest walk-forward son la Fase 2.
 
 Sin datos inventados: si una serie no existe, el tablero lo dice.
 
-![Tablero de Pares](docs/dashboard.png)
+![Red de pares del tablero](docs/network.png)
+
+*23 símbolos y 54 enlaces a 90 días, con el ranking de los pares más acoplados.*
 
 ## Arranque
 
