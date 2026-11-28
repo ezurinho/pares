@@ -30,27 +30,31 @@ neto de costes, fuera de muestra, que sobreviva a la corrección por múltiples
 pruebas? El esfuerzo es para una persona con un agente: **S** ≤ 1 día, **M** 2–5
 días, **L** > 1 semana.
 
-| # | Idea | Valor | Esfuerzo | Depende de | ¿En el diseño? | ¿Nueva acá? |
-|---|---|---|---|---|---|---|
-| 1 | Walk-forward OOS con costes y benchmark | Es la única forma de convertir 4 pares IS en evidencia | L | 2, 3 | §7.2, §13 | no |
-| 2 | Cerrar el gate estadístico | El set actual es condicional a reglas incoherentes | S–M | — | §7.1 | no |
-| 3 | Universo por liquidez y listado | Hoy entran símbolos que no califican | M | — | §7.1.1 | no |
-| 4 | Calibración del embudo: nulo y potencia | ¿El gate inventa pares? ¿La muestra alcanza? | S | 2 | no | **sí** |
-| 5 | Estabilidad de selección y sensibilidad | 4 pares de una ventana pueden ser ruido | S | 2 | no | **sí** |
-| 6 | Riesgo de clúster/factor | 4 pares pueden ser 2 apuestas al mismo factor | M | 1, 3 | §16 (parcial) | parcial |
-| 7 | Deflated Sharpe / Reality Check | BH controla pares, no la búsqueda completa | S–M | 1 | no | **sí** |
-| 8 | Funding: cobertura y break-even | No hay funding real 2023–2025 | S–M | 1 | §4.3 | no |
-| 9 | Ranking coste-consciente + 1 m | Hoy se ordena por q, no por edge neto | M–L | 1, 8 | §7.1.8 | no |
-| 10 | β dinámico (Kalman/rolling) | β fija 180 d es la fragilidad principal | M | 1 | no | **sí** |
-| 11 | Quiebres estructurales y régimen | El breaker del diseño es reactivo (60 d) | M | 1 | §7.3 | parcial |
-| 12 | Panel de selección en la interfaz + API | La investigación vive solo en la terminal | S | — | no | **sí** |
-| 13 | Manifiesto de corridas + screening nocturno | Reproducibilidad y archivo rodante | S | — | §5.2 (parcial) | parcial |
-| 14 | Ledger SQLite + replay + paper trading | Puente a Fase 3, solo tras un veredicto OOS | L | 1 | §5.2, §13 | no |
-| 15 | Exploratorio: baskets, basis-carry, cross-venue | Líneas nuevas con los datos que ya existen | M–L | 1 | §13.1 (Johansen) | parcial |
+| # | Idea | Esfuerzo | Depende de | ¿En el diseño? | ¿Nueva acá? |
+|---|---|---|---|---|---|
+| 1 | Walk-forward OOS con costes y benchmark | L | 2, 3 | §7.2, §13 | no |
+| 2 | Cerrar el gate estadístico | S–M | — | §7.1 | no |
+| 3 | Universo por liquidez y listado | M | — | §7.1.1 | no |
+| 4 | Calibración del embudo: nulo y potencia | S | 2 | no | **sí** |
+| 5 | Estabilidad de selección y sensibilidad | S | 2 | no | **sí** |
+| 6 | Riesgo de clúster/factor | M | 1, 3 | §16 (parcial) | parcial |
+| 7 | Deflated Sharpe / Reality Check | S–M | 1 | no | **sí** |
+| 8 | Funding: cobertura y break-even | S–M | 1 | §4.3 | no |
+| 9 | Ranking coste-consciente + 1 m | M–L | 1, 8 | §7.1.8 | no |
+| 10 | β dinámico (Kalman/rolling) | M | 1 | no | **sí** |
+| 11 | Quiebres estructurales y régimen | M | 1 | §7.3 | parcial |
+| 12 | Panel de selección en la interfaz + API | S | — | no | **sí** |
+| 13 | Manifiesto de corridas + screening nocturno | S | — | §5.2 (parcial) | parcial |
+| 14 | Ledger SQLite + replay + paper trading | L | 1 | §5.2, §13 | no |
+| 15 | Exploratorio: baskets, basis-carry, cross-venue | M–L | 1 | §13.1 (Johansen) | parcial |
 
 ---
 
 ## 1. Walk-forward OOS con costes y benchmark
+
+**Antes de correr.** Un pre-registro (`docs/preregistration.md` o JSON) con la
+hipótesis, los umbrales, el universo, el número de trials y el commit; se commitea
+antes de mirar OOS y no se toca después.
 
 **Qué.** Iterar las 41 ventanas del diseño (IS 180 d, OOS 30 d, paso 30 d) desde
 2023-01-01. En cada una: correr `screen` solo con IS; congelar β, μ y σ; calcular
@@ -59,8 +63,9 @@ cuatro fills por operación, fees taker, slippage, funding y time-stop/stop/brea
 **El fill va al open de la barra siguiente** (o a un delay de una barra), nunca al
 close de la barra que generó la señal; la sensibilidad al delay se reporta.
 Métricas completas (PnL bruto/neto, Sharpe, Sortino, MaxDD MTM, Calmar, hit rate,
-holding, turnover, neto/costes, half-life IS vs OOS) y tres comparaciones: cartera
-BTC buy-and-hold, benchmark nulo con timestamps y lados aleatorios (mismos costes)
+holding, turnover, neto/costes, half-life IS vs OOS) y cuatro comparaciones:
+cartera BTC buy-and-hold; benchmark nulo con timestamps y lados aleatorios;
+**selección aleatoria de 4 pares entre los 105**, con las mismas reglas y costes;
 y bootstrap por bloques. Kill criteria con muestra mínima.
 
 **Por qué.** Es la pregunta del proyecto. Sin OOS ni costes, los 4 pares son una
@@ -70,23 +75,20 @@ un veredicto defendible o descartable. Todo lo demás alimenta o audita este pas
 **Criterio de aceptación.** Reporte con 41 ventanas, columna base y estrés,
 percentil del benchmark nulo, IC bootstrap y veredicto; test de no-lookahead que
 muta el futuro y no cambia ninguna decisión; misma semilla ⇒ mismo resultado bit a
-bit; la barra de entrada es posterior a la señal.
+bit; la barra de entrada es posterior a la señal; el pre-registro está commiteado
+antes de la primera corrida.
 
 ## 2. Cerrar el gate estadístico
 
-**Qué.** Cuatro decisiones, con números y volcadas en config, no en constantes:
+**Qué.** Cuatro decisiones, con la evidencia medida y un default propuesto. Se
+volcan en `config/strategy.yaml`, no en constantes.
 
-- **Hurst:** elegir un estimador corregido (Anis–Lloyd, DFA) o retirar el gate y
-  documentar por qué. El R/S actual a n=180 da H≈0,62 en ruido blanco y ≈0,98 en
-  AR(0,95); un corte H<0,5 rechaza hasta ruido blanco y contradice HL ≤ 30 d.
-- **ADF+KPSS:** el pase conjunto es 91 % con HL 1 d, 71 % con 5 d, 50 % con 8 d y
-  9 % con 30 d (Monte Carlo, 400 réplicas). Decidir: aceptar el techo efectivo
-  (~8 d), alargar la IS de selección, o aflojar KPSS con otro α.
-- **Dirección:** EG se corre A→B por orden del universo; 2 de los 6 no rechazan la
-  dirección inversa (SOL–APT 0,149; ETH–XRP 0,233). Decidir si se exige
-  bidireccionalidad, se elige la dirección de menor p, o se reporta y se sigue.
-- **β:** hoy los marcados (>20 % TLS vs OLS) no se operan. Confirmar si es
-  exclusión o tamaño reducido.
+| Decisión | Opciones | Evidencia | Default propuesto |
+|---|---|---|---|
+| Hurst | Estimador corregido (Anis–Lloyd, DFA), o retirarlo | El R/S a n=180 da H≈0,62 en ruido blanco y ≈0,98 en AR(0,95); H<0,5 rechaza hasta ruido blanco y contradice HL ≤ 30 d | Retirarlo hasta tener un estimador corregido; declararlo en el reporte |
+| ADF/KPSS | Aceptar el techo, alargar la IS, o aflojar KPSS | Pase conjunto 91 % con HL 1 d, 71 % con 5 d, 50 % con 8 d, 9 % con 30 d | Aceptar el techo efectivo (~8 d) y documentarlo; revisar alargar la IS en el walk-forward |
+| Dirección | Exigir bidireccional, elegir por menor p, o reportar | Sobre los 4 pares: ETH–XRP 0,233 falla al 10 %; SOL–ADA 0,099 y NEAR–UNI 0,089 al borde; AVAX–DOT 0,004 | Reportar `reverse_eg_p` y marcar los direction-dependent; no exigir bidireccionalidad todavía |
+| β | Excluir, o operar con tamaño reducido | Con el universo actual llegan vivos SOL–LTC (70 %) y SOL–LINK (31 %) | Excluir del shortlist y revisar la variante reducida solo en OOS |
 
 **Por qué.** El walk-forward hereda estas reglas y produciría una respuesta
 precisa a la pregunta equivocada. Es barato y cambia qué pares puede ver el OOS.
@@ -161,8 +163,8 @@ por clúster y por pata (máx. 1–2); medir la varianza explicada por PC1; comp
 dollar-neutral contra beta-neutral; reportar el número efectivo de apuestas
 independientes.
 
-**Por qué.** 97 de 105 pares pasan el pre-filtro y PC1 explica ~68 %: cuatro pares
-pueden ser dos apuestas al mismo factor. Sin este límite, el MaxDD y el kill #3 se
+**Por qué.** 97 de 105 pares pasan el pre-filtro y PC1 explica 69,6 % en esa
+ventana: cuatro pares pueden ser dos apuestas al mismo factor. Sin este límite, el MaxDD y el kill #3 se
 subestiman, y el «dollar-neutral» deja de serlo en una crisis.
 
 **Criterio de aceptación.** En las 41 ventanas la cartera nunca supera el límite
@@ -179,8 +181,9 @@ completa. Con 41 ventanas, ~100 pares y una grilla de umbrales, el Sharpe ganado
 está sesgado hacia arriba; el deflated Sharpe pone un número a ese sesgo. Es la
 diferencia entre un reporte creíble y uno que se cae en la primera revisión.
 
-**Criterio de aceptación.** El reporte declara el número de trials y el p-valor
-deflactado; una estrategia que solo pasa sin deflactar se rechaza.
+**Criterio de aceptación.** El reporte declara el número de trials del
+pre-registro de #1 y el p-valor deflactado; una estrategia que solo pasa sin
+deflactar se rechaza.
 
 ## 8. Funding: cobertura y break-even
 
@@ -188,12 +191,13 @@ deflactado; una estrategia que solo pasa sin deflactar se rechaza.
 calcular la tasa de funding a la que el edge se anula; medir cuánto cambia el
 resultado entre modelo conservador y realizado en las ventanas donde hay dato.
 
-**La cobertura real, medida en el lake:** OKX tiene funding desde 2026-08-31 hasta
-2026-11-28 (89 días, 23 símbolos); Gate solo tiene BTC, 2026-06-02 → 2026-11-28
-(179 días). **No hay funding realizado en 2023–2025 para ningún símbolo**, y solo
-BTC tiene segunda fuente. Para 38 de las 41 ventanas el modelo conservador aditivo
-es el único disponible; la columna realizada existe solo en el tramo final (~3
-ventanas OOS) y el proxy de Gate solo para BTC.
+**La cobertura real, medida en el lake:** OKX tiene funding del 2026-08-31 al
+2026-11-28 (89 días, 23 series); Gate solo BTC, del 2026-06-02 al 2026-11-28 (179
+días). **No hay funding realizado en 2023–2025.** De las 41 ventanas OOS, **2 lo
+tienen completo, 1 parcial y 38 no tienen nada**; ninguna tiene la IS completa
+cubierta (8 la tienen parcial en su tramo final, 33 ninguna). El modelo
+conservador aditivo es la única opción para casi todo el backtest; la columna
+realizada existe solo en el tramo final y el proxy de Gate solo para BTC.
 
 **Por qué.** El funding puede cambiar el signo del resultado. No es un contraste
 opcional: es la única forma de costear las patas perp durante casi todo el
@@ -316,7 +320,8 @@ menor riesgo de construir sobre arena:
 
 1. **#13** (manifiesto, horas), **#4** (calibración) y **#5** (estabilidad): son
    baratos y dicen si el resto tiene sentido. #4 y #5 se pueden correr mientras se
-   piensa el gate.
+   piensa el gate. Si la prioridad es la interfaz, **#12** se adelanta: es una
+   tarde y no depende del veredicto.
 2. **#2** (decisiones del gate) y **#3** (universo): cambian el set de pares; el
    baseline pasa de 6 a 4 y hay que re-correr el embudo.
 3. **#1** (walk-forward con costes), con **#8** (funding) adentro y **#6**
@@ -324,14 +329,6 @@ menor riesgo de construir sobre arena:
 4. **#9** (coste/1 m), **#10** (β dinámico), **#11** (quiebres): mejoras con OOS.
 5. **#12** (UI), **#14** (ledger/paper) y **#15** (exploratorio): después del
    veredicto.
-
-## Quick wins
-
-- **#12** panel de selección: visible, una tarde, y cierra el circuito hasta la
-  interfaz.
-- **#13** manifiesto: una tarde, y hace reproducible todo lo demás.
-- **#5** persistencia entre ventanas: una tarde, y evita construir el motor sobre
-  pares que no se repiten.
 
 ## Lo que no haría todavía
 
