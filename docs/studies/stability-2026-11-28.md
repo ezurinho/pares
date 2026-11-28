@@ -21,6 +21,14 @@ Screening in-sample repetido en cada ventana. No hay OOS, no hay costes y no se 
 
 Universo: 15 símbolos (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, DOT, LTC, BCH, TRX, ATOM, NEAR, UNI).
 
+## Reproducción
+
+```bash
+pares stability --from 2023-01-01 --windows 41 --symbols BTC,ETH,SOL,XRP,DOGE,ADA,AVAX,LINK,DOT,LTC,BCH,TRX,ATOM,NEAR,UNI --grid --null-reps 100 --power-reps 30 --placebo-reps 20 --report docs/studies/stability-2026-11-28.md
+```
+
+Semilla 7 · nulo 100 reps · potencia 30 reps · placebo 20 · bloque del bootstrap 10 · grilla True.
+
 ## Por ventana
 
 41 ventanas · media 1.05 pares · mediana 0 · máx 15 · 30 vacías.
@@ -109,6 +117,8 @@ Un par cuenta como presente si pasa el embudo completo en esa ventana. `tested` 
 | DOGE–ADA | 1 | 2% | 41 | 4.5 d | 0.091 | 1.17 | 2024-03-26 | 2024-03-26 |
 | DOGE–BCH | 1 | 2% | 34 | 3.5 d | 0.091 | 1.01 | 2024-03-26 | 2024-03-26 |
 | ETH–TRX | 1 | 2% | 16 | 3.1 d | 0.093 | 2.53 | 2025-04-20 | 2025-04-20 |
+
+Pasaron **34 de 105** pares posibles; 71 nunca pasaron (no aparecen en la tabla).
 
 ## Jaccard entre ventanas
 
@@ -201,6 +211,8 @@ Placebo con caminatas independientes: 0.0 pares pasan el filtro de correlación 
 
 Par plantado como `y = β·x + s`, con `s` AR(1) de half-life conocido. Cada fila es la tasa de detección sobre las repeticiones indicadas.
 
+La curva es una cota inferior genérica (β=1, σ del spread 3 %), no la potencia exacta de cada par del baseline.
+
 | HL plantado | Reps | ρ | EG | BH | OU | ADF/KPSS | Detectado | IC 95 % | HL estimada |
 |---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
 | 1 d | 30 | 30 | 30 | 27 | 27 | 25 | **25 (83%)** | 66%–93% | 1.0 d |
@@ -212,26 +224,32 @@ Par plantado como `y = β·x + s`, con `s` AR(1) de half-life conocido. Cada fil
 
 ## Potencia del walk-forward
 
-41 ventanas OOS de 30 d = 3.37 años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, es ±1.10.
+**11 ventanas activas** (con al menos un par) de 41 planificadas, 30 d cada una = 0.90 años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, es ±2.34.
+
+Con las 41 planificadas el IC sería ±1.10; ese número es un mejor caso, no el que va a tener el walk-forward con las ventanas vacías.
 
 | Sharpe anualizado verdadero | Potencia al 5 % |
 |---:|---:|
-| 0.00 | 4% |
-| 0.25 | 7% |
-| 0.50 | 15% |
-| 0.75 | 26% |
-| 1.00 | 44% |
-| 1.25 | 60% |
-| 1.50 | 76% |
-| 2.00 | 95% |
+| 0.00 | 5% |
+| 0.25 | 6% |
+| 0.50 | 7% |
+| 0.75 | 9% |
+| 1.00 | 13% |
+| 1.25 | 19% |
+| 1.50 | 26% |
+| 2.00 | 40% |
+| 2.50 | 58% |
+| 3.00 | 73% |
+| 3.50 | 85% |
+| 4.00 | 93% |
 
-Sharpe mínimo detectable al 80 %: **1.61**.
+Sharpe mínimo detectable al 80 %: **3.29**.
 
-Ventanas necesarias al 80 % de potencia: SR 0.5 → 383, SR 1.0 → 96, SR 1.5 → 43.
+Ventanas activas necesarias al 80 % de potencia: SR 0.5 → 383, SR 1.0 → 96, SR 1.5 → 43.
 
 ## Veredicto
 
-34 pares distintos pasaron al menos una vez; 0 aparecen en ≥30 % de las 41 ventanas. SOL–ADA 1/41, AVAX–DOT 2/41, NEAR–UNI 1/41, ETH–XRP 1/41; 30 de 41 ventanas no seleccionan ningún par, así que el walk-forward quedaría sin operaciones la mayor parte del tiempo. El nulo con factor común produjo al menos un par en 31/100 paneles (88 pares); 34 de esos pases tienen q ≤ 0,02 y 54 q ≤ 0,06. Hubo 7/100 paneles con 4 o más pases y 6/100 con 4 o más y todos q ≤ 0,06: los q del baseline (0,013–0,060) caen dentro de lo que produce el nulo, así que esa ventana de 4 pares no se distingue de ruido. La ventana más cargada tuvo 15 pares (2024-02-25), fuera del rango observado en 100 paneles del nulo (máx 9); puede ser un régimen real o un nulo que subestima la dependencia, pero es un episodio, no un conjunto estable. Potencia: 83 % con HL 1–2 d, 27 % con 4 d y 13 % con 8 d. El walk-forward de 41 ventanas solo detecta al 80 % un Sharpe anualizado ≥ 1.61; el IC 95 % es ±1.10.
+34 pares distintos pasaron al menos una vez; 0 aparecen en ≥30 % de las 41 ventanas. SOL–ADA 1/41, AVAX–DOT 2/41, NEAR–UNI 1/41, ETH–XRP 1/41; 30 de 41 ventanas no seleccionan ningún par, así que el walk-forward quedaría sin operaciones la mayor parte del tiempo. El nulo con factor común produjo al menos un par en 31/100 paneles (88 pares); 34 de esos pases tienen q ≤ 0,02 y 54 q ≤ 0,06. Hubo 7/100 paneles con 4 o más pases y 6/100 con 4 o más y todos q ≤ 0,06: los q del baseline (0,013–0,060) caen dentro de lo que produce el nulo, así que esa ventana de 4 pares no se distingue de ruido. En el nulo, 25/88 pases (28 %) tienen q en el rango del baseline (0.013–0.060). La ventana más cargada tuvo 15 pares (2024-02-25), fuera del rango observado en 100 paneles del nulo (máx 9); puede ser un régimen real o un nulo que subestima la dependencia, pero es un episodio, no un conjunto estable. Potencia de detección (cota inferior genérica): 83 % con HL 1–2 d, 27 % con 4 d y 13 % con 8 d. Walk-forward: 11 ventanas con selección de 41; solo detecta al 80 % un Sharpe anualizado ≥ 3.29 (IC 95 % ±2.34). Con las 41 planned el mínimo sería 1.61 (IC ±1.10), pero ese es un mejor caso que el propio estudio desmiente.
 
 ## Límites
 
@@ -240,4 +258,4 @@ Ventanas necesarias al 80 % de potencia: SR 0.5 → 383, SR 1.0 → 96, SR 1.5 �
 - El nulo y la potencia usan un modelo de factores ajustado a toda la historia; es calibración del embudo, no una señal operable.
 - La curva de potencia usa un par plantado con β=1 y σ del spread de 3 %; no es la potencia exacta de cada par del baseline, es una curva de detección.
 - El Jaccard con vacíos cuenta vacío–vacío como 1: la media 0,61 no es acuerdo de selección. La media entre vecinas no vacías es 0,34.
-- La potencia del walk-forward asume ventanas iid; con ventanas correlacionadas o menos apuestas efectivas, el mínimo detectable es aún más alto.
+- La potencia del walk-forward usa las ventanas con selección (11), no las 41 planificadas, y asume ventanas iid; con ventanas correlacionadas o menos apuestas efectivas, el mínimo detectable es aún más alto.

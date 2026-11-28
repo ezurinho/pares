@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import math
+import shlex
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -773,17 +775,32 @@ def stability(
             )
         console.print(power_table)
 
-    wf = walkforward_power(
+    active_windows = sum(1 for value in counts if value > 0)
+    planned_wf = walkforward_power(
         windows=windows, oos_days=cfg.strategy.walkforward.oos_days
     )
+    wf = (
+        walkforward_power(windows=active_windows, oos_days=cfg.strategy.walkforward.oos_days)
+        if active_windows >= 2
+        else planned_wf
+    )
     console.print(
-        f"\n[bold]Potencia del walk-forward[/bold] {wf.years:.2f} años · "
-        f"IC 95 % del Sharpe ±{wf.ci_half_width:.2f} · "
-        f"mínimo detectable al 80 %: "
+        f"\n[bold]Potencia del walk-forward[/bold] {active_windows} ventanas activas de "
+        f"{windows} · {wf.years:.2f} años · IC 95 % del Sharpe "
+        f"±{wf.ci_half_width:.2f} · mínimo detectable al 80 %: "
         + (f"{wf.min_sharpe_80:.2f}" if wf.min_sharpe_80 is not None else "—")
+        + f" · con las {windows} planned: ±{planned_wf.ci_half_width:.2f} / "
+        + (
+            f"{planned_wf.min_sharpe_80:.2f}"
+            if planned_wf.min_sharpe_80 is not None
+            else "—"
+        )
     )
 
     stable = [row for row in rows if row.fraction >= 0.3]
+    empty_windows = sum(1 for value in counts if value == 0)
+    possible_pairs = max(selection.result.pairs_total for selection in selections)
+    never_passed = possible_pairs - len(rows)
     baseline_rows = {
         f"{row.a}–{row.b}": row for row in rows
     }
@@ -791,7 +808,9 @@ def stability(
     if rows:
         parts.append(
             f"{len(rows)} pares distintos pasaron al menos una vez; "
-            f"{len(stable)} aparecen en ≥30 % de las {len(selections)} ventanas."
+            f"{len(stable)} aparecen en ≥30 % de las {len(selections)} ventanas; "
+            f"{empty_windows}/{len(selections)} ventanas vacías y {never_passed}/"
+            f"{possible_pairs} pares posibles nunca pasaron."
         )
     else:
         parts.append(f"Ningún par pasó el embudo en las {len(selections)} ventanas.")
@@ -804,21 +823,40 @@ def stability(
         )
     if null is not None:
         at_least_four = sum(1 for passed in null.panel_passed if passed >= 4)
+        q02 = sum(1 for q in null.pass_q if q <= 0.02)
+        q06 = sum(1 for q in null.pass_q if q <= 0.06)
+        strict = sum(1 for passed in null.panel_q06 if passed >= 4)
+        heaviest = max(selections, key=lambda selection: selection.result.passed)
+        baseline_q = [pair.q for pair in selections[0].result.shortlist]
+        inside = ""
+        if baseline_q and null.pass_q:
+            low, high = min(baseline_q), max(baseline_q)
+            in_range = sum(1 for q in null.pass_q if low <= q <= high)
+            inside = (
+                f" {in_range}/{len(null.pass_q)} pases del nulo "
+                f"({in_range / len(null.pass_q):.0%}) tienen q en el rango del baseline "
+                f"({low:.3f}–{high:.3f})."
+            )
         parts.append(
             f"Nulo: {null.panels_with_pass}/{null.reps} paneles con al menos un pase "
-            f"({null.passed_total} pares en total); {at_least_four}/{null.reps} con 4 o más. "
-            f"La ventana real más cargada tuvo {max(counts)} pares."
+            f"({null.passed_total} pares); {q02} con q≤0,02 y {q06} con q≤0,06; "
+            f"{at_least_four}/{null.reps} paneles con 4 o más y {strict}/{null.reps} con "
+            f"4 o más y todos q≤0,06.{inside} La ventana real más cargada tuvo "
+            f"{max(counts)} pares ({heaviest.spec.start})."
         )
     if powers:
         fast = next((p for p in powers if p.half_life_days == 4.0), powers[0])
         slow = next((p for p in powers if p.half_life_days == 8.0), powers[-1])
         parts.append(
-            f"Potencia de detección: {fast.rate:.0%} con HL 4 d y {slow.rate:.0%} con HL 8 d."
+            f"Potencia de detección (cota inferior genérica): {fast.rate:.0%} con HL 4 d y "
+            f"{slow.rate:.0%} con HL 8 d."
         )
     if wf.min_sharpe_80 is not None:
         parts.append(
-            f"El walk-forward de {windows} ventanas solo detecta al 80 % un Sharpe anualizado "
-            f"≥ {wf.min_sharpe_80:.2f}; el IC 95 % es ±{wf.ci_half_width:.2f}."
+            f"Walk-forward: {active_windows} ventanas con selección de {windows}; "
+            f"detecta al 80 % un Sharpe anualizado ≥ {wf.min_sharpe_80:.2f} "
+            f"(IC 95 % ±{wf.ci_half_width:.2f}). Con las {windows} planned: "
+            f"≥ {planned_wf.min_sharpe_80:.2f} (IC ±{planned_wf.ci_half_width:.2f})."
         )
     verdict = " ".join(parts)
 
@@ -833,8 +871,15 @@ def stability(
             "step_days": step_days,
             "venue": venue_name,
             "market": market,
-            "symbols": list(selections[0].result.symbols),
+            "symbols": chosen,
             "excluded": excluded,
+            "command": "pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
+            "seed": seed,
+            "null_reps": null_reps,
+            "power_reps": power_reps,
+            "placebo_reps": placebo_reps,
+            "block": 10,
+            "grid": grid,
         },
         "params": asdict(params),
         "windows": [
@@ -876,6 +921,11 @@ def stability(
             }
             for row in rows
         ],
+        "persistence_summary": {
+            "possible": possible_pairs,
+            "passed": len(rows),
+            "never": never_passed,
+        },
         "jaccard": {
             "adjacent": [
                 {
@@ -967,13 +1017,21 @@ def stability(
             for point in powers
         ],
         "wf_power": {
-            "windows": wf.windows,
+            "windows": active_windows,
+            "planned_windows": windows,
+            "effective": active_windows >= 2,
             "oos_days": wf.oos_days,
             "years": wf.years,
             "ci_half_width": wf.ci_half_width,
             "points": [list(point) for point in wf.points],
             "min_sharpe_80": wf.min_sharpe_80,
             "windows_for_sharpe": wf.windows_for_sharpe,
+            "planned": {
+                "windows": planned_wf.windows,
+                "years": planned_wf.years,
+                "ci_half_width": planned_wf.ci_half_width,
+                "min_sharpe_80": planned_wf.min_sharpe_80,
+            },
         },
         "verdict": verdict,
     }

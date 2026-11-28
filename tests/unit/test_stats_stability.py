@@ -22,6 +22,7 @@ from pares.stats.stability import (
     pair_key,
     persistence,
     power_curve,
+    render_markdown,
     sensitivity_grid,
     simulate_factor_panel,
     walkforward_power,
@@ -214,3 +215,90 @@ def test_walkforward_power_has_expected_shape() -> None:
     assert result.min_sharpe_80 is not None
     assert 1.0 < result.min_sharpe_80 < 2.0
     assert result.windows_for_sharpe["1.0"] > 41
+
+
+def test_render_markdown_smoke() -> None:
+    payload = {
+        "meta": {
+            "generated": "2026-11-28 00:00 UTC",
+            "commit": "abc1234",
+            "start": "2023-01-01",
+            "windows": 1,
+            "is_days": 180,
+            "step_days": 30,
+            "venue": "okx",
+            "market": "perp",
+            "symbols": ["AAA", "BBB"],
+            "excluded": [],
+            "command": "pares stability --windows 1",
+            "seed": 7,
+            "null_reps": 0,
+            "power_reps": 0,
+            "placebo_reps": 0,
+            "block": 10,
+            "grid": False,
+        },
+        "params": {
+            "min_corr": 0.5,
+            "min_obs": 150,
+            "eg_alpha": 0.05,
+            "fdr_q": 0.1,
+            "min_half_life_days": 0.0833,
+            "max_half_life_days": 30.0,
+            "min_phi_tstat": -3.0,
+            "max_beta_divergence": 0.2,
+            "adf_alpha": 0.05,
+            "kpss_alpha": 0.05,
+        },
+        "windows": [
+            {
+                "index": 0,
+                "start": "2023-01-01",
+                "end": "2023-06-29",
+                "symbols": 2,
+                "pairs_corr": 1,
+                "pairs_tested": 1,
+                "eg_pass": 0,
+                "fdr_pass": 0,
+                "ou_pass": 0,
+                "stationarity_pass": 0,
+                "passed": 0,
+                "pairs": [],
+            }
+        ],
+        "persistence": [],
+        "persistence_summary": {"possible": 1, "passed": 0, "never": 1},
+        "jaccard": {
+            "adjacent": [],
+            "mean": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "by_lag": {},
+            "nonempty": None,
+            "by_lag_nonempty": {},
+        },
+        "sensitivity": [],
+        "targets": [],
+        "null": None,
+        "placebo": None,
+        "power": [],
+        "wf_power": {
+            "windows": 2,
+            "planned_windows": 2,
+            "effective": True,
+            "oos_days": 30,
+            "years": 0.16,
+            "ci_half_width": 1.0,
+            "points": [[0.0, 0.05]],
+            "min_sharpe_80": None,
+            "windows_for_sharpe": {},
+            "planned": None,
+        },
+        "verdict": "sin pares",
+    }
+    text = render_markdown(payload)
+    assert "## Veredicto" in text
+    assert "## Reproducción" in text
+    assert "pares stability --windows 1" in text
+    assert "1 nunca pasaron" in text
