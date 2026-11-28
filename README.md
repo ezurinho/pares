@@ -103,6 +103,12 @@ La neutralidad es dollar-neutral; el beta se estima en la ventana IS y se congel
 para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
 (`config/costs.yaml`).
 
+## Hoja de ruta
+
+Las ideas de seguimiento, ordenadas por valor —del walk-forward con costes al
+panel de selección en el tablero— están en [docs/roadmap.md](docs/roadmap.md).
+Es una propuesta: nada de esa lista está implementado todavía.
+
 ## Límites verificados de las fuentes
 
 Comprobados contra la API en vivo, no contra la documentación:
