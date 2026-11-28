@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pares · paper</title>
+    <link rel="stylesheet" href="/static/vendor/uplot.min.css" />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <canvas id="mesh" width="120" height="40" aria-hidden="true"></canvas>
+        <span class="wordmark">Pares</span>
+        <span class="chip chip-mode" id="mode">paper</span>
+      </div>
+      <div class="facts" id="facts"></div>
+      <div class="status" id="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="status-text">cargando</span>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="rail">
+        <div class="rail-head">
+          <label class="search">
+            <input id="filter" type="search" placeholder="Filtrar símbolo" autocomplete="off" spellcheck="false" />
+          </label>
+        </div>
+        <nav class="symbols" id="symbols" aria-label="Símbolos"></nav>
+        <div class="rail-foot" id="rail-foot"></div>
+      </aside>
+
+      <main class="main">
+        <section class="panel panel-chart">
+          <div class="panel-head">
+            <div>
+              <h1 id="chart-title">—</h1>
+              <p class="sub" id="chart-sub">Cierres de 1 h en UTC</p>
+            </div>
+            <div class="controls">
+              <div class="seg" id="market-seg" role="group" aria-label="Mercado">
+                <button data-market="spot" class="on">spot</button>
+                <button data-market="perp">perp</button>
+              </div>
+              <div class="seg" id="range-seg" role="group" aria-label="Rango">
+                <button data-days="30">30 d</button>
+                <button data-days="90" class="on">90 d</button>
+                <button data-days="365">1 a</button>
+              </div>
+            </div>
+          </div>
+          <div class="chart" id="price-chart"></div>
+          <p class="empty" id="price-empty" hidden>Sin datos para esta serie.</p>
+        </section>
+
+        <div class="pair">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Funding</h2>
+                <p class="sub" id="funding-sub">Liquidaciones de OKX</p>
+              </div>
+            </div>
+            <div class="chart chart-sm" id="funding-chart"></div>
+            <p class="empty" id="funding-empty" hidden>Sin datos de funding.</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Base OKX – Gate</h2>
+                <p class="sub" id="basis-sub">Diferencia de cierre, puntos base</p>
+              </div>
+            </div>
+            <div class="chart chart-sm" id="basis-chart"></div>
+            <p class="empty" id="basis-empty" hidden>Gate no cubre este símbolo.</p>
+          </section>
+        </div>
+
+        <section class="panel panel-table">
+          <div class="panel-head">
+            <div>
+              <h2>Cobertura del lake</h2>
+              <p class="sub" id="coverage-sub">—</p>
+            </div>
+            <span class="chip" id="quality-chip">—</span>
+          </div>
+          <div class="table-scroll">
+            <table id="coverage">
+              <thead>
+                <tr>
+                  <th>Serie</th>
+                  <th class="num">Velas</th>
+                  <th class="num">Cobertura</th>
+                  <th class="num">Huecos</th>
+                  <th class="num">Funding</th>
+                  <th>Última vela</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="foot">
+      <span id="rules">—</span>
+      <span id="clock">—</span>
+    </footer>
+
+    <script src="/static/vendor/uplot.iife.min.js"></script>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,84 @@
+# Pares
+
+Arbitraje estadístico sobre pares de cripto. Solo `paper`: no hay ninguna ruta de
+ejecución real en este repositorio, y `live_enabled` no puede activarse sin una
+aprobación explícita fuera de banda.
+
+El proyecto está en construcción. Hoy existe la **Fase 1** (datos) y un tablero de
+lectura; el motor estadístico y el backtest walk-forward son la Fase 2.
+
+## Qué hace hoy
+
+- Descarga velas de 1 h de spot y perp en OKX, y una segunda fuente (Gate) para
+  control cruzado, con reanudación idempotente.
+- Guarda todo en un lake Parquet inmutable (`data/lake/...`) con escritura atómica
+  y deduplicado por `open_ts`.
+- Pasa un gate de calidad: cobertura, huecos, duplicados, barras planas, outliers,
+  alineación a la grilla, *funding* completo y divergencia entre venues.
+- Sirve un tablero local en `127.0.0.1:8088` con precios, funding, base entre
+  venues y el estado de cada serie.
+
+Sin datos inventados: si una serie no existe, el tablero lo dice.
+
+![Tablero de Pares](docs/dashboard.png)
+
+## Arranque
+
+Requiere Python 3.12. El repositorio trae `uv` en `.tools/`, no hace falta nada más.
+
+```bash
+./.tools/uv sync --extra dev        # dependencias
+./.tools/uv run pares backfill --from 2025-11-01 --timeframe 1h
+./.tools/uv run pares verify-data
+./.tools/uv run pares serve         # http://127.0.0.1:8088
+```
+
+`backfill` es reanudable: se puede cortar y relanzar sin duplicar ni perder lo
+descargado. `--symbols BTC,ETH` limita el universo; `--venue gate` cambia la fuente.
+
+```bash
+./.tools/uv run pytest
+```
+
+## Diseño
+
+```
+config/         settings, universe (23 símbolos), costs, strategy
+src/pares/
+  venues/       OKX y Gate: límites, paginación, parseo
+  lake/         writer atómico, reader por rango
+  quality/      gate de admisión y reporte
+  api/          API de solo lectura para el tablero
+web/            tablero sin build: HTML, CSS y JS nativo + uPlot
+data/           lake, reportes y ledger (fuera de git)
+```
+
+Reglas del sistema, fijadas en `config/strategy.yaml`:
+
+| Regla | Valor |
+| --- | --- |
+| Entrada | `\|z\| ≥ 2,0` |
+| Salida | `\|z\| ≤ 0,5` |
+| Stop | `\|z\| ≥ 3,5` |
+| Time-stop | 7 días |
+| Pares simultáneos | 5 |
+| Kill por drawdown | 1.000 USD (5 % de 20.000) |
+
+La neutralidad es dollar-neutral; el beta se estima en la ventana IS y se congela
+para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
+(`config/costs.yaml`).
+
+## Límites verificados de las fuentes
+
+Comprobados contra la API en vivo, no contra la documentación:
+
+- OKX: 300 velas por request, 20 req/2 s, *funding* de 3 meses.
+- Gate: 999 puntos por request en spot, *funding* de 180 días (limita la
+  antigüedad de `from`, no el ancho del rango), 2.000 puntos en futuros.
+- El intervalo de *funding* no es fijo: hay contratos de 4 h y de 8 h, así que se
+  infiere de los datos.
+
+## Alcance
+
+Esto es investigación, no una recomendación de inversión. El sistema se detiene en
+`paper` hasta que el OOS y una corrida en vivo sobre el VPS lo validen.

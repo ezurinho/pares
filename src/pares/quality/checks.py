@@ -1,0 +1,228 @@
+"""Data quality gates.
+
+The lake is not trusted because it was downloaded; it is trusted because these
+checks passed. Thresholds are the ones in the design document and are enforced
+as an admission gate for Phase 2.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from pares.domain.types import timeframe_ms
+
+
+@dataclass(frozen=True, slots=True)
+class QualityThresholds:
+    min_coverage: float = 0.995
+    max_gap_bars: int = 3
+    max_flat_ratio: float = 0.005
+    outlier_sigma: float = 12.0
+    divergence_major: float = 0.004
+    divergence_alt: float = 0.010
+    majors: tuple[str, ...] = ("BTC", "ETH")
+
+
+@dataclass(slots=True)
+class CheckResult:
+    name: str
+    rows: int = 0
+    first_ts: int | None = None
+    last_ts: int | None = None
+    expected_bars: int = 0
+    coverage: float = 0.0
+    duplicates: int = 0
+    nonpositive: int = 0
+    flat_ratio: float = 0.0
+    outlier_ratio: float = 0.0
+    max_gap_bars: int = 0
+    gaps: int = 0
+    gap_samples: list[dict[str, int]] = field(default_factory=list)
+    funding_expected: int = 0
+    funding_missing: int = 0
+    interval_h: int | None = None
+    divergence_median: float | None = None
+    divergence_p95: float | None = None
+    passed: bool = False
+    failures: list[str] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, object]:
+        payload: dict[str, object] = {
+            "name": self.name,
+            "rows": self.rows,
+            "first_ts": self.first_ts,
+            "last_ts": self.last_ts,
+            "expected_bars": self.expected_bars,
+            "coverage": round(self.coverage, 6),
+            "duplicates": self.duplicates,
+            "nonpositive": self.nonpositive,
+            "flat_ratio": round(self.flat_ratio, 6),
+            "outlier_ratio": round(self.outlier_ratio, 6),
+            "max_gap_bars": self.max_gap_bars,
+            "gaps": self.gaps,
+            "gap_samples": self.gap_samples[:10],
+            "passed": self.passed,
+            "failures": self.failures,
+        }
+        if self.funding_expected:
+            payload["funding_expected"] = self.funding_expected
+            payload["funding_missing"] = self.funding_missing
+        if self.interval_h:
+            payload["interval_h"] = self.interval_h
+        if self.divergence_median is not None:
+            payload["divergence_median"] = round(self.divergence_median, 6)
+            payload["divergence_p95"] = round(self.divergence_p95 or 0.0, 6)
+        return payload
+
+
+def check_bars(
+    frame: pd.DataFrame,
+    *,
+    name: str,
+    timeframe: str,
+    thresholds: QualityThresholds | None = None,
+) -> CheckResult:
+    limits = thresholds or QualityThresholds()
+    result = CheckResult(name=name)
+    if frame.empty:
+        result.failures.append("empty series")
+        return result
+
+    ordered = frame.sort_values("open_ts").reset_index(drop=True)
+    result.rows = len(ordered)
+    result.first_ts = int(ordered["open_ts"].iloc[0])
+    result.last_ts = int(ordered["open_ts"].iloc[-1])
+    step = timeframe_ms(timeframe)
+
+    span = result.last_ts - result.first_ts
+    result.expected_bars = int(span // step) + 1
+    result.coverage = result.rows / result.expected_bars if result.expected_bars else 0.0
+    result.duplicates = int(ordered["open_ts"].duplicated().sum())
+
+    prices = ordered[["open", "high", "low", "close"]]
+    result.nonpositive = int((prices <= 0).any(axis=1).sum())
+
+    flat = (
+        (ordered["open"] == ordered["high"])
+        & (ordered["high"] == ordered["low"])
+        & (ordered["low"] == ordered["close"])
+    )
+    result.flat_ratio = float(flat.sum()) / result.rows
+
+    returns = ordered["close"].pct_change().replace([np.inf, -np.inf], np.nan).dropna()
+    if len(returns) > 10:
+        sigma = float(returns.std())
+        if sigma > 0:
+            result.outlier_ratio = float((returns.abs() > limits.outlier_sigma * sigma).sum()) / len(
+                returns
+            )
+
+    deltas = ordered["open_ts"].diff().dropna().astype("int64")
+    bad = deltas[deltas > step]
+    result.gaps = int(len(bad))
+    if result.gaps:
+        result.max_gap_bars = int((bad.max() // step) - 1)
+        for idx in bad.index[:10]:
+            previous = int(ordered.loc[idx - 1, "open_ts"])
+            current = int(ordered.loc[idx, "open_ts"])
+            result.gap_samples.append(
+                {"after_ts": previous, "before_ts": current, "missing": int((current - previous) // step - 1)}
+            )
+
+    misaligned = int((ordered["open_ts"] % step != 0).sum())
+    if misaligned:
+        result.failures.append(f"{misaligned} bars not aligned to the {timeframe} grid")
+
+    if result.coverage < limits.min_coverage:
+        result.failures.append(
+            f"coverage {result.coverage:.4%} below {limits.min_coverage:.2%}"
+        )
+    if result.max_gap_bars > limits.max_gap_bars:
+        result.failures.append(
+            f"gap of {result.max_gap_bars} bars exceeds {limits.max_gap_bars}"
+        )
+    if result.duplicates:
+        result.failures.append(f"{result.duplicates} duplicate timestamps")
+    if result.nonpositive:
+        result.failures.append(f"{result.nonpositive} non-positive prices")
+    if result.flat_ratio >= limits.max_flat_ratio:
+        result.failures.append(f"flat bars ratio {result.flat_ratio:.4%} too high")
+
+    result.passed = not result.failures
+    return result
+
+
+def compare_venues(
+    left: pd.DataFrame,
+    right: pd.DataFrame,
+    *,
+    name: str,
+    symbol: str,
+    thresholds: QualityThresholds | None = None,
+) -> CheckResult:
+    limits = thresholds or QualityThresholds()
+    result = CheckResult(name=name)
+    if left.empty or right.empty:
+        result.failures.append("one side has no data")
+        return result
+
+    merged = left[["open_ts", "close"]].merge(
+        right[["open_ts", "close"]], on="open_ts", suffixes=("_a", "_b")
+    )
+    if merged.empty:
+        result.failures.append("no aligned timestamps")
+        return result
+
+    basis = (merged["close_a"] - merged["close_b"]).abs() / merged["close_b"].abs()
+    result.rows = len(merged)
+    result.divergence_median = float(basis.median())
+    result.divergence_p95 = float(basis.quantile(0.95))
+    threshold = (
+        limits.divergence_major if symbol in limits.majors else limits.divergence_alt
+    )
+    breaches = int((basis > threshold).sum())
+    if breaches:
+        result.failures.append(
+            f"{breaches} of {len(basis)} closes diverge more than {threshold:.2%}"
+        )
+    result.passed = not result.failures
+    return result
+
+
+def check_funding(
+    frame: pd.DataFrame,
+    *,
+    name: str,
+    interval_h: int,
+) -> CheckResult:
+    result = CheckResult(name=name)
+    if frame.empty:
+        result.failures.append("no funding data")
+        return result
+    ordered = frame.sort_values("funding_ts").reset_index(drop=True)
+    result.rows = len(ordered)
+    result.first_ts = int(ordered["funding_ts"].iloc[0])
+    result.last_ts = int(ordered["funding_ts"].iloc[-1])
+
+    # Infer the settlement interval from the data itself (4 h or 8 h per
+    # contract). Hard-coding 8 h would overstate cost on 4 h contracts.
+    deltas = ordered["funding_ts"].diff().dropna()
+    if len(deltas):
+        observed_h = int(round(float(deltas.median()) / 3_600_000))
+        interval_h = observed_h if observed_h > 0 else interval_h
+    result.interval_h = interval_h
+    step = interval_h * 3600 * 1000
+    # Settlements are not always phase-aligned with the window edges, so round
+    # instead of flooring: otherwise coverage can exceed 100%.
+    result.expected_bars = int(round((result.last_ts - result.first_ts) / step)) + 1
+    result.funding_expected = result.expected_bars
+    # Tolerate the venue skipping a settlement around a halt; count, do not fail.
+    result.funding_missing = max(result.expected_bars - result.rows, 0)
+    result.coverage = result.rows / result.expected_bars if result.expected_bars else 0.0
+    result.passed = result.funding_missing <= 1
+    if not result.passed:
+        result.failures.append(f"{result.funding_missing} missing settlements")
+    return result
