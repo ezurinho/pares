@@ -1,6 +1,6 @@
 # Pares — Hoja de ruta propuesta
 
-*As of 2026-11-28 · propuesta, nada de esto está implementado*
+*Actualizado: 2026-11-28 · propuesta, nada de esto está implementado*
 
 Estado de partida: Fase 1 cerrada (lake de 3,9 años, gate de calidad PASS), tablero
 de lectura en `127.0.0.1:8088` y selección de pares por ventana (Fase 2, primer
@@ -57,20 +57,26 @@ hipótesis, los umbrales, el universo, el número de trials y el commit; se comm
 antes de mirar OOS y no se toca después.
 
 **Qué.** Iterar las 41 ventanas del diseño (IS 180 d, OOS 30 d, paso 30 d) desde
-2023-01-01. En cada una: correr `screen` solo con IS; congelar β, μ y σ; calcular
-z = (s_h − μ_IS)/σ_IS sobre el spread horario; simular entradas y salidas con
+2023-01-01. En cada una: correr `screen` solo con IS; congelar β (de cierres diarios) y μ/σ
+**del spread horario de la IS**; calcular z = (s_h − μ_IS)/σ_IS sobre el spread
+horario; simular entradas y salidas con
 cuatro fills por operación, fees taker, slippage, funding y time-stop/stop/breaker.
 **El fill va al open de la barra siguiente** (o a un delay de una barra), nunca al
 close de la barra que generó la señal; la sensibilidad al delay se reporta.
 Métricas completas (PnL bruto/neto, Sharpe, Sortino, MaxDD MTM, Calmar, hit rate,
 holding, turnover, neto/costes, half-life IS vs OOS) y cuatro comparaciones:
 cartera BTC buy-and-hold; benchmark nulo con timestamps y lados aleatorios;
-**selección aleatoria de 4 pares entre los 105**, con las mismas reglas y costes;
-y bootstrap por bloques. Kill criteria con muestra mínima.
+**selección aleatoria de N pares entre los candidatos de cada ventana**, con el
+mismo N que la estrategia y las mismas reglas y costes; y bootstrap por bloques.
+Kill criteria con muestra mínima.
 
 **Por qué.** Es la pregunta del proyecto. Sin OOS ni costes, los 4 pares son una
 hipótesis in-sample; con 41 ventanas, benchmark nulo y bootstrap se convierten en
 un veredicto defendible o descartable. Todo lo demás alimenta o audita este paso.
+
+**Frecuencia del z.** μ y σ se estiman sobre el spread horario de la IS, no sobre
+cierres diarios: con μ/σ diarios un spread rápido nunca llega a |z| = 2 en la
+escala horaria. La frecuencia de estimación se declara en el reporte.
 
 **Criterio de aceptación.** Reporte con 41 ventanas, columna base y estrés,
 percentil del benchmark nulo, IC bootstrap y veredicto; test de no-lookahead que
@@ -123,10 +129,12 @@ universo queda snapshoteado.
 
 **Qué.** Dos experimentos baratos:
 
-- **Nulo completo:** generar paneles sintéticos de 15–17 símbolos como caminatas
-  aleatorias independientes (sin cointegración), pasar cada panel por el embudo
-  entero —correlación, EG, OU, ADF/KPSS, β y BH— y contar cuántos pares pasan.
-  Repetir 200+ veces.
+- **Nulo completo:** generar paneles sintéticos de 15–17 símbolos con un **factor
+  de mercado común** más caminatas idiosincráticas (correlación alta, sin
+  cointegración), o remuestrear un modelo de factores ajustado a los retornos
+  reales; pasar cada panel por el embudo entero —correlación, EG, OU, ADF/KPSS, β
+  y BH— y contar cuántos pares pasan. Caminatas independientes no sirven: ρ≈0 y el
+  pre-filtro elimina todo, el nulo sería vacuo. Repetir 200+ veces.
 - **Potencia:** con 41 ventanas y el número esperado de operaciones, simular la
   distribución del Sharpe bajo una gama de edges y calcular el efecto mínimo
   detectable al 80 % de potencia; reportar el ancho del IC.
