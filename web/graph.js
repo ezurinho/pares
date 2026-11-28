@@ -124,26 +124,40 @@
     }
 
     function fit() {
+      if (!nodes.length) return;
       const pad = 40;
-      const xs = nodes.map((node) => node.x);
-      const ys = nodes.map((node) => node.y);
+      // A symbol with no edges only widens the bounding box and squashes the
+      // network into a corner, leaving a dead gap. It gets its own gutter and
+      // stays out of the frame.
+      const isolated = nodes.filter((node) => neighboursOf.get(node.symbol)?.size === 0);
+      const linked = nodes.filter((node) => neighboursOf.get(node.symbol)?.size > 0);
+      const gutter = isolated.length ? 56 : 0;
+      const pool = linked.length ? linked : nodes;
+      const xs = pool.map((node) => node.x);
+      const ys = pool.map((node) => node.y);
       const minX = Math.min(...xs);
       const maxX = Math.max(...xs);
       const minY = Math.min(...ys);
       const maxY = Math.max(...ys);
-      const scaleX = (width - pad * 2) / Math.max(maxX - minX, 1);
+      const availW = width - pad * 2 - gutter;
+      const scaleX = availW / Math.max(maxX - minX, 1);
       const scaleY = (height - pad * 2) / Math.max(maxY - minY, 1);
       // Fit by the tighter axis: a uniform scale larger than scaleY would push
       // the drawing above and below the canvas. The wide panel is used by
-      // stretching x only, which never costs vertical room.
+      // stretching x only, up to 2.6× so a 1920 px monitor still fills instead
+      // of leaving a third of the canvas empty.
       const scale = Math.min(scaleX, scaleY);
-      const stretch = Math.min(scaleX / scale, 1.7);
-      const offsetX = (width - (maxX - minX) * scale * stretch) / 2;
+      const stretch = Math.min(scaleX / scale, 2.6);
+      const offsetX = gutter + pad + (availW - (maxX - minX) * scale * stretch) / 2;
       const offsetY = (height - (maxY - minY) * scale) / 2;
-      for (const node of nodes) {
+      for (const node of pool) {
         node.x = offsetX + (node.x - minX) * scale * stretch;
         node.y = offsetY + (node.y - minY) * scale;
       }
+      isolated.forEach((node, index) => {
+        node.x = pad * 0.7;
+        node.y = pad + ((index + 0.5) * (height - pad * 2)) / isolated.length;
+      });
     }
 
     /* ---------- drawing ---------- */
