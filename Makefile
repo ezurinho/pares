@@ -1,7 +1,7 @@
 # Prefer a uv already on PATH; fall back to the local copy used during development.
 UV ?= $(shell command -v uv 2>/dev/null || echo ./.tools/uv)
 
-.PHONY: install test backfill verify screen serve screenshot clean
+.PHONY: install test backfill verify instruments screen serve screenshot clean
 
 install:
 	$(UV) sync --extra dev
@@ -15,7 +15,11 @@ backfill:
 verify:
 	$(UV) run pares verify-data
 
+instruments:
+	$(UV) run pares instruments
+
 screen:
+	@ls data/universe/okx_instruments_*.json >/dev/null 2>&1 || $(UV) run pares instruments
 	$(UV) run pares screen --from 2023-01-01
 
 serve:

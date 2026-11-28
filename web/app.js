@@ -8,7 +8,7 @@ const money = new Intl.NumberFormat("es-AR", {
 });
 const int = new Intl.NumberFormat("es-AR");
 
-const state = { symbol: "BTC", market: "spot", days: 90, overview: null };
+const state = { symbol: "BTC", market: "spot", days: 90, overview: null, screenWindow: null };
 const charts = { price: null, funding: null, basis: null };
 const REFRESH_MS = 60_000;
 const graphView = window.ParesGraph.create({
@@ -17,6 +17,21 @@ const graphView = window.ParesGraph.create({
   chip: $("#graph-chip"),
   sub: $("#graph-sub"),
   top: $("#graph-top"),
+});
+const screenView = window.ParesScreen.create({
+  select: $("#screen-window"),
+  body: $("#screen-body"),
+  empty: $("#screen-empty"),
+  chip: $("#screen-chip"),
+  sub: $("#screen-sub"),
+  funnel: $("#screen-funnel"),
+  meta: $("#screen-meta"),
+  table: $("#screen-pairs"),
+  scroll: $("#screen-table-scroll"),
+  onSelect: (windowId) => {
+    state.screenWindow = windowId;
+    loadScreen(true);
+  },
 });
 
 /* ---------- formatting ---------- */
@@ -36,6 +51,7 @@ function fmtDay(ts) {
 }
 
 function fmtPct(value, digits = 2) {
+  if (!Number.isFinite(value)) return "—";
   return (value * 100).toFixed(digits) + "%";
 }
 
@@ -148,7 +164,11 @@ function mount(kind, hasData, data) {
 
 async function getJSON(url) {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`${response.status} ${url}`);
+  if (!response.ok) {
+    const error = new Error(`${response.status} ${url}`);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
@@ -250,6 +270,30 @@ function renderTable(ov) {
       ? `calidad ok · ${quality.checks} chequeos`
       : `calidad fail · ${quality.failed}`;
     chip.className = `chip ${quality.passed ? "ok" : "bad"}`;
+  }
+}
+
+let screenRequest = 0;
+async function loadScreen(showLoading = false) {
+  const request = ++screenRequest;
+  if (showLoading) screenView.setLoading();
+  try {
+    const query = state.screenWindow
+      ? `?window=${encodeURIComponent(state.screenWindow)}`
+      : "";
+    const payload = await getJSON(`/api/screen${query}`);
+    if (request !== screenRequest) return;
+    state.screenWindow = screenView.render(payload);
+  } catch (error) {
+    if (request !== screenRequest) return;
+    // A saved report can disappear between refreshes. Fall back to the latest
+    // one instead of leaving the selector stuck on a dead id.
+    if (state.screenWindow && error.status === 404) {
+      state.screenWindow = null;
+      return loadScreen(showLoading);
+    }
+    console.warn("screen unavailable", error);
+    screenView.showError("No se pudo leer el reporte de screening.");
   }
 }
 
@@ -443,6 +487,7 @@ async function refresh() {
     renderTable(overview);
     tickClock();
     await loadSymbol();
+    await loadScreen();
     await loadGraph();
   } finally {
     refreshing = false;

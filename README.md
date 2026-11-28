@@ -21,11 +21,18 @@ backtest walk-forward todavía no está.
   venues y el estado de cada serie.
 - Dibuja la **red de pares**: correlación de retornos diarios entre los 23
   símbolos, calculada del lake, con el ranking de los pares más acoplados.
+- Sirve el panel de **selección de pares**: embudo, tabla con β, β_TLS, q,
+  half-life, ADF/KPSS y flags, y selector de reporte por ventana. Lee el JSON
+  de screening vía `/api/screen`; si no hay corrida guardada, lo dice.
 - Selecciona pares por ventana con el pipeline de la Fase 2: pre-filtro de
   correlación diaria, Engle-Granger, ajuste OU con half-life, confirmación
   ADF/KPSS del spread, chequeo de `β_OLS` contra `β_TLS` y corrección de
   Benjamini-Hochberg sobre todos los pares evaluados. Deja un JSON con cada par
   y cada etapa en `data/reports/`.
+- Filtra el universo de cada ventana con la regla del diseño: snapshot de
+  `instruments` de OKX (`listTime`, tick, lot, `ctVal`), listado ≥365 d, ADV
+  30 d del perp ≥25 M USD y spot+perp disponibles. El reporte incluye el
+  universo usado y el motivo de cada exclusión.
 
 Sin datos inventados: si una serie no existe, el tablero lo dice.
 
@@ -46,12 +53,18 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ```bash
 uv sync --extra dev                 # dependencias
-uv run pares backfill --from 2025-11-01 --timeframe 1h
+uv run pares backfill --from 2023-01-01 --timeframe 1h
 uv run pares verify-data
+uv run pares instruments            # snapshot de instruments para el filtro
 uv run pares screen --from 2023-01-01 --days 180
 uv run pares serve                  # http://127.0.0.1:8088
 uv run pytest
 ```
+
+`screen` aplica el filtro de universo por defecto; `--no-universe-filter` corre
+sin él para diagnóstico y `--snapshot` elige un snapshot concreto. `pares
+instruments --venue gate` guarda el segundo snapshot (Gate no publica `listTime`;
+sirve para tick/lot/ctVal).
 
 `make test`, `make verify`, `make screen` y `make serve` hacen lo mismo. Si `uv`
 no está en el `PATH`, el Makefile usa `./.tools/uv` cuando existe.
@@ -98,6 +111,8 @@ Reglas del sistema, fijadas en `config/strategy.yaml`:
 | Time-stop | 7 días |
 | Pares simultáneos | 5 |
 | Kill por drawdown | 1.000 USD (5 % de 20.000) |
+| Gate estadístico | Hurst off · HL ≤ 5 d (techo 8 d) · EG A→B · β divergente excluida ([detalle](docs/decisions/gate-2026-11-28.md)) |
+| Universo | listado ≥365 d · ADV 30 d ≥25 M USD · spot+perp ([detalle](docs/roadmap.md#3-universo-por-liquidez-y-listado)) |
 
 La neutralidad es dollar-neutral; el beta se estima en la ventana IS y se congela
 para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
@@ -108,7 +123,7 @@ para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
 Las ideas de seguimiento, ordenadas por valor —del walk-forward con costes al
 panel de selección en el tablero— están en [docs/roadmap.md](docs/roadmap.md).
 El resto de la lista sigue siendo propuesta; #4 y #5 ya tienen una primera
-corrida.
+corrida y #12 está cerrada.
 
 ## Estudios
 

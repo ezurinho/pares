@@ -12,7 +12,10 @@ the payload says which source each row came from.
 from __future__ import annotations
 
 import json
+import math
+import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -28,6 +31,21 @@ from pares.quality.checks import (
 )
 
 TF = "1h"
+_SCREEN_RE = re.compile(
+    r"^screen_(?P<venue>[a-z]+)_(?P<market>[a-z]+)_"
+    r"(?P<start>\d{4}-\d{2}-\d{2})_(?P<days>\d+)d$"
+)
+
+
+def _finite(value: object) -> object:
+    """JSON-safe copy: Python reads NaN, but JSONResponse refuses to emit it."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, list):
+        return [_finite(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _finite(item) for key, item in value.items()}
+    return value
 
 
 class ApiError(ValueError):
@@ -98,6 +116,111 @@ class DashboardData:
             "passed": bool(report.get("passed")),
             "checks": len(checks),
             "failed": sum(1 for c in checks if not c.get("passed")),
+        }
+
+    # -- screening reports -------------------------------------------------
+    def _screen_index(self) -> list[dict]:
+        """Valid, saved screen reports, newest window first.
+
+        The UI only needs the JSON the CLI already wrote; nothing is recomputed
+        here. A malformed file is ignored instead of taking the panel down, and
+        only filenames matching the CLI convention are considered, so the query
+        string can never address an arbitrary path.
+        """
+        directory = self.cfg.reports_dir
+        if not directory.is_dir():
+            return []
+        entries: list[dict] = []
+        for path in directory.glob("screen_*.json"):
+            match = _SCREEN_RE.match(path.stem)
+            if match is None:
+                continue
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                window = payload["window"]
+                start_ms = int(window["start_ms"])
+                days = int(window["days"])
+                if start_ms <= 0 or days <= 0:
+                    continue
+                start = datetime.fromtimestamp(start_ms / 1000, timezone.utc).strftime(
+                    "%Y-%m-%d"
+                )
+                saved_at = int(path.stat().st_mtime * 1000)
+            except (OSError, ValueError, KeyError, TypeError, OverflowError):
+                continue
+            venue = str(window.get("venue") or match.group("venue"))
+            market = str(window.get("market") or match.group("market"))
+            entries.append(
+                {
+                    "id": path.stem,
+                    "path": path,
+                    "venue": venue,
+                    "market": market,
+                    "start": start,
+                    "start_ms": start_ms,
+                    "days": days,
+                    "saved_at": saved_at,
+                    "label": f"{start} · {days} d · {venue.upper()} {market}",
+                }
+            )
+        entries.sort(key=lambda entry: (entry["start_ms"], entry["saved_at"]), reverse=True)
+        return entries
+
+    def screen(self, window: str | None = None) -> dict:
+        """Latest screen report, or the one named by its stable id.
+
+        ``window`` is matched against the discovered ids, never joined to a
+        path. No reports is a normal empty state: the UI must say there is no
+        run rather than invent one.
+        """
+        entries = self._screen_index()
+        if not entries:
+            return {"windows": [], "selected": None, "saved_at": None, "report": None}
+        if window:
+            selected = next((entry for entry in entries if entry["id"] == window), None)
+            if selected is None:
+                raise ApiError(f"screen report not found: {window}")
+        else:
+            selected = max(entries, key=lambda entry: (entry["saved_at"], entry["start_ms"]))
+        try:
+            report = json.loads(selected["path"].read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ApiError(f"cannot read screen report: {selected['id']}") from exc
+        if not isinstance(report, dict):
+            raise ApiError(f"screen report is not an object: {selected['id']}")
+        # Older spot reports predate the universe block and lazy ADF/KPSS:
+        # keep the keys present, with the expected container types, so a legacy
+        # or partially written report cannot take the panel down.
+        report["stages"] = report.get("stages") if isinstance(report.get("stages"), dict) else {}
+        raw_pairs = report.get("pairs")
+        report["pairs"] = (
+            [pair for pair in raw_pairs if isinstance(pair, dict)]
+            if isinstance(raw_pairs, list)
+            else []
+        )
+        report["universe"] = report.get("universe") if isinstance(report.get("universe"), dict) else None
+        report = _finite(report)  # type: ignore[assignment]
+        windows = [
+            {
+                key: entry[key]
+                for key in (
+                    "id",
+                    "label",
+                    "venue",
+                    "market",
+                    "start",
+                    "start_ms",
+                    "days",
+                    "saved_at",
+                )
+            }
+            for entry in entries
+        ]
+        return {
+            "windows": windows,
+            "selected": selected["id"],
+            "saved_at": selected["saved_at"],
+            "report": report,
         }
 
     # -- rows -------------------------------------------------------------

@@ -57,3 +57,17 @@ def test_index_is_served() -> None:
     response = _client().get("/")
     assert response.status_code == 200
     assert "Pares" in response.text
+
+
+def test_index_has_the_selection_panel() -> None:
+    client = _client()
+    text = client.get("/").text
+    app = client.get("/static/app.js").text
+    screen = client.get("/static/screen.js").text
+    assert 'id="screen-panel"' in text
+    assert 'id="screen-window"' in text
+    assert "Selección de pares" in text
+    assert "/api/screen" in app
+    assert "window.ParesScreen.create" in app
+    assert "window.ParesScreen = { create }" in screen
+    assert text.index("/static/screen.js") < text.index("/static/app.js")

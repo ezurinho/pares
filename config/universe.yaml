@@ -3,9 +3,13 @@
 venue: okx
 quote: USDT
 
-# Regla de inclusion, evaluada por ventana en Fase 2 (no una sola vez):
+# Regla de inclusion, evaluada por ventana en Fase 2 (no una sola vez).
+# El ADV se mide en los primeros adv_days de la IS porque el lake arranca con la
+# ventana; exige min_adv_days dias completos para considerarlo medido.
 universe_filters:
   min_adv_usd: 25000000      # nocional medio diario minimo en el perpetuo
+  adv_days: 30
+  min_adv_days: 25
   min_listed_days: 365
   require_spot_and_perp: true
 

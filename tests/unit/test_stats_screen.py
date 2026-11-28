@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import numpy as np
 import pandas as pd
@@ -7,9 +8,12 @@ import pytest
 from pares.domain.types import timeframe_ms
 from pares.stats.ou import fit_ou
 from pares.stats.screen import (
+    PairPool,
     ScreenParams,
     as_dict,
+    build_pair_pool,
     daily_closes,
+    evaluate_pool,
     pair_passes,
     passes_ou,
     screen_levels,
@@ -57,6 +61,7 @@ def params() -> ScreenParams:
         fdr_q=0.10,
         min_half_life_days=0.5,
         max_half_life_days=90.0,
+        adf_kpss_ceiling_days=90.0,
     )
 
 
@@ -149,7 +154,7 @@ def test_a_single_symbol_is_not_a_screen(params: ScreenParams) -> None:
 
 
 def test_passes_ou_rejects_a_slow_spread_that_eg_would_accept() -> None:
-    params = ScreenParams()  # the default 30 d ceiling
+    params = ScreenParams()  # the default operational 5 d cap
     slow = fit_ou(_ar1(0.99, 600, seed=4))
     assert slow.half_life > params.max_half_life_days
     assert not passes_ou(
@@ -171,6 +176,45 @@ def test_as_dict_is_json_serializable(params: ScreenParams) -> None:
     assert payload["stages"]["passed"] == result.passed
     assert payload["stages"]["beta_flagged"] == result.beta_flagged
     assert len(payload["pairs"]) == result.pairs_tested
+    assert payload["params"]["hurst_filter"] == "off"
+    assert payload["params"]["beta_divergence_action"] == "exclude"
+    assert "direction_dependent_passed" in payload["stages"]
+    assert "direction_dependent" in payload["pairs"][0]
+    assert "universe" not in payload
+
+
+def _single_pair_pool(params: ScreenParams) -> PairPool:
+    pool = build_pair_pool(_levels(), params)
+    row = next(
+        row for row in pool.rows if {row.a, row.b} == {"AAA", "BBB"}
+    )
+    return replace(pool, rows=(row,))
+
+
+def test_reverse_direction_is_flagged_not_gated(params: ScreenParams) -> None:
+    pool = _single_pair_pool(params)
+    row = replace(pool.rows[0], reverse_eg_p=0.50)
+    pool = replace(pool, rows=(row,))
+
+    default = evaluate_pool(pool, params)
+    assert default.pairs[0].direction_dependent is True
+    assert default.pairs[0].passed is True
+    assert default.direction_dependent_passed == 1
+
+    strict = evaluate_pool(pool, replace(params, require_bidirectional=True))
+    assert strict.pairs[0].direction_dependent is True
+    assert strict.pairs[0].passed is False
+
+
+def test_beta_divergence_is_excluded(params: ScreenParams) -> None:
+    pool = _single_pair_pool(params)
+    row = replace(pool.rows[0], beta_divergence=0.90)
+    pool = replace(pool, rows=(row,))
+
+    excluded = evaluate_pool(pool, params)
+    assert excluded.pairs[0].flagged_for_beta is True
+    assert excluded.pairs[0].passed is False
+    assert excluded.beta_flagged == 1
 
 
 def _hourly_frame(days: int = 4) -> pd.DataFrame:

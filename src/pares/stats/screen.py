@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -40,11 +40,17 @@ class ScreenParams:
     eg_alpha: float = 0.05
     fdr_q: float = 0.10
     min_half_life_days: float = 2.0 / 24.0
-    max_half_life_days: float = 30.0
+    max_half_life_days: float = 5.0
+    adf_kpss_ceiling_days: float = 8.0
     min_phi_tstat: float = -3.0
     max_beta_divergence: float = 0.20
     adf_alpha: float = 0.05
     kpss_alpha: float = 0.05
+    hurst_filter: Literal["off"] = "off"
+    eg_direction: Literal["fixed"] = "fixed"
+    require_bidirectional: bool = False
+    reverse_eg_alpha: float = 0.10
+    beta_divergence_action: Literal["exclude"] = "exclude"
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.min_corr <= 1.0:
@@ -55,10 +61,19 @@ class ScreenParams:
             raise ValueError("fdr_q must be between 0 and 1")
         if self.min_half_life_days <= 0 or self.max_half_life_days <= self.min_half_life_days:
             raise ValueError("half-life bounds must be positive and ordered")
+        if self.adf_kpss_ceiling_days <= 0:
+            raise ValueError("adf_kpss_ceiling_days must be positive")
+        if self.max_half_life_days > self.adf_kpss_ceiling_days:
+            raise ValueError(
+                "max_half_life_days exceeds adf_kpss_ceiling_days; "
+                "lift the ceiling only with a longer IS"
+            )
         if self.max_beta_divergence <= 0:
             raise ValueError("max_beta_divergence must be positive")
         if not 0.0 < self.adf_alpha < 1.0 or not 0.0 < self.kpss_alpha < 1.0:
             raise ValueError("stationarity levels must be between 0 and 1")
+        if not 0.0 < self.reverse_eg_alpha < 1.0:
+            raise ValueError("reverse_eg_alpha must be between 0 and 1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +123,7 @@ class PairResult:
     beta_divergence: float
     beta_divergent: bool
     flagged_for_beta: bool
+    direction_dependent: bool
     eg_stat: float
     eg_p: float
     reverse_eg_p: float
@@ -141,6 +157,7 @@ class ScreenResult:
     ou_pass: int
     stationarity_pass: int
     beta_flagged: int
+    direction_dependent_passed: int
     passed: int
     pairs: tuple[PairResult, ...]
 
@@ -220,6 +237,8 @@ def build_pair_pool(
     floor = params.min_corr if corr_floor is None else corr_floor
     if not -1.0 <= floor <= 1.0:
         raise ValueError("corr_floor must be between -1 and 1")
+    if params.eg_direction != "fixed":
+        raise ValueError("only the fixed A->B EG direction is implemented")
 
     counts = {column: int(levels[column].notna().sum()) for column in levels.columns}
     symbols = [column for column, count in counts.items() if count >= params.min_obs]
@@ -304,6 +323,10 @@ def evaluate_pool(
     survive FDR and OU. The counts are identical either way; only the
     ``adf_p``/``kpss_p`` fields of pairs that already failed are left as NaN.
     """
+    if params.hurst_filter != "off":
+        raise ValueError("Hurst is not implemented; keep hurst_filter off")
+    if params.beta_divergence_action != "exclude":
+        raise ValueError("beta_divergence_action is fixed to exclude")
     candidates = [row for row in pool.rows if row.corr >= params.min_corr]
     qvalues = benjamini_hochberg([row.eg_p for row in candidates]) if candidates else np.empty(0)
 
@@ -327,7 +350,12 @@ def evaluate_pool(
                 params, adf_p=adf_p, kpss_p=kpss_p
             )
         divergent = row.beta_divergence > params.max_beta_divergence
-        ok = stat_ok and not divergent
+        direction_flag = bool(
+            np.isfinite(row.reverse_eg_p)
+            and row.reverse_eg_p > params.reverse_eg_alpha
+        )
+        direction_ok = not (params.require_bidirectional and direction_flag)
+        ok = stat_ok and not divergent and direction_ok
         flagged_for_beta = stat_ok and divergent
         fdr_pass += int(fdr_ok)
         ou_pass += int(ou_ok)
@@ -343,6 +371,7 @@ def evaluate_pool(
                 beta_divergence=row.beta_divergence,
                 beta_divergent=divergent,
                 flagged_for_beta=flagged_for_beta,
+                direction_dependent=direction_flag,
                 eg_stat=row.eg_stat,
                 eg_p=row.eg_p,
                 reverse_eg_p=row.reverse_eg_p,
@@ -376,7 +405,10 @@ def evaluate_pool(
         fdr_pass=fdr_pass,
         ou_pass=ou_pass,
         stationarity_pass=stationarity_pass,
-        beta_flagged=stationarity_pass - passed,
+        beta_flagged=sum(1 for pair in pairs if pair.flagged_for_beta),
+        direction_dependent_passed=sum(
+            1 for pair in pairs if pair.passed and pair.direction_dependent
+        ),
         passed=passed,
         pairs=tuple(pairs),
     )
@@ -448,13 +480,16 @@ def passes_ou(
     )
 
 
-def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
+def as_dict(
+    result: ScreenResult,
+    params: ScreenParams,
+) -> dict[str, Any]:
     """JSON-ready report. An infinite half-life becomes null, never NaN."""
 
     def number(value: float) -> float | None:
         return float(value) if np.isfinite(value) else None
 
-    return {
+    payload: dict[str, Any] = {
         "window": {
             "venue": result.venue,
             "market": result.market,
@@ -470,10 +505,16 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             "fdr_q": params.fdr_q,
             "min_half_life_days": params.min_half_life_days,
             "max_half_life_days": params.max_half_life_days,
+            "adf_kpss_ceiling_days": params.adf_kpss_ceiling_days,
             "min_phi_tstat": params.min_phi_tstat,
             "max_beta_divergence": params.max_beta_divergence,
+            "beta_divergence_action": params.beta_divergence_action,
             "adf_alpha": params.adf_alpha,
             "kpss_alpha": params.kpss_alpha,
+            "hurst_filter": params.hurst_filter,
+            "eg_direction": params.eg_direction,
+            "require_bidirectional": params.require_bidirectional,
+            "reverse_eg_alpha": params.reverse_eg_alpha,
         },
         "stages": {
             "symbols": len(result.symbols),
@@ -487,6 +528,7 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             "ou_pass": result.ou_pass,
             "stationarity_pass": result.stationarity_pass,
             "beta_flagged": result.beta_flagged,
+            "direction_dependent_passed": result.direction_dependent_passed,
             "passed": result.passed,
         },
         "pairs": [
@@ -499,6 +541,7 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
                 "beta_divergence": number(pair.beta_divergence),
                 "beta_divergent": pair.beta_divergent,
                 "flagged_for_beta": pair.flagged_for_beta,
+                "direction_dependent": pair.direction_dependent,
                 "eg_stat": pair.eg_stat,
                 "eg_p": pair.eg_p,
                 "reverse_eg_p": pair.reverse_eg_p,
@@ -515,3 +558,4 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             for pair in result.pairs
         ],
     }
+    return payload
