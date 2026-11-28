@@ -47,6 +47,19 @@ uv run pytest
 `backfill` es reanudable: se puede cortar y relanzar sin duplicar ni perder lo
 descargado. `--symbols BTC,ETH` limita el universo; `--venue gate` cambia la fuente.
 
+### Corrida nocturna
+
+`deploy/systemd/` trae un timer de usuario que actualiza el lake y vuelve a pasar
+el gate cada noche. Es lo que mantiene el tablero al día sin intervención:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp deploy/systemd/pares-nightly.* ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now pares-nightly.timer
+systemctl --user list-timers pares-nightly.timer
+```
+
 El lake y los reportes viven en `data/`, fuera de git: un clon limpio arranca con
 el lake vacío y lo llena con `backfill`.
 
