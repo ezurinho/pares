@@ -7,6 +7,7 @@ import math
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import typer
 from rich.console import Console
 from rich.table import Table
@@ -460,6 +461,537 @@ def screen(
             encoding="utf-8",
         )
         console.print(f"Reporte: [bold]{path}[/bold]")
+
+
+def _git_commit() -> str:
+    import subprocess
+
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return result.stdout.strip() or "unknown"
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
+@app.command()
+def stability(
+    start: str = typer.Option("2023-01-01", "--from", help="UTC start of the first IS window."),
+    windows: int = typer.Option(41, "--windows", help="Number of IS windows to run."),
+    days: int | None = typer.Option(None, "--days", help="IS length; defaults to walkforward.is_days."),
+    step: int | None = typer.Option(None, "--step", help="Window step; defaults to walkforward.step_days."),
+    market: str = typer.Option("perp", "--market", help="spot or perp."),
+    venue: str | None = typer.Option(None, "--venue", help="Override the primary venue."),
+    symbols: str | None = typer.Option(None, "--symbols", help="Comma separated subset."),
+    exclude: str | None = typer.Option(None, "--exclude", help="Comma separated symbols to leave out."),
+    grid: bool = typer.Option(True, "--grid/--no-grid", help="Run the threshold sensitivity grid."),
+    null_reps: int = typer.Option(0, "--null-reps", help="Synthetic factor panels for the null; 0 skips."),
+    power_reps: int = typer.Option(0, "--power-reps", help="Reps per planted half-life; 0 skips."),
+    placebo_reps: int = typer.Option(20, "--placebo-reps", help="Independent-walk placebo panels."),
+    power_pair: str = typer.Option("SOL,ADA", "--power-pair", help="Two symbols to plant a pair in."),
+    seed: int = typer.Option(7, "--seed", help="Seed for the synthetic panels."),
+    save: bool = typer.Option(True, "--save/--no-save", help="Write the JSON report."),
+    report: Path | None = typer.Option(None, "--report", help="Write a Markdown report here."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Run the screening on every IS window and calibrate the funnel.
+
+    Answers whether the current shortlist is stable across windows and whether
+    the funnel invents pairs on data with no cointegration. It is in-sample and
+    daily: no OOS return, no costs, no frozen parameters.
+    """
+    from dataclasses import asdict
+
+    from pares.stats.screen import DAY_MS, ScreenParams, daily_closes
+    from pares.stats.stability import (
+        adjacent_jaccard,
+        fit_factor_model,
+        independent_walk_placebo,
+        jaccard_by_lag,
+        null_calibration,
+        pair_key,
+        persistence,
+        power_curve,
+        render_markdown,
+        run_selections,
+        sensitivity_grid,
+        walkforward_power,
+        window_specs,
+    )
+
+    cfg = _load(config_dir)
+    if market not in {"spot", "perp"}:
+        raise typer.BadParameter("market must be spot or perp")
+    if windows < 1:
+        raise typer.BadParameter("--windows must be at least 1")
+    if null_reps < 0 or power_reps < 0 or placebo_reps < 0:
+        raise typer.BadParameter("repetitions cannot be negative")
+
+    selection = cfg.strategy.selection
+    window_days = days or cfg.strategy.walkforward.is_days
+    step_days = step or cfg.strategy.walkforward.step_days
+    if window_days < 30:
+        raise typer.BadParameter("--days must be at least 30")
+
+    params = ScreenParams(
+        min_corr=selection.min_daily_corr,
+        min_obs=min(150, window_days),
+        eg_alpha=selection.eg_alpha,
+        fdr_q=selection.fdr_q,
+        min_half_life_days=selection.min_half_life_hours / 24.0,
+        max_half_life_days=selection.max_half_life_days,
+        max_beta_divergence=selection.beta_divergence_flag,
+    )
+
+    def _names(raw: str | None) -> list[str]:
+        if not raw:
+            return []
+        return [name.strip().upper() for name in raw.split(",") if name.strip()]
+
+    universe = [spec.symbol for spec in cfg.universe.symbols]
+    selected = _names(symbols)
+    excluded = _names(exclude)
+    unknown = (set(selected) | set(excluded)) - set(universe)
+    if unknown:
+        raise typer.BadParameter(f"symbols not in universe: {', '.join(sorted(unknown))}")
+    chosen = [symbol for symbol in universe if (not selected or symbol in selected)]
+    chosen = [symbol for symbol in chosen if symbol not in excluded]
+    if len(chosen) < 2:
+        raise typer.BadParameter("at least two symbols are needed")
+
+    venue_name = venue or cfg.settings.primary_venue
+    start_ms = _parse_day(start)
+    total_end = start_ms + ((windows - 1) * step_days + window_days) * DAY_MS
+    reader = LakeReader(cfg.lake_dir)
+
+    console.print(
+        f"\n[bold]Estabilidad[/bold] {start} · {windows} ventanas IS de {window_days} d · "
+        f"paso {step_days} d · {venue_name}/{market} · {len(chosen)} símbolos"
+    )
+    levels = daily_closes(
+        reader,
+        venue=venue_name,
+        market=market,
+        symbols=chosen,
+        start_ms=start_ms,
+        end_ms=total_end,
+    )
+    if levels.empty:
+        console.print("[yellow]No hay velas en el rango pedido.[/yellow]")
+        raise typer.Exit(code=1)
+
+    specs = window_specs(
+        start_ms, windows=windows, is_days=window_days, step_days=step_days
+    )
+    try:
+        selections, pools = run_selections(
+            levels, params, specs, universe=chosen, venue=venue_name, market=market
+        )
+    except ValueError as exc:
+        console.print(
+            f"[yellow]{exc}[/yellow]\n"
+            "[dim]Probá con menos ventanas o una fecha de inicio más temprana.[/dim]"
+        )
+        raise typer.Exit(code=1) from exc
+
+    counts = [selection.result.passed for selection in selections]
+    summary = Table(box=None, pad_edge=False, header_style="bold")
+    summary.add_column("Ventanas")
+    summary.add_column("Pares/ventana", justify="right")
+    summary.add_column("Vacías", justify="right")
+    summary.add_column("Máx", justify="right")
+    summary.add_row(
+        str(len(selections)),
+        f"{sum(counts) / len(counts):.2f}",
+        str(sum(1 for value in counts if value == 0)),
+        str(max(counts)),
+    )
+    console.print(summary)
+
+    rows = persistence(selections)
+    table = Table(title=f"Persistencia ({len(rows)} pares distintos)", header_style="bold")
+    table.add_column("Par")
+    table.add_column("Ventanas", justify="right")
+    table.add_column("%", justify="right")
+    table.add_column("Tested", justify="right")
+    table.add_column("HL med", justify="right")
+    table.add_column("q med", justify="right")
+    table.add_column("β med", justify="right")
+    for row in rows[:15]:
+        table.add_row(
+            f"{row.a}–{row.b}",
+            str(row.windows_passed),
+            f"{row.fraction:.0%}",
+            str(row.windows_tested),
+            f"{row.median_half_life_days:.1f} d",
+            f"{row.median_q:.3f}",
+            f"{row.median_beta:.2f}",
+        )
+    console.print(table)
+    if len(rows) > 15:
+        console.print(f"[dim]{len(rows) - 15} pares más en el reporte.[/dim]")
+
+    adjacent = adjacent_jaccard(selections)
+    if adjacent:
+        values = [row.value for row in adjacent]
+        console.print(
+            f"\n[bold]Jaccard adyacente[/bold] media {sum(values) / len(values):.2f} · "
+            f"mediana {sorted(values)[len(values) // 2]:.2f} · mín {min(values):.2f} · "
+            f"máx {max(values):.2f}"
+        )
+        lag = jaccard_by_lag(selections)
+        nonempty = [row for row in adjacent if row.left_size and row.right_size]
+        lag_nonempty = jaccard_by_lag(selections, skip_empty=True)
+        if nonempty:
+            nonempty_values = [row.value for row in nonempty]
+            console.print(
+                f"[dim]Solo vecinas no vacías ({len(nonempty)}): media "
+                f"{sum(nonempty_values) / len(nonempty_values):.2f} · mediana "
+                f"{sorted(nonempty_values)[len(nonempty_values) // 2]:.2f}[/dim]"
+            )
+        console.print(
+            "[dim]Por lag: "
+            + ", ".join(f"{key}→{value:.2f}" for key, value in lag.items())
+            + "[/dim]"
+        )
+    else:
+        lag = {}
+        nonempty = []
+        lag_nonempty = {}
+
+    baseline_pairs = [
+        ("SOL", "ADA"),
+        ("AVAX", "DOT"),
+        ("NEAR", "UNI"),
+        ("ETH", "XRP"),
+    ]
+    available = set(chosen)
+    targets = [pair for pair in baseline_pairs if pair[0] in available and pair[1] in available]
+    target_labels = [f"{a}–{b}" for a, b in targets]
+    sensitivity = (
+        sensitivity_grid(pools, specs, params, targets=targets) if grid else []
+    )
+    if sensitivity:
+        console.print("\n[bold]Sensibilidad[/bold] (ventanas en que aparece cada par, sobre 27 grillas)")
+        sensitive = Table(box=None, pad_edge=False, header_style="bold")
+        sensitive.add_column("Par")
+        sensitive.add_column("Mín", justify="right")
+        sensitive.add_column("Mediana", justify="right")
+        sensitive.add_column("Máx", justify="right")
+        for label in target_labels:
+            values = sorted(row.target_windows.get(label, 0) for row in sensitivity)
+            sensitive.add_row(
+                label,
+                str(values[0]),
+                f"{values[len(values) // 2]:.0f}",
+                str(values[-1]),
+            )
+        console.print(sensitive)
+
+    model = None
+    null = placebo = None
+    powers = []
+    if null_reps or power_reps or placebo_reps:
+        complete = [column for column in levels.columns if levels[column].notna().all()]
+        if len(complete) < 2:
+            console.print("[yellow]No hay suficientes símbolos completos para simular.[/yellow]")
+        else:
+            model = fit_factor_model(levels[complete])
+
+    if model is not None and null_reps:
+        console.print(f"\n[bold]Nulo[/bold] {null_reps} paneles con factor común…")
+
+        def _null_progress(done: int, total: int) -> None:
+            if done == total or done % max(1, total // 10) == 0:
+                console.print(f"[dim]  {done}/{total}[/dim]")
+
+        null = null_calibration(
+            model,
+            params,
+            reps=null_reps,
+            days=window_days,
+            seed=seed,
+            on_rep=_null_progress,
+        )
+        if placebo_reps:
+            console.print(f"[dim]Placebo con caminatas independientes: {placebo_reps} paneles…[/dim]")
+            placebo = independent_walk_placebo(
+                model.symbols, params, reps=placebo_reps, days=window_days, seed=seed + 1
+            )
+        console.print(
+            f"Paneles con pase: [bold]{null.panels_with_pass}/{null.reps}[/bold] · "
+            f"pases totales {null.passed_total} · media {null.mean_passed:.3f}"
+        )
+
+    if model is not None and power_reps:
+        wanted = _names(power_pair)
+        if len(wanted) != 2 or any(name not in model.symbols for name in wanted):
+            console.print(
+                f"[dim]Par de potencia {power_pair} no está en el modelo; uso "
+                f"{model.symbols[0]}/{model.symbols[1]}.[/dim]"
+            )
+            wanted = [model.symbols[0], model.symbols[1]]
+        console.print(
+            f"\n[bold]Potencia[/bold] par plantado {wanted[0]}–{wanted[1]} · "
+            f"{power_reps} reps × 6 half-lives…"
+        )
+
+        def _power_progress(done: int, total: int) -> None:
+            if done == total or done % max(1, total // 10) == 0:
+                console.print(f"[dim]  {done}/{total}[/dim]")
+
+        powers = power_curve(
+            model,
+            params,
+            pair=(wanted[0], wanted[1]),
+            reps=power_reps,
+            days=window_days,
+            seed=seed + 2,
+            on_rep=_power_progress,
+        )
+        power_table = Table(title="Detección del par plantado", header_style="bold")
+        power_table.add_column("HL")
+        power_table.add_column("ρ", justify="right")
+        power_table.add_column("EG", justify="right")
+        power_table.add_column("BH", justify="right")
+        power_table.add_column("OU", justify="right")
+        power_table.add_column("ADF/KPSS", justify="right")
+        power_table.add_column("Detectado", justify="right")
+        for point in powers:
+            power_table.add_row(
+                f"{point.half_life_days:,.0f} d",
+                str(point.corr_pass),
+                str(point.eg_pass),
+                str(point.q_pass),
+                str(point.ou_pass),
+                str(point.stat_pass),
+                f"{point.detected}/{point.reps} ({point.rate:.0%})",
+            )
+        console.print(power_table)
+
+    wf = walkforward_power(
+        windows=windows, oos_days=cfg.strategy.walkforward.oos_days
+    )
+    console.print(
+        f"\n[bold]Potencia del walk-forward[/bold] {wf.years:.2f} años · "
+        f"IC 95 % del Sharpe ±{wf.ci_half_width:.2f} · "
+        f"mínimo detectable al 80 %: "
+        + (f"{wf.min_sharpe_80:.2f}" if wf.min_sharpe_80 is not None else "—")
+    )
+
+    stable = [row for row in rows if row.fraction >= 0.3]
+    baseline_rows = {
+        f"{row.a}–{row.b}": row for row in rows
+    }
+    parts: list[str] = []
+    if rows:
+        parts.append(
+            f"{len(rows)} pares distintos pasaron al menos una vez; "
+            f"{len(stable)} aparecen en ≥30 % de las {len(selections)} ventanas."
+        )
+    else:
+        parts.append(f"Ningún par pasó el embudo en las {len(selections)} ventanas.")
+    for label in target_labels:
+        row = baseline_rows.get(label)
+        parts.append(
+            f"{label}: {row.windows_passed}/{row.windows_total} ventanas"
+            if row
+            else f"{label}: 0/{len(selections)} ventanas"
+        )
+    if null is not None:
+        at_least_four = sum(1 for passed in null.panel_passed if passed >= 4)
+        parts.append(
+            f"Nulo: {null.panels_with_pass}/{null.reps} paneles con al menos un pase "
+            f"({null.passed_total} pares en total); {at_least_four}/{null.reps} con 4 o más. "
+            f"La ventana real más cargada tuvo {max(counts)} pares."
+        )
+    if powers:
+        fast = next((p for p in powers if p.half_life_days == 4.0), powers[0])
+        slow = next((p for p in powers if p.half_life_days == 8.0), powers[-1])
+        parts.append(
+            f"Potencia de detección: {fast.rate:.0%} con HL 4 d y {slow.rate:.0%} con HL 8 d."
+        )
+    if wf.min_sharpe_80 is not None:
+        parts.append(
+            f"El walk-forward de {windows} ventanas solo detecta al 80 % un Sharpe anualizado "
+            f"≥ {wf.min_sharpe_80:.2f}; el IC 95 % es ±{wf.ci_half_width:.2f}."
+        )
+    verdict = " ".join(parts)
+
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    payload = {
+        "meta": {
+            "generated": generated,
+            "commit": _git_commit(),
+            "start": start,
+            "windows": len(selections),
+            "is_days": window_days,
+            "step_days": step_days,
+            "venue": venue_name,
+            "market": market,
+            "symbols": list(selections[0].result.symbols),
+            "excluded": excluded,
+        },
+        "params": asdict(params),
+        "windows": [
+            {
+                "index": selection.spec.index,
+                "start": selection.spec.start,
+                "end": selection.spec.end,
+                "symbols": len(selection.result.symbols),
+                "pairs_corr": selection.result.pairs_corr,
+                "pairs_tested": selection.result.pairs_tested,
+                "eg_pass": selection.result.eg_pass,
+                "fdr_pass": selection.result.fdr_pass,
+                "ou_pass": selection.result.ou_pass,
+                "stationarity_pass": selection.result.stationarity_pass,
+                "passed": selection.result.passed,
+                "pairs": [
+                    {
+                        "pair": f"{pair.a}–{pair.b}",
+                        "q": pair.q,
+                        "half_life_days": pair.half_life_days,
+                        "beta": pair.beta,
+                    }
+                    for pair in selection.result.shortlist
+                ],
+            }
+            for selection in selections
+        ],
+        "persistence": [
+            {
+                "pair": f"{row.a}–{row.b}",
+                "windows": row.windows_passed,
+                "fraction": row.fraction,
+                "tested": row.windows_tested,
+                "median_hl": row.median_half_life_days,
+                "median_q": row.median_q,
+                "median_beta": row.median_beta,
+                "first": row.first_date,
+                "last": row.last_date,
+            }
+            for row in rows
+        ],
+        "jaccard": {
+            "adjacent": [
+                {
+                    "left": row.left_window,
+                    "right": row.right_window,
+                    "left_date": row.left_date,
+                    "right_date": row.right_date,
+                    "intersection": row.intersection,
+                    "value": row.value,
+                }
+                for row in adjacent
+            ],
+            "mean": float(np.mean([row.value for row in adjacent])) if adjacent else 0.0,
+            "median": float(np.median([row.value for row in adjacent])) if adjacent else 0.0,
+            "min": float(min(row.value for row in adjacent)) if adjacent else 0.0,
+            "max": float(max(row.value for row in adjacent)) if adjacent else 0.0,
+            "by_lag": lag,
+            "nonempty": (
+                {
+                    "n": len(nonempty),
+                    "mean": float(np.mean([row.value for row in nonempty])),
+                    "median": float(np.median([row.value for row in nonempty])),
+                    "min": float(min(row.value for row in nonempty)),
+                    "max": float(max(row.value for row in nonempty)),
+                }
+                if nonempty
+                else None
+            ),
+            "by_lag_nonempty": lag_nonempty,
+        },
+        "sensitivity": [
+            {
+                "label": run.point.label,
+                "min_corr": run.point.min_corr,
+                "q": run.point.fdr_q,
+                "max_half_life": run.point.max_half_life_days,
+                "mean_passed": run.mean_passed,
+                "distinct_pairs": run.distinct_pairs,
+                "targets": run.target_windows,
+            }
+            for run in sensitivity
+        ],
+        "targets": target_labels,
+        "null": (
+            {
+                "reps": null.reps,
+                "panels_with_pass": null.panels_with_pass,
+                "passed_total": null.passed_total,
+                "mean_pairs_corr": null.mean_pairs_corr,
+                "mean_eg_pass": null.mean_eg_pass,
+                "mean_fdr_pass": null.mean_fdr_pass,
+                "mean_ou_pass": null.mean_ou_pass,
+                "mean_passed": null.mean_passed,
+                "pair_counts": null.pair_counts,
+                "panel_passed": list(null.panel_passed),
+                "pass_q": list(null.pass_q),
+                "panel_q06": list(null.panel_q06),
+            }
+            if null is not None
+            else None
+        ),
+        "placebo": (
+            {
+                "reps": placebo.reps,
+                "panels_with_pass": placebo.panels_with_pass,
+                "passed_total": placebo.passed_total,
+                "mean_pairs_corr": placebo.mean_pairs_corr,
+                "mean_passed": placebo.mean_passed,
+            }
+            if placebo is not None
+            else None
+        ),
+        "power": [
+            {
+                "half_life": point.half_life_days,
+                "reps": point.reps,
+                "corr_pass": point.corr_pass,
+                "eg_pass": point.eg_pass,
+                "q_pass": point.q_pass,
+                "ou_pass": point.ou_pass,
+                "stat_pass": point.stat_pass,
+                "detected": point.detected,
+                "rate": point.rate,
+                "ci_low": point.ci_low,
+                "ci_high": point.ci_high,
+                "median_half_life": point.median_half_life_estimate,
+                "median_q": point.median_q,
+            }
+            for point in powers
+        ],
+        "wf_power": {
+            "windows": wf.windows,
+            "oos_days": wf.oos_days,
+            "years": wf.years,
+            "ci_half_width": wf.ci_half_width,
+            "points": [list(point) for point in wf.points],
+            "min_sharpe_80": wf.min_sharpe_80,
+            "windows_for_sharpe": wf.windows_for_sharpe,
+        },
+        "verdict": verdict,
+    }
+
+    console.print(f"\n[bold]Veredicto[/bold] {verdict}")
+
+    if save:
+        reports = Path(cfg.settings.reports_dir)
+        reports.mkdir(parents=True, exist_ok=True)
+        path = reports / f"stability_{venue_name}_{market}_{start}_{windows}w.json"
+        path.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        console.print(f"Reporte: [bold]{path}[/bold]")
+    if report is not None:
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(render_markdown(payload), encoding="utf-8")
+        console.print(f"Markdown: [bold]{report}[/bold]")
 
 
 @app.command()

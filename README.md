@@ -107,7 +107,15 @@ para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
 
 Las ideas de seguimiento, ordenadas por valor —del walk-forward con costes al
 panel de selección en el tablero— están en [docs/roadmap.md](docs/roadmap.md).
-Es una propuesta: nada de esa lista está implementado todavía.
+El resto de la lista sigue siendo propuesta; #4 y #5 ya tienen una primera
+corrida.
+
+## Estudios
+
+- [Estabilidad y calibración de la selección](docs/studies/stability-2026-11-28.md):
+  screening en 41 ventanas IS, persistencia, Jaccard, sensibilidad a los
+  umbrales, nulo con factor común y potencia. Se reproduce con
+  `pares stability`; el JSON queda en `data/reports/`.
 
 ## Límites verificados de las fuentes
 
