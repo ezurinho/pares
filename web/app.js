@@ -414,10 +414,17 @@ $("#range-seg").addEventListener("click", (event) => {
 
 $("#filter").addEventListener("input", applyFilter);
 
+let retryTimer = null;
+
 function reportError(error) {
   console.error(error);
   $("#status").className = "status bad";
   $("#status-text").textContent = "error de datos";
+  // A restart of the server should not leave the board dead for a full minute.
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    refresh().catch(() => {});
+  }, 15_000);
 }
 
 /* ---------- boot ---------- */
