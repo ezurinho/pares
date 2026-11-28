@@ -5,8 +5,9 @@ ejecución real en este repositorio, y `live_enabled` no puede activarse sin una
 aprobación explícita fuera de banda.
 
 El proyecto está en construcción. Hoy existen la **Fase 1** (datos), el tablero de
-lectura y el primer paso de la Fase 2: la **selección de pares por ventana**. El
-backtest walk-forward todavía no está.
+lectura, la **selección de pares por ventana** y un primer **walk-forward OOS**
+con costes, funding y benchmark nulo. La corrida inicial no muestra edge; el
+detalle está en [docs/studies/walkforward_okx_perp_2023-01-01_41w.md](docs/studies/walkforward_okx_perp_2023-01-01_41w.md).
 
 ## Qué hace hoy
 
@@ -122,7 +123,7 @@ para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
 
 Las ideas de seguimiento, ordenadas por valor —del walk-forward con costes al
 panel de selección en el tablero— están en [docs/roadmap.md](docs/roadmap.md).
-El resto de la lista sigue siendo propuesta; #4 y #5 ya tienen una primera
+El resto de la lista sigue siendo propuesta; #1, #4 y #5 ya tienen una primera
 corrida y #12 está cerrada.
 
 ## Estudios
