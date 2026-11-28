@@ -22,9 +22,9 @@ backtest walk-forward todavía no está.
 - Dibuja la **red de pares**: correlación de retornos diarios entre los 23
   símbolos, calculada del lake, con el ranking de los pares más acoplados.
 - Selecciona pares por ventana con el pipeline de la Fase 2: pre-filtro de
-  correlación diaria, Engle-Granger, ajuste OU con half-life y corrección de
-  Benjamini-Hochberg sobre todos los pares evaluados. Deja un JSON con cada par
-  y cada etapa en `data/reports/`.
+  correlación diaria, Engle-Granger, ajuste OU con half-life, chequeo de
+  `β_OLS` contra `β_TLS` y corrección de Benjamini-Hochberg sobre todos los
+  pares evaluados. Deja un JSON con cada par y cada etapa en `data/reports/`.
 
 Sin datos inventados: si una serie no existe, el tablero lo dice.
 

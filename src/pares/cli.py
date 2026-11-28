@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,13 +22,6 @@ from pares.quality.checks import (
     compare_venues,
 )
 from pares.quality.report import build_report, print_report, write_report
-from pares.stats.screen import (
-    DAY_MS,
-    ScreenParams,
-    as_dict,
-    daily_closes,
-    screen_levels,
-)
 from pares.venues import build_venue
 from pares.venues.base import VenueError
 
@@ -286,11 +280,21 @@ def screen(
     min_corr: float | None = typer.Option(None, "--min-corr", help="Daily-return correlation floor."),
     fdr_q: float | None = typer.Option(None, "--fdr-q", help="Benjamini-Hochberg q level."),
     min_obs: int = typer.Option(150, "--min-obs", help="Daily closes required per symbol and pair."),
-    top: int = typer.Option(12, "--top", help="Rows shown in the shortlist."),
+    top: int = typer.Option(0, "--top", help="Rows shown in the shortlist; 0 means all."),
     save: bool = typer.Option(True, "--save/--no-save", help="Write the JSON report."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
     """Screen pairs for one in-sample window (Phase 2, step 1)."""
+    # Imported here so `pares --help` and the data commands do not pay for
+    # statsmodels/scipy (several seconds) on every invocation.
+    from pares.stats.screen import (
+        DAY_MS,
+        ScreenParams,
+        as_dict,
+        daily_closes,
+        screen_levels,
+    )
+
     cfg = _load(config_dir)
     if market not in {"spot", "perp"}:
         raise typer.BadParameter("market must be spot or perp")
@@ -326,7 +330,10 @@ def screen(
         end_ms=end_ms,
     )
     if levels.empty:
-        console.print("[yellow]No hay velas en esa ventana: revisá el lake o la fecha.[/yellow]")
+        console.print(
+            f"[yellow]No hay velas {venue_name}/{market} en esa ventana: "
+            f"revisá el lake, el venue o la fecha.[/yellow]"
+        )
         raise typer.Exit(code=1)
 
     try:
@@ -367,39 +374,48 @@ def screen(
     stages.add_row("Engle-Granger con datos suficientes", str(result.pairs_tested))
     stages.add_row(f"p(EG) ≤ {params.eg_alpha:.2f}", str(result.eg_pass))
     stages.add_row(f"q(BH) ≤ {params.fdr_q:.2f}", str(result.fdr_pass))
-    stages.add_row("Pasan OU (φ, t, half-life)", f"[bold]{result.passed}[/bold]")
+    stages.add_row("Pasan OU (φ, t, half-life)", str(result.ou_pass))
+    stages.add_row(
+        f"β sin divergencia (> {params.max_beta_divergence:.0%})",
+        f"[bold]{result.passed}[/bold]",
+    )
     console.print(stages)
 
     if result.shortlist:
+        shown = len(result.shortlist) if top <= 0 else min(top, len(result.shortlist))
         table = Table(
-            title=f"Cortos que pasan ({min(len(result.shortlist), top)} de {result.passed})",
+            title=f"Cortos que pasan ({shown} de {result.passed})",
             header_style="bold",
         )
         table.add_column("Par")
-        table.add_column("ρ", justify="right")
         table.add_column("β", justify="right")
+        table.add_column("β_TLS", justify="right")
+        table.add_column("div", justify="right")
         table.add_column("p(EG)", justify="right")
         table.add_column("q(BH)", justify="right")
-        table.add_column("φ", justify="right")
         table.add_column("half-life", justify="right")
         table.add_column("t(φ)", justify="right")
-        table.add_column("R²", justify="right")
-        for pair in result.shortlist[:top]:
+        for pair in result.shortlist[:shown]:
             half_life = (
-                f"{pair.half_life_days:,.1f} d" if pair.half_life_days != float("inf") else "—"
+                f"{pair.half_life_days:,.1f} d" if math.isfinite(pair.half_life_days) else "—"
             )
             table.add_row(
                 f"{pair.a}–{pair.b}",
-                f"{pair.corr:.2f}",
                 f"{pair.beta:.2f}",
+                f"{pair.beta_tls:.2f}",
+                f"{pair.beta_divergence:.0%}",
                 f"{pair.eg_p:.4f}",
                 f"{pair.q:.3f}",
-                f"{pair.phi:.3f}",
                 half_life,
                 f"{pair.phi_tstat:.1f}",
-                f"{pair.ou_r2:.2f}",
             )
         console.print(table)
+        if result.beta_flagged:
+            console.print(
+                f"[dim]{result.beta_flagged} de {result.ou_pass} pares pasaron EG+OU pero "
+                f"quedan marcados por β (TLS vs OLS > {params.max_beta_divergence:.0%}): "
+                f"no se operan, se revisan.[/dim]"
+            )
         legs: dict[str, int] = {}
         for pair in result.shortlist:
             for symbol in (pair.a, pair.b):
@@ -425,7 +441,7 @@ def screen(
     if save:
         reports = Path(cfg.settings.reports_dir)
         reports.mkdir(parents=True, exist_ok=True)
-        path = reports / f"screen_{start}_{window_days}d.json"
+        path = reports / f"screen_{venue_name}_{market}_{start}_{window_days}d.json"
         path.write_text(
             json.dumps(as_dict(result, params), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
