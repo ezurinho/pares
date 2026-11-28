@@ -1,6 +1,6 @@
 # Estabilidad de la selección — 2023-01-01 + 41 ventanas
 
-*Generado 2026-11-28 06:51 UTC · commit `7ce1ce3` · okx/perp · IS 180 d, paso 30 d*
+*Generado 2026-11-28 · commit `7ce1ce3` · okx/perp · IS 180 d, paso 30 d*
 
 Screening in-sample repetido en cada ventana. No hay OOS, no hay costes y no se congela ningún parámetro: mide si la selección es estable, no si hay edge.
 
