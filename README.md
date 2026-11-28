@@ -27,6 +27,9 @@ Sin datos inventados: si una serie no existe, el tablero lo dice.
 
 *23 símbolos y 54 enlaces a 90 días, con el ranking de los pares más acoplados.*
 
+La captura se regenera con `make screenshot`, con el tablero corriendo; la
+primera vez descarga un Chromium headless (~280 MB) fuera del proyecto.
+
 ## Arranque
 
 Requiere Python 3.12 y [uv](https://docs.astral.sh/uv/):
