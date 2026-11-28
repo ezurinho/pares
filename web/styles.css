@@ -18,6 +18,11 @@
 
 * { box-sizing: border-box; }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(203, 178, 232, 0.22) transparent;
+}
+
 html, body { height: 100%; }
 
 body {
