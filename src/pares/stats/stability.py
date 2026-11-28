@@ -1008,20 +1008,33 @@ def render_markdown(payload: dict) -> str:
     add("")
     wf = payload["wf_power"]
     planned = wf.get("planned")
-    add(
-        f"**{wf['windows']} ventanas activas** (con al menos un par; es un techo, no "
-        f"ventanas que necesariamente operan) de {wf['planned_windows']} planificadas, "
-        f"{wf['oos_days']} d cada una = "
-        f"{wf['years']:.2f} años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, "
-        f"es ±{wf['ci_half_width']:.2f}."
-    )
-    add("")
-    if planned:
+    effective = wf.get("effective", True)
+    if effective:
+        add(
+            f"**{wf['windows']} ventanas activas** (con al menos un par; es un techo, no "
+            f"ventanas que necesariamente operan) de {wf['planned_windows']} planificadas, "
+            f"{wf['oos_days']} d cada una = "
+            f"{wf['years']:.2f} años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, "
+            f"es ±{wf['ci_half_width']:.2f}."
+        )
+        add("")
+    else:
+        add(
+            f"Solo **{wf['windows']} ventana(s) con selección**: insuficientes para "
+            f"estimar potencia efectiva. Se muestra el escenario con "
+            f"{wf['planned_windows']} planificadas: {wf['years']:.2f} años, IC 95 % "
+            f"±{wf['ci_half_width']:.2f}."
+        )
+        add("")
+    if planned and effective:
         add(
             f"Con las {planned['windows']} planificadas el IC sería "
             f"±{planned['ci_half_width']:.2f}; ese número es un mejor caso, no el que "
             "va a tener el walk-forward con las ventanas vacías."
         )
+        add("")
+    elif not effective:
+        add("Tabla: escenario planificado, no potencia efectiva.")
         add("")
     add("| Sharpe anualizado verdadero | Potencia al 5 % |")
     add("|---:|---:|")

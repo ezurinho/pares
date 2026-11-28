@@ -217,8 +217,8 @@ def test_walkforward_power_has_expected_shape() -> None:
     assert result.windows_for_sharpe["1.0"] > 41
 
 
-def test_render_markdown_smoke() -> None:
-    payload = {
+def _render_payload() -> dict:
+    return {
         "meta": {
             "generated": "2026-11-28 00:00 UTC",
             "commit": "abc1234",
@@ -297,8 +297,26 @@ def test_render_markdown_smoke() -> None:
         },
         "verdict": "sin pares",
     }
-    text = render_markdown(payload)
+
+
+def test_render_markdown_smoke() -> None:
+    text = render_markdown(_render_payload())
     assert "## Veredicto" in text
     assert "## Reproducción" in text
     assert "pares stability --windows 1" in text
     assert "1 nunca pasaron" in text
+
+
+def test_render_markdown_marks_ineffective_power() -> None:
+    payload = _render_payload()
+    payload["wf_power"].update(
+        {"effective": False, "windows": 1, "years": 0.16, "ci_half_width": 31.34}
+    )
+    text = render_markdown(payload)
+    assert "insuficientes" in text
+    assert "**1 ventanas activas**" not in text
+
+
+def test_walkforward_power_rejects_one_window() -> None:
+    with pytest.raises(ValueError):
+        walkforward_power(windows=1)

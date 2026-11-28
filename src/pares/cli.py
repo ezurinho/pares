@@ -529,8 +529,10 @@ def stability(
     cfg = _load(config_dir)
     if market not in {"spot", "perp"}:
         raise typer.BadParameter("market must be spot or perp")
-    if windows < 1:
-        raise typer.BadParameter("--windows must be at least 1")
+    if windows < 2:
+        raise typer.BadParameter(
+            "--windows must be at least 2; use `pares screen` for a single window"
+        )
     if null_reps < 0 or power_reps < 0 or placebo_reps < 0:
         raise typer.BadParameter("repetitions cannot be negative")
 
