@@ -4,8 +4,9 @@ Arbitraje estadístico sobre pares de cripto. Solo `paper`: no hay ninguna ruta 
 ejecución real en este repositorio, y `live_enabled` no puede activarse sin una
 aprobación explícita fuera de banda.
 
-El proyecto está en construcción. Hoy existe la **Fase 1** (datos) y un tablero de
-lectura; el motor estadístico y el backtest walk-forward son la Fase 2.
+El proyecto está en construcción. Hoy existen la **Fase 1** (datos), el tablero de
+lectura y el primer paso de la Fase 2: la **selección de pares por ventana**. El
+backtest walk-forward todavía no está.
 
 ## Qué hace hoy
 
@@ -20,6 +21,10 @@ lectura; el motor estadístico y el backtest walk-forward son la Fase 2.
   venues y el estado de cada serie.
 - Dibuja la **red de pares**: correlación de retornos diarios entre los 23
   símbolos, calculada del lake, con el ranking de los pares más acoplados.
+- Selecciona pares por ventana con el pipeline de la Fase 2: pre-filtro de
+  correlación diaria, Engle-Granger, ajuste OU con half-life y corrección de
+  Benjamini-Hochberg sobre todos los pares evaluados. Deja un JSON con cada par
+  y cada etapa en `data/reports/`.
 
 Sin datos inventados: si una serie no existe, el tablero lo dice.
 
@@ -42,12 +47,13 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync --extra dev                 # dependencias
 uv run pares backfill --from 2025-11-01 --timeframe 1h
 uv run pares verify-data
+uv run pares screen --from 2023-01-01 --days 180
 uv run pares serve                  # http://127.0.0.1:8088
 uv run pytest
 ```
 
-`make test`, `make verify` y `make serve` hacen lo mismo. Si `uv` no está en el
-`PATH`, el Makefile usa `./.tools/uv` cuando existe.
+`make test`, `make verify`, `make screen` y `make serve` hacen lo mismo. Si `uv`
+no está en el `PATH`, el Makefile usa `./.tools/uv` cuando existe.
 
 `backfill` es reanudable: se puede cortar y relanzar sin duplicar ni perder lo
 descargado. `--symbols BTC,ETH` limita el universo; `--venue gate` cambia la fuente.
