@@ -15,7 +15,7 @@
         <span class="chip chip-mode" id="mode">paper</span>
       </div>
       <div class="facts" id="facts"></div>
-      <div class="status" id="status">
+      <div class="status" id="status" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span id="status-text">cargando</span>
       </div>
@@ -25,7 +25,14 @@
       <aside class="rail">
         <div class="rail-head">
           <label class="search">
-            <input id="filter" type="search" placeholder="Filtrar símbolo" autocomplete="off" spellcheck="false" />
+            <input
+              id="filter"
+              type="search"
+              placeholder="Filtrar símbolo"
+              aria-label="Filtrar símbolo"
+              autocomplete="off"
+              spellcheck="false"
+            />
           </label>
         </div>
         <nav class="symbols" id="symbols" aria-label="Símbolos"></nav>

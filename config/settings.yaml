@@ -6,7 +6,7 @@ primary_venue: okx
 secondary_venue: gate
 
 lake_dir: data/lake
-ledger_path: data/ledger/statarb.sqlite
+ledger_path: data/ledger/pares.sqlite
 quality_dir: data/quality
 reports_dir: data/reports
 
@@ -15,7 +15,7 @@ app_port: 8088               # dashboard (Fase 4), siempre en 127.0.0.1
 http:
   timeout_s: 20
   max_retries: 4
-  user_agent: "statarb-research/0.1 (paper; contact via repo)"
+  user_agent: "pares-research/0.1 (paper; contact via repo)"
 
 # Limites reales verificados en la documentacion de los venues (2026-11-28).
 rate_limits:

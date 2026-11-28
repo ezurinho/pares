@@ -9,10 +9,7 @@ const money = new Intl.NumberFormat("es-AR", {
 const int = new Intl.NumberFormat("es-AR");
 
 const state = { symbol: "BTC", market: "spot", days: 90, overview: null };
-
-let priceChart = null;
-let fundingChart = null;
-let basisChart = null;
+const charts = { price: null, funding: null, basis: null };
 
 /* ---------- formatting ---------- */
 
@@ -32,6 +29,15 @@ function fmtDay(ts) {
 
 function fmtPct(value, digits = 2) {
   return (value * 100).toFixed(digits) + "%";
+}
+
+function quantile(sorted, q) {
+  if (!sorted.length) return 0;
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  const next = sorted[base + 1] ?? sorted[base];
+  return sorted[base] + rest * (next - sorted[base]);
 }
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -56,30 +62,51 @@ const AXIS = {
   font: "11px ui-monospace, monospace",
 };
 
-function baseOptions({ height, yLabel }) {
-  return {
-    height,
+/* ---------- charts ---------- */
+
+function makeChart(elementId, spec) {
+  const target = document.getElementById(elementId);
+  const options = {
+    height: spec.height,
     padding: [10, 8, 4, 8],
     cursor: { drag: { x: true, y: false, setScale: false } },
     legend: { show: false },
     scales: { x: { time: true } },
     axes: [
       { ...AXIS, values: axisDate, size: 30 },
-      { ...AXIS, size: 58, label: yLabel, labelSize: 12, labelFont: "10px ui-monospace, monospace" },
+      {
+        ...AXIS,
+        size: 58,
+        label: spec.yLabel,
+        labelSize: 12,
+        labelFont: "10px ui-monospace, monospace",
+      },
     ],
-    series: [{}, {}],
+    series: [
+      {},
+      {
+        label: spec.label,
+        stroke: spec.stroke,
+        width: spec.width ?? 1.2,
+        fill: spec.fill,
+        paths: spec.bars ? uPlot.paths.bars({ size: [0.62, 8] }) : undefined,
+        points: { show: false },
+      },
+    ],
   };
+  const chart = new uPlot(options, [[], []], target);
+  const fit = () => chart.setSize({ width: target.clientWidth, height: target.clientHeight });
+  new ResizeObserver(fit).observe(target);
+  fit();
+  return chart;
 }
 
-/* ---------- charts ---------- */
-
-function ensurePriceChart() {
-  if (priceChart) return priceChart;
-  const target = $("#price-chart");
-  const opts = baseOptions({ height: 300, yLabel: "USD" });
-  opts.series = [
-    {},
-    {
+function ensureChart(kind) {
+  if (charts[kind]) return charts[kind];
+  const specs = {
+    price: {
+      height: 300,
+      yLabel: "USD",
       label: "cierre",
       stroke: "#b9a2ff",
       width: 1.4,
@@ -89,50 +116,19 @@ function ensurePriceChart() {
         g.addColorStop(1, "rgba(167,139,250,0.00)");
         return g;
       },
-      points: { show: false },
     },
-  ];
-  priceChart = new uPlot(opts, [[], []], target);
-  observe(target, priceChart);
-  return priceChart;
-}
-
-function ensureFundingChart() {
-  if (fundingChart) return fundingChart;
-  const target = $("#funding-chart");
-  const opts = baseOptions({ height: 150, yLabel: "%" });
-  opts.series = [
-    {},
-    {
+    funding: {
+      height: 150,
+      yLabel: "%",
       label: "tasa",
       stroke: "#74dcb8",
       fill: "rgba(116,220,184,0.22)",
-      paths: uPlot.paths.bars({ size: [0.62, 8] }),
-      points: { show: false },
+      bars: true,
     },
-  ];
-  fundingChart = new uPlot(opts, [[], []], target);
-  observe(target, fundingChart);
-  return fundingChart;
-}
-
-function ensureBasisChart() {
-  if (basisChart) return basisChart;
-  const target = $("#basis-chart");
-  const opts = baseOptions({ height: 150, yLabel: "pb" });
-  opts.series = [
-    {},
-    { label: "base", stroke: "#f0c983", width: 1.2, points: { show: false } },
-  ];
-  basisChart = new uPlot(opts, [[], []], target);
-  observe(target, basisChart);
-  return basisChart;
-}
-
-function observe(target, chart) {
-  const fit = () => chart.setSize({ width: target.clientWidth, height: target.clientHeight });
-  new ResizeObserver(fit).observe(target);
-  fit();
+    basis: { height: 150, yLabel: "pb", label: "base", stroke: "#f0c983" },
+  };
+  charts[kind] = makeChart(`${kind}-chart`, specs[kind]);
+  return charts[kind];
 }
 
 /* ---------- data ---------- */
@@ -163,30 +159,26 @@ function renderFacts(ov) {
 }
 
 function renderSymbols(ov) {
-  const failed = new Map();
-  for (const row of ov.series) {
-    if (!row.passed) failed.set(row.symbol, true);
-  }
+  const failed = new Set(ov.series.filter((row) => !row.passed).map((row) => row.symbol));
   const groups = new Map();
-  for (const symbol of ov.series.filter((s) => s.market === "spot")) {
-    const list = groups.get(symbol.group) ?? [];
-    list.push(symbol.symbol);
-    groups.set(symbol.group, list);
+  for (const row of ov.series.filter((s) => s.market === "spot")) {
+    const list = groups.get(row.group) ?? [];
+    list.push(row.symbol);
+    groups.set(row.group, list);
   }
-  const html = [...groups.entries()]
+  $("#symbols").innerHTML = [...groups.entries()]
     .map(([group, names]) => {
       const items = names
         .map(
           (name) =>
             `<button class="sym" data-symbol="${name}" aria-current="${name === state.symbol}">` +
-            `<span>${name}</span><span class="flag ${failed.get(name) ? "bad" : ""}">` +
-            `${failed.get(name) ? "!" : "ok"}</span></button>`,
+            `<span>${name}</span><span class="flag ${failed.has(name) ? "bad" : ""}">` +
+            `${failed.has(name) ? "!" : "ok"}</span></button>`,
         )
         .join("");
       return `<div class="group-label">${group}</div>${items}`;
     })
     .join("");
-  $("#symbols").innerHTML = html;
   $("#rail-foot").textContent = `${ov.universe_size} símbolos · ${ov.venues.primary.toUpperCase()}`;
 }
 
@@ -214,10 +206,15 @@ function renderTable(ov) {
     })
     .join("");
   $("#coverage tbody").innerHTML = rows;
-  $("#coverage-sub").textContent =
-    `${ov.series.length} series · velas de 1 h · cobertura sobre el rango disponible`;
 
   const quality = ov.quality;
+  const asOf = quality?.generated_at ? quality.generated_at.slice(0, 10) : null;
+  $("#coverage-sub").textContent =
+    `${ov.series.length} series · 1 h · ` +
+    (ov.series_source === "report" && asOf
+      ? `del gate de calidad del ${asOf}`
+      : "recalculado sobre el lake");
+
   const chip = $("#quality-chip");
   if (!quality) {
     chip.textContent = "sin reporte";
@@ -230,19 +227,18 @@ function renderTable(ov) {
   }
 }
 
-function renderHeader() {
-  const label = `${state.symbol} · ${state.market}`;
-  $("#chart-title").textContent = label;
-  $("#chart-sub").textContent = `Cierres de 1 h en UTC · últimos ${state.days} días`;
+function setChartSubtitle(text) {
+  $("#chart-sub").textContent = text;
 }
 
 async function loadSymbol() {
-  renderHeader();
-  const days = state.days;
   const symbol = state.symbol;
+  const market = state.market;
+  const days = state.days;
+  $("#chart-title").textContent = `${symbol} · ${market}`;
 
   const [series, funding, basis] = await Promise.all([
-    getJSON(`/api/series/${symbol}?market=${state.market}&days=${days}`),
+    getJSON(`/api/series/${symbol}?market=${market}&days=${days}`),
     getJSON(`/api/funding/${symbol}?days=${Math.min(days, 180)}`),
     getJSON(`/api/basis/${symbol}?days=${days}`),
   ]);
@@ -251,28 +247,34 @@ async function loadSymbol() {
   $("#price-chart").hidden = !hasPrice;
   $("#price-empty").hidden = hasPrice;
   if (hasPrice) {
-    ensurePriceChart().setData([series.t, series.c]);
+    ensureChart("price").setData([series.t, series.c]);
     const last = series.c[series.c.length - 1];
-    $("#chart-sub").textContent = `1 h · UTC · ${fmtPrice(last)} USD · ${state.days} d`;
+    setChartSubtitle(`Cierre de 1 h en UTC · ${fmtPrice(last)} USD · ${days} días`);
   }
 
   const hasFunding = funding.t.length > 0;
   $("#funding-chart").hidden = !hasFunding;
   $("#funding-empty").hidden = hasFunding;
   if (hasFunding) {
-    ensureFundingChart().setData([funding.t, funding.rate]);
+    ensureChart("funding").setData([funding.t, funding.rate]);
     const lastRate = funding.rate[funding.rate.length - 1];
-    $("#funding-sub").textContent = `OKX · última ${lastRate.toFixed(4)}% · ${funding.t.length} liquidaciones`;
+    $("#funding-sub").textContent =
+      `OKX · última ${lastRate.toFixed(4)}% · ${funding.t.length} liquidaciones`;
+  } else {
+    $("#funding-sub").textContent = "OKX · sin liquidaciones en el rango";
   }
 
   const hasBasis = basis.available && basis.t.length > 0;
   $("#basis-chart").hidden = !hasBasis;
   $("#basis-empty").hidden = hasBasis;
   if (hasBasis) {
-    ensureBasisChart().setData([basis.t, basis.bps]);
-    const abs = basis.bps.map(Math.abs).sort((a, b) => a - b);
-    const p95 = abs[Math.floor(abs.length * 0.95)] ?? 0;
-    $("#basis-sub").textContent = `|OKX−Gate| mediana ${p95.toFixed(1)} pb (p95)`;
+    ensureChart("basis").setData([basis.t, basis.bps]);
+    const absc = basis.bps.map(Math.abs).sort((a, b) => a - b);
+    $("#basis-sub").textContent =
+      `|${basis.venue.toUpperCase()}−${basis.reference.toUpperCase()}| ` +
+      `mediana ${quantile(absc, 0.5).toFixed(1)} pb · p95 ${quantile(absc, 0.95).toFixed(1)} pb`;
+  } else {
+    $("#basis-sub").textContent = `${basis.reference.toUpperCase()} no cubre este símbolo`;
   }
 }
 
@@ -318,12 +320,10 @@ function drawMesh() {
 /* ---------- clock ---------- */
 
 function tickClock() {
-  const now = new Date();
-  $("#clock").textContent = now.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  $("#clock").textContent = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
   const last = state.overview?.last_bar_ts;
   const stale = last ? (Date.now() - last) / 3_600_000 > 3 : true;
-  const status = $("#status");
-  status.className = `status ${stale ? "" : "ok"}`;
+  $("#status").className = `status ${stale ? "" : "ok"}`;
   $("#status-text").textContent = stale ? "datos atrasados" : "datos al día";
 }
 
@@ -357,15 +357,24 @@ $("#range-seg").addEventListener("click", (event) => {
 
 $("#filter").addEventListener("input", (event) => {
   const query = event.target.value.trim().toUpperCase();
-  for (const el of document.querySelectorAll(".sym")) {
-    el.hidden = query.length > 0 && !el.dataset.symbol.includes(query);
+  let group = null;
+  const groups = [];
+  for (const el of $("#symbols").children) {
+    if (el.classList.contains("group-label")) {
+      group = { label: el, shown: 0 };
+      groups.push(group);
+      continue;
+    }
+    const visible = query.length === 0 || el.dataset.symbol.includes(query);
+    el.hidden = !visible;
+    if (visible && group) group.shown += 1;
   }
+  for (const entry of groups) entry.label.hidden = entry.shown === 0;
 });
 
 function reportError(error) {
   console.error(error);
-  const status = $("#status");
-  status.className = "status bad";
+  $("#status").className = "status bad";
   $("#status-text").textContent = "error de datos";
 }
 

@@ -6,6 +6,7 @@ exposed directly. On the VPS it is published behind Caddy or an SSH tunnel.
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -16,10 +17,21 @@ from pares.api.data import ApiError, DashboardData
 from pares.config.loaders import AppConfig
 
 
+log = logging.getLogger("pares.api")
+
+
+def _find_web_dir(cfg: AppConfig) -> Path | None:
+    """The UI lives next to the project; fall back to the package's source tree."""
+    for candidate in (Path(cfg.root) / "web", Path(__file__).resolve().parents[3] / "web"):
+        if (candidate / "index.html").is_file():
+            return candidate
+    return None
+
+
 def create_app(cfg: AppConfig) -> FastAPI:
     app = FastAPI(title="Pares", docs_url=None, redoc_url=None, openapi_url=None)
     data = DashboardData(cfg)
-    web_dir = Path(cfg.root) / "web"
+    web_dir = _find_web_dir(cfg)
 
     @app.get("/api/health")
     def health() -> dict:
@@ -54,7 +66,9 @@ def create_app(cfg: AppConfig) -> FastAPI:
         except ApiError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    if web_dir.is_dir():
+    if web_dir is None:
+        log.warning("web/ not found: serving the API only")
+    else:
         app.mount("/static", StaticFiles(directory=web_dir), name="static")
 
         @app.get("/")

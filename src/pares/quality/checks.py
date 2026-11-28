@@ -192,6 +192,17 @@ def compare_venues(
     return result
 
 
+def infer_funding_interval_h(frame: pd.DataFrame, default: int = 8) -> int:
+    """Settlement spacing from the data itself (4 h or 8 h per contract)."""
+    if frame.empty or len(frame) < 2:
+        return default
+    deltas = frame.sort_values("funding_ts")["funding_ts"].diff().dropna()
+    if deltas.empty:
+        return default
+    observed = int(round(float(deltas.median()) / 3_600_000))
+    return observed if observed > 0 else default
+
+
 def check_funding(
     frame: pd.DataFrame,
     *,
@@ -207,12 +218,8 @@ def check_funding(
     result.first_ts = int(ordered["funding_ts"].iloc[0])
     result.last_ts = int(ordered["funding_ts"].iloc[-1])
 
-    # Infer the settlement interval from the data itself (4 h or 8 h per
-    # contract). Hard-coding 8 h would overstate cost on 4 h contracts.
-    deltas = ordered["funding_ts"].diff().dropna()
-    if len(deltas):
-        observed_h = int(round(float(deltas.median()) / 3_600_000))
-        interval_h = observed_h if observed_h > 0 else interval_h
+    # Hard-coding 8 h would overstate cost on 4 h contracts.
+    interval_h = infer_funding_interval_h(ordered, default=interval_h)
     result.interval_h = interval_h
     step = interval_h * 3600 * 1000
     # Settlements are not always phase-aligned with the window edges, so round

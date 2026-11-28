@@ -1,7 +1,7 @@
 [project]
 name = "pares"
 version = "0.2.0"
-description = "Statistical arbitrage on crypto pairs - research system, paper only"
+description = "Arbitraje estadístico por pares sobre cripto (solo paper)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1",

@@ -24,21 +24,28 @@ Sin datos inventados: si una serie no existe, el tablero lo dice.
 
 ## Arranque
 
-Requiere Python 3.12. El repositorio trae `uv` en `.tools/`, no hace falta nada más.
+Requiere Python 3.12 y [uv](https://docs.astral.sh/uv/):
 
 ```bash
-./.tools/uv sync --extra dev        # dependencias
-./.tools/uv run pares backfill --from 2025-11-01 --timeframe 1h
-./.tools/uv run pares verify-data
-./.tools/uv run pares serve         # http://127.0.0.1:8088
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
+
+```bash
+uv sync --extra dev                 # dependencias
+uv run pares backfill --from 2025-11-01 --timeframe 1h
+uv run pares verify-data
+uv run pares serve                  # http://127.0.0.1:8088
+uv run pytest
+```
+
+`make test`, `make verify` y `make serve` hacen lo mismo. Si `uv` no está en el
+`PATH`, el Makefile usa `./.tools/uv` cuando existe.
 
 `backfill` es reanudable: se puede cortar y relanzar sin duplicar ni perder lo
 descargado. `--symbols BTC,ETH` limita el universo; `--venue gate` cambia la fuente.
 
-```bash
-./.tools/uv run pytest
-```
+El lake y los reportes viven en `data/`, fuera de git: un clon limpio arranca con
+el lake vacío y lo llena con `backfill`.
 
 ## Diseño
 
@@ -82,3 +89,7 @@ Comprobados contra la API en vivo, no contra la documentación:
 
 Esto es investigación, no una recomendación de inversión. El sistema se detiene en
 `paper` hasta que el OOS y una corrida en vivo sobre el VPS lo validen.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
