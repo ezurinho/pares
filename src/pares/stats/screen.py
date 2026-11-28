@@ -18,7 +18,7 @@ import pandas as pd
 
 from pares.domain.types import timeframe_ms
 from pares.lake.reader import LakeReader
-from pares.stats.beta import ols_beta
+from pares.stats.beta import beta_divergence, ols_beta, tls_beta
 from pares.stats.coint import engle_granger
 from pares.stats.fdr import benjamini_hochberg
 from pares.stats.ou import fit_ou
@@ -35,6 +35,7 @@ class ScreenParams:
     min_half_life_days: float = 2.0 / 24.0
     max_half_life_days: float = 30.0
     min_phi_tstat: float = -3.0
+    max_beta_divergence: float = 0.20
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.min_corr <= 1.0:
@@ -45,6 +46,8 @@ class ScreenParams:
             raise ValueError("fdr_q must be between 0 and 1")
         if self.min_half_life_days <= 0 or self.max_half_life_days <= self.min_half_life_days:
             raise ValueError("half-life bounds must be positive and ordered")
+        if self.max_beta_divergence <= 0:
+            raise ValueError("max_beta_divergence must be positive")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +56,9 @@ class PairResult:
     b: str
     corr: float
     beta: float
+    beta_tls: float
+    beta_divergence: float
+    beta_divergent: bool
     eg_stat: float
     eg_p: float
     q: float
@@ -80,6 +86,8 @@ class ScreenResult:
     pairs_tested: int
     eg_pass: int
     fdr_pass: int
+    ou_pass: int
+    beta_flagged: int
     passed: int
     pairs: tuple[PairResult, ...]
 
@@ -186,6 +194,7 @@ def screen_levels(
         x = pair[right].to_numpy()
         try:
             beta = ols_beta(y, x)
+            tls = tls_beta(y, x)
             eg = engle_granger(y, x)
             ou = fit_ou(y - beta.beta * x)
         except ValueError:
@@ -196,6 +205,8 @@ def screen_levels(
                 "b": right,
                 "corr": rho,
                 "beta": beta.beta,
+                "beta_tls": tls,
+                "beta_divergence": beta_divergence(beta.beta, tls),
                 "eg_stat": eg.stat,
                 "eg_p": eg.pvalue,
                 "phi": ou.phi,
@@ -208,16 +219,29 @@ def screen_levels(
 
     qvalues = benjamini_hochberg([row["eg_p"] for row in raw]) if raw else np.empty(0)
     pairs: list[PairResult] = []
+    fdr_pass = ou_pass = passed = 0
     for row, q in zip(raw, qvalues, strict=True):
-        half_life = row["half_life_days"]
-        passed = (
-            float(q) <= params.fdr_q
-            and 0.0 < row["phi"] < 1.0
-            and np.isfinite(half_life)
-            and params.min_half_life_days <= half_life <= params.max_half_life_days
-            and row["phi_tstat"] <= params.min_phi_tstat
+        q = float(q)
+        fdr_ok = q <= params.fdr_q
+        ou_ok = fdr_ok and passes_ou(
+            params,
+            phi=row["phi"],
+            tstat=row["phi_tstat"],
+            half_life_days=row["half_life_days"],
         )
-        pairs.append(PairResult(q=float(q), passed=passed, **row))
+        divergent = row["beta_divergence"] > params.max_beta_divergence
+        ok = pair_passes(
+            params,
+            q=q,
+            phi=row["phi"],
+            tstat=row["phi_tstat"],
+            half_life_days=row["half_life_days"],
+            beta_divergence=row["beta_divergence"],
+        )
+        fdr_pass += int(fdr_ok)
+        ou_pass += int(ou_ok)
+        passed += int(ok)
+        pairs.append(PairResult(q=q, beta_divergent=divergent, passed=ok, **row))
 
     pairs.sort(key=lambda pair: (not pair.passed, pair.q, pair.half_life_days))
     return ScreenResult(
@@ -234,9 +258,44 @@ def screen_levels(
         pairs_corr=len(candidates),
         pairs_tested=len(raw),
         eg_pass=sum(1 for pair in pairs if pair.eg_p <= params.eg_alpha),
-        fdr_pass=sum(1 for pair in pairs if pair.q <= params.fdr_q),
-        passed=sum(1 for pair in pairs if pair.passed),
+        fdr_pass=fdr_pass,
+        ou_pass=ou_pass,
+        beta_flagged=ou_pass - passed,
+        passed=passed,
         pairs=tuple(pairs),
+    )
+
+
+def pair_passes(
+    params: ScreenParams,
+    *,
+    q: float,
+    phi: float,
+    tstat: float,
+    half_life_days: float,
+    beta_divergence: float,
+) -> bool:
+    """The full gate: BH, hedge-ratio stability and OU mean reversion."""
+    return (
+        q <= params.fdr_q
+        and beta_divergence <= params.max_beta_divergence
+        and passes_ou(params, phi=phi, tstat=tstat, half_life_days=half_life_days)
+    )
+
+
+def passes_ou(
+    params: ScreenParams,
+    *,
+    phi: float,
+    tstat: float,
+    half_life_days: float,
+) -> bool:
+    """OU gate: reverting phi, strong t-stat and a half-life in range."""
+    if not (0.0 < phi < 1.0) or not np.isfinite(half_life_days):
+        return False
+    return (
+        params.min_half_life_days <= half_life_days <= params.max_half_life_days
+        and tstat <= params.min_phi_tstat
     )
 
 
@@ -263,6 +322,7 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             "min_half_life_days": params.min_half_life_days,
             "max_half_life_days": params.max_half_life_days,
             "min_phi_tstat": params.min_phi_tstat,
+            "max_beta_divergence": params.max_beta_divergence,
         },
         "stages": {
             "symbols": len(result.symbols),
@@ -273,6 +333,8 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             "pairs_tested": result.pairs_tested,
             "eg_pass": result.eg_pass,
             "fdr_pass": result.fdr_pass,
+            "ou_pass": result.ou_pass,
+            "beta_flagged": result.beta_flagged,
             "passed": result.passed,
         },
         "pairs": [
@@ -281,6 +343,9 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
                 "b": pair.b,
                 "corr": pair.corr,
                 "beta": pair.beta,
+                "beta_tls": pair.beta_tls,
+                "beta_divergence": number(pair.beta_divergence),
+                "beta_divergent": pair.beta_divergent,
                 "eg_stat": pair.eg_stat,
                 "eg_p": pair.eg_p,
                 "q": pair.q,
