@@ -442,7 +442,7 @@ def screen(
             )
     else:
         console.print(
-            "[yellow]Ningún par pasa los cuatro filtros en esta ventana.[/yellow] "
+            "[yellow]Ningún par pasa el embudo en esta ventana.[/yellow] "
             "Eso también es un resultado: se reporta tal cual, no se baja el umbral."
         )
 

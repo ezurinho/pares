@@ -168,7 +168,7 @@ def screen_levels(
     end_ms: int = 0,
     days: int = 0,
 ) -> ScreenResult:
-    """Run the four-stage screen over a frame of daily closes (columns = symbols)."""
+    """Run the selection funnel over a frame of daily closes (columns = symbols)."""
     if levels.empty or levels.shape[1] < 2:
         raise ValueError("screening needs at least two symbols with data")
 
