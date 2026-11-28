@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.table import Table
 
 from pares.config.loaders import AppConfig, ConfigError, load_config
 from pares.config.models import SymbolSpec
@@ -19,6 +21,13 @@ from pares.quality.checks import (
     compare_venues,
 )
 from pares.quality.report import build_report, print_report, write_report
+from pares.stats.screen import (
+    DAY_MS,
+    ScreenParams,
+    as_dict,
+    daily_closes,
+    screen_levels,
+)
 from pares.venues import build_venue
 from pares.venues.base import VenueError
 
@@ -266,6 +275,162 @@ def verify_data(
     console.print(f"\nReporte: [bold]{path}[/bold]")
     if not report.passed:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def screen(
+    start: str = typer.Option("2023-01-01", "--from", help="UTC start of the in-sample window."),
+    days: int | None = typer.Option(None, "--days", help="Window length; defaults to walkforward.is_days."),
+    market: str = typer.Option("perp", "--market", help="spot or perp."),
+    venue: str | None = typer.Option(None, "--venue", help="Override the primary venue."),
+    min_corr: float | None = typer.Option(None, "--min-corr", help="Daily-return correlation floor."),
+    fdr_q: float | None = typer.Option(None, "--fdr-q", help="Benjamini-Hochberg q level."),
+    min_obs: int = typer.Option(150, "--min-obs", help="Daily closes required per symbol and pair."),
+    top: int = typer.Option(12, "--top", help="Rows shown in the shortlist."),
+    save: bool = typer.Option(True, "--save/--no-save", help="Write the JSON report."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Screen pairs for one in-sample window (Phase 2, step 1)."""
+    cfg = _load(config_dir)
+    if market not in {"spot", "perp"}:
+        raise typer.BadParameter("market must be spot or perp")
+
+    selection = cfg.strategy.selection
+    window_days = days or cfg.strategy.walkforward.is_days
+    if window_days < 30:
+        raise typer.BadParameter("--days must be at least 30")
+    if min_obs > window_days:
+        raise typer.BadParameter("--min-obs cannot exceed the window length")
+
+    params = ScreenParams(
+        min_corr=selection.min_daily_corr if min_corr is None else min_corr,
+        min_obs=min_obs,
+        eg_alpha=selection.eg_alpha,
+        fdr_q=selection.fdr_q if fdr_q is None else fdr_q,
+        min_half_life_days=selection.min_half_life_hours / 24.0,
+        max_half_life_days=selection.max_half_life_days,
+    )
+
+    venue_name = venue or cfg.settings.primary_venue
+    start_ms = _parse_day(start)
+    end_ms = start_ms + window_days * DAY_MS
+    reader = LakeReader(cfg.lake_dir)
+    symbols = [spec.symbol for spec in cfg.universe.symbols]
+
+    levels = daily_closes(
+        reader,
+        venue=venue_name,
+        market=market,
+        symbols=symbols,
+        start_ms=start_ms,
+        end_ms=end_ms,
+    )
+    if levels.empty:
+        console.print("[yellow]No hay velas en esa ventana: revisá el lake o la fecha.[/yellow]")
+        raise typer.Exit(code=1)
+
+    try:
+        result = screen_levels(
+            levels,
+            params,
+            universe=symbols,
+            venue=venue_name,
+            market=market,
+            start_ms=start_ms,
+            end_ms=end_ms,
+            days=window_days,
+        )
+    except ValueError as exc:
+        console.print(f"[yellow]{exc}[/yellow]")
+        raise typer.Exit(code=1) from exc
+
+    console.print(
+        f"\n[bold]Ventana IS[/bold] {start} → {_fmt_day(end_ms)} · {window_days} d · "
+        f"{venue_name}/{market} · {len(symbols)} símbolos en el universo"
+    )
+    if result.no_data:
+        console.print(
+            f"[dim]Sin datos en la ventana (no cotizaban o el lake no llega): "
+            f"{', '.join(result.no_data)}[/dim]"
+        )
+    if result.dropped:
+        console.print(
+            f"[dim]Con menos de {min_obs} cierres diarios: {', '.join(result.dropped)}[/dim]"
+        )
+
+    stages = Table(box=None, pad_edge=False, show_header=True, header_style="bold")
+    stages.add_column("Etapa")
+    stages.add_column("Cuenta", justify="right")
+    stages.add_row(f"Símbolos con ≥{min_obs} cierres diarios", str(len(result.symbols)))
+    stages.add_row("Pares posibles", str(result.pairs_total))
+    stages.add_row(f"Correlación diaria ≥ {params.min_corr:.2f}", str(result.pairs_corr))
+    stages.add_row("Engle-Granger con datos suficientes", str(result.pairs_tested))
+    stages.add_row(f"p(EG) ≤ {params.eg_alpha:.2f}", str(result.eg_pass))
+    stages.add_row(f"q(BH) ≤ {params.fdr_q:.2f}", str(result.fdr_pass))
+    stages.add_row("Pasan OU (φ, t, half-life)", f"[bold]{result.passed}[/bold]")
+    console.print(stages)
+
+    if result.shortlist:
+        table = Table(
+            title=f"Cortos que pasan ({min(len(result.shortlist), top)} de {result.passed})",
+            header_style="bold",
+        )
+        table.add_column("Par")
+        table.add_column("ρ", justify="right")
+        table.add_column("β", justify="right")
+        table.add_column("p(EG)", justify="right")
+        table.add_column("q(BH)", justify="right")
+        table.add_column("φ", justify="right")
+        table.add_column("half-life", justify="right")
+        table.add_column("t(φ)", justify="right")
+        table.add_column("R²", justify="right")
+        for pair in result.shortlist[:top]:
+            half_life = (
+                f"{pair.half_life_days:,.1f} d" if pair.half_life_days != float("inf") else "—"
+            )
+            table.add_row(
+                f"{pair.a}–{pair.b}",
+                f"{pair.corr:.2f}",
+                f"{pair.beta:.2f}",
+                f"{pair.eg_p:.4f}",
+                f"{pair.q:.3f}",
+                f"{pair.phi:.3f}",
+                half_life,
+                f"{pair.phi_tstat:.1f}",
+                f"{pair.ou_r2:.2f}",
+            )
+        console.print(table)
+        legs: dict[str, int] = {}
+        for pair in result.shortlist:
+            for symbol in (pair.a, pair.b):
+                legs[symbol] = legs.get(symbol, 0) + 1
+        shared = ", ".join(
+            f"{symbol} {count}"
+            for symbol, count in sorted(legs.items(), key=lambda item: (-item[1], item[0]))[:4]
+        )
+        console.print(
+            f"[dim]Concentración del shortlist (veces que aparece cada pata): {shared}[/dim]"
+        )
+    else:
+        console.print(
+            "[yellow]Ningún par pasa los cuatro filtros en esta ventana.[/yellow] "
+            "Eso también es un resultado: se reporta tal cual, no se baja el umbral."
+        )
+
+    console.print(
+        f"[dim]Dirección fijada A→B por orden del universo · β y half-life son de la "
+        f"ventana IS; el walk-forward todavía no existe.[/dim]"
+    )
+
+    if save:
+        reports = Path(cfg.settings.reports_dir)
+        reports.mkdir(parents=True, exist_ok=True)
+        path = reports / f"screen_{start}_{window_days}d.json"
+        path.write_text(
+            json.dumps(as_dict(result, params), indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        console.print(f"Reporte: [bold]{path}[/bold]")
 
 
 @app.command()

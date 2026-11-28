@@ -1,7 +1,7 @@
 # Prefer a uv already on PATH; fall back to the local copy used during development.
 UV ?= $(shell command -v uv 2>/dev/null || echo ./.tools/uv)
 
-.PHONY: install test backfill verify serve screenshot clean
+.PHONY: install test backfill verify screen serve screenshot clean
 
 install:
 	$(UV) sync --extra dev
@@ -14,6 +14,9 @@ backfill:
 
 verify:
 	$(UV) run pares verify-data
+
+screen:
+	$(UV) run pares screen --from 2023-01-01
 
 serve:
 	$(UV) run pares serve
