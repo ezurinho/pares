@@ -73,6 +73,9 @@
       for (let step = 0; step < 380; step += 1) simulate();
       separate();
       fit();
+      // Labels need air in the final coordinates too: fit() compresses, and two
+      // nodes that were apart before the scale can end up on top of each other.
+      separate();
       updateChip(payload);
       renderRanking(payload);
     }
@@ -130,13 +133,15 @@
       const maxY = Math.max(...ys);
       const scaleX = (width - pad * 2) / Math.max(maxX - minX, 1);
       const scaleY = (height - pad * 2) / Math.max(maxY - minY, 1);
-      // A force layout is roughly square; allow a mild horizontal stretch so a
-      // wide panel does not leave the drawing stranded in the middle.
-      const scale = Math.min(scaleX, scaleY * 1.7);
-      const offsetX = (width - (maxX - minX) * scale) / 2;
+      // Fit by the tighter axis: a uniform scale larger than scaleY would push
+      // the drawing above and below the canvas. The wide panel is used by
+      // stretching x only, which never costs vertical room.
+      const scale = Math.min(scaleX, scaleY);
+      const stretch = Math.min(scaleX / scale, 1.7);
+      const offsetX = (width - (maxX - minX) * scale * stretch) / 2;
       const offsetY = (height - (maxY - minY) * scale) / 2;
       for (const node of nodes) {
-        node.x = offsetX + (node.x - minX) * scale;
+        node.x = offsetX + (node.x - minX) * scale * stretch;
         node.y = offsetY + (node.y - minY) * scale;
       }
     }
@@ -165,7 +170,8 @@
           }
         }
       }
-      const pad = 26;
+      // 30 px keeps the symbol label (drawn ~22 px under the node) inside.
+      const pad = 30;
       for (const node of nodes) {
         node.x = Math.min(Math.max(node.x, pad), width - pad);
         node.y = Math.min(Math.max(node.y, pad), height - pad);
