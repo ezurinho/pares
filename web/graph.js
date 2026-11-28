@@ -127,14 +127,17 @@
       if (!nodes.length) return;
       const pad = 40;
       // A symbol with no edges only widens the bounding box and squashes the
-      // network into a corner, leaving a dead gap. It gets its own gutter and
-      // stays out of the frame.
+      // network into a corner, leaving a dead gap, so it gets its own gutter.
+      // That only works for a handful: with none, or with many (the lake is
+      // empty and every symbol is alone), a column would stack labels on top of
+      // each other and everyone shares the same pool instead.
       const isolated = nodes.filter((node) => neighboursOf.get(node.symbol)?.size === 0);
-      const linked = nodes.filter((node) => neighboursOf.get(node.symbol)?.size > 0);
-      const gutter = isolated.length ? 56 : 0;
-      const pool = linked.length ? linked : nodes;
-      const xs = pool.map((node) => node.x);
-      const ys = pool.map((node) => node.y);
+      const useGutter = isolated.length > 0 && isolated.length <= 4;
+      const pool = useGutter ? nodes.filter((node) => neighboursOf.get(node.symbol)?.size > 0) : [];
+      const frame = pool.length ? pool : nodes;
+      const gutter = useGutter ? 56 : 0;
+      const xs = frame.map((node) => node.x);
+      const ys = frame.map((node) => node.y);
       const minX = Math.min(...xs);
       const maxX = Math.max(...xs);
       const minY = Math.min(...ys);
@@ -150,10 +153,11 @@
       const stretch = Math.min(scaleX / scale, 2.6);
       const offsetX = gutter + pad + (availW - (maxX - minX) * scale * stretch) / 2;
       const offsetY = (height - (maxY - minY) * scale) / 2;
-      for (const node of pool) {
+      for (const node of frame) {
         node.x = offsetX + (node.x - minX) * scale * stretch;
         node.y = offsetY + (node.y - minY) * scale;
       }
+      if (!useGutter) return;
       isolated.forEach((node, index) => {
         node.x = pad * 0.7;
         node.y = pad + ((index + 0.5) * (height - pad * 2)) / isolated.length;
