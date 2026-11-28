@@ -287,12 +287,14 @@ async function loadSymbol() {
   }
 }
 
-async function loadGraph() {
+async function loadGraph(showLoading = false) {
+  if (showLoading) $("#graph-chip").textContent = "calculando…";
   try {
     graphView.setData(await getJSON(`/api/graph?days=${state.days}`));
   } catch (error) {
     // The graph is informational: a failure must not blank the dashboard.
     console.warn("graph unavailable", error);
+    $("#graph-chip").textContent = "sin datos";
   }
 }
 
@@ -407,7 +409,7 @@ $("#range-seg").addEventListener("click", (event) => {
   if (!button) return;
   state.days = Number(button.dataset.days);
   for (const el of $("#range-seg").children) el.classList.toggle("on", el === button);
-  Promise.all([loadSymbol(), loadGraph()]).catch(reportError);
+  Promise.all([loadSymbol(), loadGraph(true)]).catch(reportError);
 });
 
 $("#filter").addEventListener("input", applyFilter);

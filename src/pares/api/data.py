@@ -368,6 +368,10 @@ class DashboardData:
             "edges": sorted(edges, key=lambda e: -abs(e["rho"])),
             "computed_at": int(time.time() * 1000),
         }
+        # Bounded: a float query parameter must not grow the cache forever.
+        if len(self._graph) >= 8:
+            oldest = min(self._graph, key=lambda key: self._graph[key][0])
+            self._graph.pop(oldest, None)
         self._graph[cache_key] = (now, payload)
         return payload
 
