@@ -701,7 +701,20 @@ def walkforward_power(
     *,
     windows: int = 41,
     oos_days: int = 30,
-    sharpes: Sequence[float] = (0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0),
+    sharpes: Sequence[float] = (
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0,
+        1.25,
+        1.5,
+        2.0,
+        2.5,
+        3.0,
+        3.5,
+        4.0,
+    ),
     reps: int = 4000,
     seed: int = 31,
 ) -> WalkForwardPower:
@@ -793,6 +806,19 @@ def render_markdown(payload: dict) -> str:
         + "."
     )
     add("")
+    if meta.get("command"):
+        add("## Reproducción")
+        add("")
+        add("```bash")
+        add(meta["command"])
+        add("```")
+        add("")
+        add(
+            f"Semilla {meta.get('seed')} · nulo {meta.get('null_reps')} reps · "
+            f"potencia {meta.get('power_reps')} reps · placebo {meta.get('placebo_reps')} · "
+            f"bloque del bootstrap {meta.get('block')} · grilla {meta.get('grid')}."
+        )
+        add("")
 
     add("## Por ventana")
     add("")
@@ -832,6 +858,13 @@ def render_markdown(payload: dict) -> str:
             f"{row['first']} | {row['last']} |"
         )
     add("")
+    summary = payload.get("persistence_summary")
+    if summary:
+        add(
+            f"Pasaron **{summary['passed']} de {summary['possible']}** pares posibles; "
+            f"{summary['never']} nunca pasaron (no aparecen en la tabla)."
+        )
+        add("")
 
     add("## Jaccard entre ventanas")
     add("")
@@ -949,6 +982,11 @@ def render_markdown(payload: dict) -> str:
             "Cada fila es la tasa de detección sobre las repeticiones indicadas."
         )
         add("")
+        add(
+            "La curva es una cota inferior genérica (β=1, σ del spread 3 %), no la "
+            "potencia exacta de cada par del baseline."
+        )
+        add("")
         add("| HL plantado | Reps | ρ | EG | BH | OU | ADF/KPSS | Detectado | IC 95 % | HL estimada |")
         add("|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|")
         for row in payload["power"]:
@@ -966,11 +1004,21 @@ def render_markdown(payload: dict) -> str:
     add("## Potencia del walk-forward")
     add("")
     wf = payload["wf_power"]
+    planned = wf.get("planned")
     add(
-        f"{wf['windows']} ventanas OOS de {wf['oos_days']} d = {wf['years']:.2f} años. "
-        f"El IC 95 % del Sharpe anualizado, bajo ventanas iid, es ±{wf['ci_half_width']:.2f}."
+        f"**{wf['windows']} ventanas activas** (con al menos un par) de "
+        f"{wf['planned_windows']} planificadas, {wf['oos_days']} d cada una = "
+        f"{wf['years']:.2f} años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, "
+        f"es ±{wf['ci_half_width']:.2f}."
     )
     add("")
+    if planned:
+        add(
+            f"Con las {planned['windows']} planificadas el IC sería "
+            f"±{planned['ci_half_width']:.2f}; ese número es un mejor caso, no el que "
+            "va a tener el walk-forward con las ventanas vacías."
+        )
+        add("")
     add("| Sharpe anualizado verdadero | Potencia al 5 % |")
     add("|---:|---:|")
     for sharpe, power in wf["points"]:
@@ -979,7 +1027,7 @@ def render_markdown(payload: dict) -> str:
     if wf["min_sharpe_80"] is not None:
         add(f"Sharpe mínimo detectable al 80 %: **{wf['min_sharpe_80']:.2f}**.")
         add("")
-    add("Ventanas necesarias al 80 % de potencia: " + ", ".join(
+    add("Ventanas activas necesarias al 80 % de potencia: " + ", ".join(
         f"SR {sr} → {count}" for sr, count in wf["windows_for_sharpe"].items()
     ) + ".")
     add("")
@@ -1000,8 +1048,9 @@ def render_markdown(payload: dict) -> str:
         "la potencia exacta de cada par del baseline, es una curva de detección.\n"
         "- El Jaccard con vacíos cuenta vacío–vacío como 1: la media 0,61 no es acuerdo de "
         "selección. La media entre vecinas no vacías es 0,34.\n"
-        "- La potencia del walk-forward asume ventanas iid; con ventanas correlacionadas "
-        "o menos apuestas efectivas, el mínimo detectable es aún más alto."
+        "- La potencia del walk-forward usa las ventanas con selección (11), no las 41 "
+        "planificadas, y asume ventanas iid; con ventanas correlacionadas o menos apuestas "
+        "efectivas, el mínimo detectable es aún más alto."
     )
     add("")
     return "\n".join(lines)
