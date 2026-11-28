@@ -507,6 +507,7 @@ def stability(
     daily: no OOS return, no costs, no frozen parameters.
     """
     from dataclasses import asdict
+    from itertools import combinations
 
     from pares.stats.screen import DAY_MS, ScreenParams, daily_closes
     from pares.stats.stability import (
@@ -776,31 +777,53 @@ def stability(
         console.print(power_table)
 
     active_windows = sum(1 for value in counts if value > 0)
+    wf_effective = active_windows >= 2
     planned_wf = walkforward_power(
         windows=windows, oos_days=cfg.strategy.walkforward.oos_days
     )
     wf = (
         walkforward_power(windows=active_windows, oos_days=cfg.strategy.walkforward.oos_days)
-        if active_windows >= 2
+        if wf_effective
         else planned_wf
     )
-    console.print(
-        f"\n[bold]Potencia del walk-forward[/bold] {active_windows} ventanas activas de "
-        f"{windows} · {wf.years:.2f} años · IC 95 % del Sharpe "
-        f"±{wf.ci_half_width:.2f} · mínimo detectable al 80 %: "
-        + (f"{wf.min_sharpe_80:.2f}" if wf.min_sharpe_80 is not None else "—")
-        + f" · con las {windows} planned: ±{planned_wf.ci_half_width:.2f} / "
-        + (
-            f"{planned_wf.min_sharpe_80:.2f}"
-            if planned_wf.min_sharpe_80 is not None
-            else "—"
+    if wf_effective:
+        console.print(
+            f"\n[bold]Potencia del walk-forward[/bold] {active_windows} ventanas activas de "
+            f"{windows} · {wf.years:.2f} años · IC 95 % del Sharpe "
+            f"±{wf.ci_half_width:.2f} · mínimo detectable al 80 %: "
+            + (f"{wf.min_sharpe_80:.2f}" if wf.min_sharpe_80 is not None else "—")
+            + f" · con las {windows} planned: ±{planned_wf.ci_half_width:.2f} / "
+            + (
+                f"{planned_wf.min_sharpe_80:.2f}"
+                if planned_wf.min_sharpe_80 is not None
+                else "—"
+            )
         )
-    )
+    else:
+        console.print(
+            f"\n[yellow]Solo {active_windows} ventana(s) con selección: no alcanza para "
+            f"estimar potencia efectiva. Con las {windows} planned: "
+            f"±{planned_wf.ci_half_width:.2f} / "
+            + (
+                f"{planned_wf.min_sharpe_80:.2f}"
+                if planned_wf.min_sharpe_80 is not None
+                else "—"
+            )
+            + ".[/yellow]"
+        )
 
     stable = [row for row in rows if row.fraction >= 0.3]
     empty_windows = sum(1 for value in counts if value == 0)
-    possible_pairs = max(selection.result.pairs_total for selection in selections)
-    never_passed = possible_pairs - len(rows)
+    possible_names = {
+        f"{left}–{right}"
+        for left, right in combinations(sorted(selections[0].result.symbols), 2)
+    }
+    passed_names = {
+        f"{min(row.a, row.b)}–{max(row.a, row.b)}" for row in rows
+    }
+    never_pairs = sorted(possible_names - passed_names)
+    possible_pairs = len(possible_names)
+    never_passed = len(never_pairs)
     baseline_rows = {
         f"{row.a}–{row.b}": row for row in rows
     }
@@ -844,6 +867,11 @@ def stability(
             f"4 o más y todos q≤0,06.{inside} La ventana real más cargada tuvo "
             f"{max(counts)} pares ({heaviest.spec.start})."
         )
+        if strict:
+            parts.append(
+                f"{strict}/{null.reps} paneles del nulo tienen 4 o más pases con q≤0,06: "
+                "una ventana de 4 pares no es atípica."
+            )
     if powers:
         fast = next((p for p in powers if p.half_life_days == 4.0), powers[0])
         slow = next((p for p in powers if p.half_life_days == 8.0), powers[-1])
@@ -851,12 +879,22 @@ def stability(
             f"Potencia de detección (cota inferior genérica): {fast.rate:.0%} con HL 4 d y "
             f"{slow.rate:.0%} con HL 8 d."
         )
-    if wf.min_sharpe_80 is not None:
+    if wf_effective and wf.min_sharpe_80 is not None:
         parts.append(
             f"Walk-forward: {active_windows} ventanas con selección de {windows}; "
             f"detecta al 80 % un Sharpe anualizado ≥ {wf.min_sharpe_80:.2f} "
-            f"(IC 95 % ±{wf.ci_half_width:.2f}). Con las {windows} planned: "
-            f"≥ {planned_wf.min_sharpe_80:.2f} (IC ±{planned_wf.ci_half_width:.2f})."
+            f"(IC 95 % ±{wf.ci_half_width:.2f}). Son un techo: si un par no opera en su "
+            f"OOS, hay menos ventanas y el mínimo sube; con {empty_windows}/{windows} vacías, "
+            f"el kill de {cfg.strategy.kill.min_closed_trades} trades cerrados es difícil de "
+            f"alcanzar. Con las {windows} planned: ≥ {planned_wf.min_sharpe_80:.2f} "
+            f"(IC ±{planned_wf.ci_half_width:.2f})."
+        )
+    elif not wf_effective:
+        parts.append(
+            f"Solo {active_windows} ventana(s) con selección: no alcanza para estimar potencia "
+            f"efectiva; con las {windows} planned el mínimo sería "
+            f"{planned_wf.min_sharpe_80 if planned_wf.min_sharpe_80 is not None else '—'} "
+            f"(IC ±{planned_wf.ci_half_width:.2f})."
         )
     verdict = " ".join(parts)
 
@@ -875,6 +913,8 @@ def stability(
             "excluded": excluded,
             "command": "pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
             "seed": seed,
+            "placebo_seed": seed + 1,
+            "power_seed": seed + 2,
             "null_reps": null_reps,
             "power_reps": power_reps,
             "placebo_reps": placebo_reps,
@@ -926,6 +966,7 @@ def stability(
             "passed": len(rows),
             "never": never_passed,
         },
+        "never_pairs": never_pairs,
         "jaccard": {
             "adjacent": [
                 {
