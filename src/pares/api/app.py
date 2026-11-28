@@ -61,6 +61,13 @@ def create_app(cfg: AppConfig) -> FastAPI:
         except ApiError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/api/graph")
+    def graph(
+        days: int = Query(90, ge=14, le=400),
+        min_rho: float = Query(0.45, ge=0.0, le=1.0),
+    ) -> JSONResponse:
+        return JSONResponse(data.graph(days, min_rho))
+
     @app.get("/api/funding/{symbol}")
     def funding(symbol: str, days: int = Query(180, ge=1, le=400)) -> JSONResponse:
         try:

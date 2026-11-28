@@ -83,6 +83,23 @@
           </section>
         </div>
 
+        <section class="panel panel-graph">
+          <div class="panel-head">
+            <div>
+              <h2>Red de pares</h2>
+              <p class="sub" id="graph-sub">Correlación de retornos diarios</p>
+            </div>
+            <span class="chip" id="graph-chip">—</span>
+          </div>
+          <div class="graph-body">
+            <div class="graph-wrap">
+              <canvas id="graph" aria-label="Grafo de correlaciones entre símbolos"></canvas>
+              <div class="tip" id="graph-tip" hidden></div>
+            </div>
+            <ol class="graph-top" id="graph-top"></ol>
+          </div>
+        </section>
+
         <section class="panel panel-table">
           <div class="panel-head">
             <div>
@@ -117,6 +134,7 @@
     </footer>
 
     <script src="/static/vendor/uplot.iife.min.js"></script>
+    <script src="/static/graph.js"></script>
     <script src="/static/app.js"></script>
   </body>
 </html>

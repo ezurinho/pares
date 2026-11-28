@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from pares.api.app import create_app
@@ -10,6 +13,13 @@ from pares.config.loaders import load_config
 
 def _client() -> TestClient:
     return TestClient(create_app(load_config("config")))
+
+
+def _empty_client(tmp_path: Path) -> TestClient:
+    cfg = load_config("config")
+    (tmp_path / "data" / "lake").mkdir(parents=True)
+    (tmp_path / "data" / "quality").mkdir(parents=True)
+    return TestClient(create_app(replace(cfg, root=tmp_path)))
 
 
 def test_health_reports_paper_mode() -> None:
@@ -24,6 +34,16 @@ def test_unknown_symbol_is_404() -> None:
 
 def test_bad_market_is_400() -> None:
     assert _client().get("/api/series/BTC?market=futures").status_code == 400
+
+
+def test_graph_without_lake_has_nodes_and_no_edges(tmp_path: Path) -> None:
+    response = _empty_client(tmp_path).get("/api/graph")
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["nodes"]) == 23
+    assert payload["edges"] == []
+    assert payload["window_days"] == 90
+    assert all(node["points"] == 0 for node in payload["nodes"])
 
 
 def test_index_is_served() -> None:

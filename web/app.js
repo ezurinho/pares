@@ -11,6 +11,13 @@ const int = new Intl.NumberFormat("es-AR");
 const state = { symbol: "BTC", market: "spot", days: 90, overview: null };
 const charts = { price: null, funding: null, basis: null };
 const REFRESH_MS = 60_000;
+const graphView = window.ParesGraph.create({
+  canvas: $("#graph"),
+  tip: $("#graph-tip"),
+  chip: $("#graph-chip"),
+  sub: $("#graph-sub"),
+  top: $("#graph-top"),
+});
 
 /* ---------- formatting ---------- */
 
@@ -307,6 +314,11 @@ function drawMesh() {
     [86, 16], [90, 30], [110, 10], [116, 26], [126, 36],
   ];
   const edges = [[0, 1], [0, 2], [1, 3], [1, 4], [2, 4], [2, 5], [3, 6], [4, 6], [4, 7], [5, 7], [6, 8], [6, 9], [7, 9], [7, 10], [8, 9], [9, 10]];
+  const flows = [
+    { edge: [2, 4], offset: 0.0 },
+    { edge: [6, 9], offset: 0.45 },
+    { edge: [0, 2], offset: 0.7 },
+  ];
   let t = 0;
 
   function frame() {
@@ -319,6 +331,16 @@ function drawMesh() {
       ctx.moveTo(nodes[a][0], nodes[a][1]);
       ctx.lineTo(nodes[b][0], nodes[b][1]);
       ctx.stroke();
+    }
+    for (const flow of flows) {
+      const [from, to] = flow.edge;
+      const phase = (t / 2600 + flow.offset) % 1;
+      const x = nodes[from][0] + (nodes[to][0] - nodes[from][0]) * phase;
+      const y = nodes[from][1] + (nodes[to][1] - nodes[from][1]) * phase;
+      ctx.fillStyle = "rgba(237,226,255,0.7)";
+      ctx.beginPath();
+      ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+      ctx.fill();
     }
     for (let i = 0; i < nodes.length; i++) {
       const glow = 0.35 + 0.35 * Math.sin(t / 700 + i * 0.9);
@@ -403,6 +425,12 @@ async function refresh() {
     renderTable(overview);
     tickClock();
     await loadSymbol();
+    try {
+      graphView.setData(await getJSON(`/api/graph?days=${state.days}`));
+    } catch (error) {
+      // The graph is informational: a failure must not blank the dashboard.
+      console.warn("graph unavailable", error);
+    }
   } finally {
     refreshing = false;
   }

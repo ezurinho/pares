@@ -15,6 +15,8 @@ import json
 import time
 from pathlib import Path
 
+import pandas as pd
+
 from pares.config.loaders import AppConfig
 from pares.config.models import SymbolSpec
 from pares.domain.types import Market
@@ -41,6 +43,7 @@ class DashboardData:
         self.thresholds = QualityThresholds()
         self._overview: tuple[float, dict] | None = None
         self._report: tuple[float, dict | None] | None = None
+        self._graph: tuple[float, dict] | None = None
 
     # -- quality report ---------------------------------------------------
     def _latest_report(self) -> dict | None:
@@ -281,6 +284,74 @@ class DashboardData:
             "t": (merged["open_ts"] // 1000).astype("int64").tolist(),
             "bps": bps.astype(float).round(2).tolist(),
         }
+
+    def graph(self, days: int = 90, min_rho: float = 0.45, top: int = 3) -> dict:
+        """Correlation network of daily returns: real edges, not decoration.
+
+        Each node keeps its strongest `top` correlations above `min_rho`, so the
+        drawing stays readable with 23 symbols and reflects the actual window.
+        """
+        now = time.monotonic()
+        if self._graph and now - self._graph[0] < 300.0:
+            return self._graph[1]
+
+        days = max(14, min(days, 400))
+        start = int(time.time() * 1000) - days * 86_400_000
+        returns: dict[str, pd.Series] = {}
+        adv: dict[str, float] = {}
+
+        for spec in self.cfg.universe.symbols:
+            frame = self.reader.read_bars(
+                venue=self.venue,
+                market="spot",
+                symbol=spec.symbol,
+                timeframe=TF,
+                start_ms=start,
+            )
+            if frame.empty or len(frame) < 10:
+                continue
+            index = pd.to_datetime(frame["open_ts"], unit="ms", utc=True)
+            closes = pd.Series(frame["close"].to_numpy(), index=index)
+            daily = closes.resample("1D").last()
+            returns[spec.symbol] = daily.pct_change()
+            adv[spec.symbol] = float(frame["volume_quote"].mean() * 24)
+
+        nodes = [
+            {
+                "symbol": spec.symbol,
+                "group": spec.group,
+                "adv_usd": round(adv.get(spec.symbol, 0.0), 2),
+                "points": int(returns[spec.symbol].notna().sum())
+                if spec.symbol in returns
+                else 0,
+            }
+            for spec in self.cfg.universe.symbols
+        ]
+
+        edges: list[dict] = []
+        if len(returns) >= 2:
+            frame = pd.DataFrame(returns)
+            corr = frame.corr(min_periods=max(10, days // 3))
+            for left in corr.columns:
+                row = corr.loc[left].drop(labels=[left], errors="ignore").dropna()
+                if row.empty:
+                    continue
+                ranked = row.reindex(row.abs().sort_values(ascending=False).index).head(top)
+                for right, rho in ranked.items():
+                    if abs(rho) < min_rho or left >= right:
+                        continue
+                    edges.append(
+                        {"a": left, "b": right, "rho": round(float(rho), 3)}
+                    )
+
+        payload = {
+            "window_days": days,
+            "nodes": nodes,
+            "edges": sorted(edges, key=lambda e: -abs(e["rho"])),
+            "computed_at": int(time.time() * 1000),
+        }
+        self._graph = (now, payload)
+        return payload
 
     def funding(self, symbol: str, days: int) -> dict:
         spec = self._symbol(symbol)
