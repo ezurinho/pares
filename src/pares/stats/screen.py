@@ -22,6 +22,7 @@ from pares.stats.beta import beta_divergence, ols_beta, tls_beta
 from pares.stats.coint import engle_granger
 from pares.stats.fdr import benjamini_hochberg
 from pares.stats.ou import fit_ou
+from pares.stats.stationarity import stationarity
 
 DAY_MS = 86_400_000
 
@@ -36,6 +37,8 @@ class ScreenParams:
     max_half_life_days: float = 30.0
     min_phi_tstat: float = -3.0
     max_beta_divergence: float = 0.20
+    adf_alpha: float = 0.05
+    kpss_alpha: float = 0.05
 
     def __post_init__(self) -> None:
         if not -1.0 <= self.min_corr <= 1.0:
@@ -48,6 +51,8 @@ class ScreenParams:
             raise ValueError("half-life bounds must be positive and ordered")
         if self.max_beta_divergence <= 0:
             raise ValueError("max_beta_divergence must be positive")
+        if not 0.0 < self.adf_alpha < 1.0 or not 0.0 < self.kpss_alpha < 1.0:
+            raise ValueError("stationarity levels must be between 0 and 1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,13 +64,17 @@ class PairResult:
     beta_tls: float
     beta_divergence: float
     beta_divergent: bool
+    flagged_for_beta: bool
     eg_stat: float
     eg_p: float
+    reverse_eg_p: float
     q: float
     phi: float
     phi_tstat: float
     ou_r2: float
     half_life_days: float
+    adf_p: float
+    kpss_p: float
     n: int
     passed: bool
 
@@ -87,6 +96,7 @@ class ScreenResult:
     eg_pass: int
     fdr_pass: int
     ou_pass: int
+    stationarity_pass: int
     beta_flagged: int
     passed: int
     pairs: tuple[PairResult, ...]
@@ -196,7 +206,10 @@ def screen_levels(
             beta = ols_beta(y, x)
             tls = tls_beta(y, x)
             eg = engle_granger(y, x)
-            ou = fit_ou(y - beta.beta * x)
+            reverse = engle_granger(x, y)
+            spread = y - beta.beta * x
+            ou = fit_ou(spread)
+            tests = stationarity(spread)
         except ValueError:
             continue
         raw.append(
@@ -209,17 +222,20 @@ def screen_levels(
                 "beta_divergence": beta_divergence(beta.beta, tls),
                 "eg_stat": eg.stat,
                 "eg_p": eg.pvalue,
+                "reverse_eg_p": reverse.pvalue,
                 "phi": ou.phi,
                 "phi_tstat": ou.t_stat,
                 "ou_r2": ou.r2,
                 "half_life_days": ou.half_life,
+                "adf_p": tests.adf_p,
+                "kpss_p": tests.kpss_p,
                 "n": eg.n,
             }
         )
 
     qvalues = benjamini_hochberg([row["eg_p"] for row in raw]) if raw else np.empty(0)
     pairs: list[PairResult] = []
-    fdr_pass = ou_pass = passed = 0
+    fdr_pass = ou_pass = stationarity_pass = passed = 0
     for row, q in zip(raw, qvalues, strict=True):
         q = float(q)
         fdr_ok = q <= params.fdr_q
@@ -230,6 +246,9 @@ def screen_levels(
             half_life_days=row["half_life_days"],
         )
         divergent = row["beta_divergence"] > params.max_beta_divergence
+        stat_ok = fdr_ok and ou_ok and passes_stationarity(
+            params, adf_p=row["adf_p"], kpss_p=row["kpss_p"]
+        )
         ok = pair_passes(
             params,
             q=q,
@@ -237,11 +256,23 @@ def screen_levels(
             tstat=row["phi_tstat"],
             half_life_days=row["half_life_days"],
             beta_divergence=row["beta_divergence"],
+            adf_p=row["adf_p"],
+            kpss_p=row["kpss_p"],
         )
+        flagged_for_beta = stat_ok and divergent
         fdr_pass += int(fdr_ok)
         ou_pass += int(ou_ok)
+        stationarity_pass += int(stat_ok)
         passed += int(ok)
-        pairs.append(PairResult(q=q, beta_divergent=divergent, passed=ok, **row))
+        pairs.append(
+            PairResult(
+                q=q,
+                beta_divergent=divergent,
+                flagged_for_beta=flagged_for_beta,
+                passed=ok,
+                **row,
+            )
+        )
 
     pairs.sort(key=lambda pair: (not pair.passed, pair.q, pair.half_life_days))
     return ScreenResult(
@@ -260,7 +291,8 @@ def screen_levels(
         eg_pass=sum(1 for pair in pairs if pair.eg_p <= params.eg_alpha),
         fdr_pass=fdr_pass,
         ou_pass=ou_pass,
-        beta_flagged=ou_pass - passed,
+        stationarity_pass=stationarity_pass,
+        beta_flagged=stationarity_pass - passed,
         passed=passed,
         pairs=tuple(pairs),
     )
@@ -274,13 +306,21 @@ def pair_passes(
     tstat: float,
     half_life_days: float,
     beta_divergence: float,
+    adf_p: float,
+    kpss_p: float,
 ) -> bool:
-    """The full gate: BH, hedge-ratio stability and OU mean reversion."""
+    """The full gate: BH, OU, ADF/KPSS confirmation and hedge-ratio stability."""
     return (
         q <= params.fdr_q
         and beta_divergence <= params.max_beta_divergence
         and passes_ou(params, phi=phi, tstat=tstat, half_life_days=half_life_days)
+        and passes_stationarity(params, adf_p=adf_p, kpss_p=kpss_p)
     )
+
+
+def passes_stationarity(params: ScreenParams, *, adf_p: float, kpss_p: float) -> bool:
+    """ADF must reject the unit root and KPSS must not reject stationarity."""
+    return adf_p < params.adf_alpha and kpss_p > params.kpss_alpha
 
 
 def passes_ou(
@@ -323,6 +363,8 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             "max_half_life_days": params.max_half_life_days,
             "min_phi_tstat": params.min_phi_tstat,
             "max_beta_divergence": params.max_beta_divergence,
+            "adf_alpha": params.adf_alpha,
+            "kpss_alpha": params.kpss_alpha,
         },
         "stages": {
             "symbols": len(result.symbols),
@@ -334,6 +376,7 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
             "eg_pass": result.eg_pass,
             "fdr_pass": result.fdr_pass,
             "ou_pass": result.ou_pass,
+            "stationarity_pass": result.stationarity_pass,
             "beta_flagged": result.beta_flagged,
             "passed": result.passed,
         },
@@ -346,13 +389,17 @@ def as_dict(result: ScreenResult, params: ScreenParams) -> dict[str, Any]:
                 "beta_tls": pair.beta_tls,
                 "beta_divergence": number(pair.beta_divergence),
                 "beta_divergent": pair.beta_divergent,
+                "flagged_for_beta": pair.flagged_for_beta,
                 "eg_stat": pair.eg_stat,
                 "eg_p": pair.eg_p,
+                "reverse_eg_p": pair.reverse_eg_p,
                 "q": pair.q,
                 "phi": pair.phi,
                 "phi_tstat": pair.phi_tstat,
                 "ou_r2": pair.ou_r2,
                 "half_life_days": number(pair.half_life_days),
+                "adf_p": pair.adf_p,
+                "kpss_p": pair.kpss_p,
                 "n": pair.n,
                 "passed": pair.passed,
             }

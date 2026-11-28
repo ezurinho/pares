@@ -376,6 +376,10 @@ def screen(
     stages.add_row(f"q(BH) ≤ {params.fdr_q:.2f}", str(result.fdr_pass))
     stages.add_row("Pasan OU (φ, t, half-life)", str(result.ou_pass))
     stages.add_row(
+        f"ADF < {params.adf_alpha:.2f} y KPSS > {params.kpss_alpha:.2f}",
+        str(result.stationarity_pass),
+    )
+    stages.add_row(
         f"β sin divergencia (> {params.max_beta_divergence:.0%})",
         f"[bold]{result.passed}[/bold]",
     )
@@ -383,10 +387,10 @@ def screen(
 
     if result.shortlist:
         shown = len(result.shortlist) if top <= 0 else min(top, len(result.shortlist))
-        table = Table(
-            title=f"Cortos que pasan ({shown} de {result.passed})",
-            header_style="bold",
-        )
+        title = f"Cortos que pasan ({len(result.shortlist)})"
+        if shown < len(result.shortlist):
+            title += f" · mostrando {shown}"
+        table = Table(title=title, header_style="bold")
         table.add_column("Par")
         table.add_column("β", justify="right")
         table.add_column("β_TLS", justify="right")
@@ -410,11 +414,14 @@ def screen(
                 f"{pair.phi_tstat:.1f}",
             )
         console.print(table)
-        if result.beta_flagged:
+        flagged = [pair for pair in result.pairs if pair.flagged_for_beta]
+        if flagged:
+            detail = ", ".join(
+                f"{pair.a}–{pair.b} {pair.beta_divergence:.0%}" for pair in flagged
+            )
             console.print(
-                f"[dim]{result.beta_flagged} de {result.ou_pass} pares pasaron EG+OU pero "
-                f"quedan marcados por β (TLS vs OLS > {params.max_beta_divergence:.0%}): "
-                f"no se operan, se revisan.[/dim]"
+                f"[dim]Marcados por β (TLS vs OLS > "
+                f"{params.max_beta_divergence:.0%}, no se operan): {detail}[/dim]"
             )
         legs: dict[str, int] = {}
         for pair in result.shortlist:
@@ -427,6 +434,12 @@ def screen(
         console.print(
             f"[dim]Concentración del shortlist (veces que aparece cada pata): {shared}[/dim]"
         )
+        one_way = [pair for pair in result.shortlist if pair.reverse_eg_p > 0.10]
+        if one_way:
+            console.print(
+                f"[dim]{len(one_way)} de {len(result.shortlist)} no rechazan EG en la "
+                f"dirección inversa (p > 0,10); A→B está fijada por el diseño.[/dim]"
+            )
     else:
         console.print(
             "[yellow]Ningún par pasa los cuatro filtros en esta ventana.[/yellow] "

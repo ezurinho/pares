@@ -14,6 +14,7 @@ from pares.stats.screen import (
     passes_ou,
     screen_levels,
 )
+from pares.stats.stationarity import stationarity
 
 HOUR_MS = timeframe_ms("1h")
 DAY_MS = 86_400_000
@@ -24,12 +25,16 @@ def _levels(seed: int = 0, n: int = 240) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     common = np.cumsum(rng.normal(0, 0.02, n))
     noise = np.zeros(n)
-    shocks = rng.normal(0, 0.003, n)
+    shocks = rng.normal(0, 0.004, n)
     for index in range(1, n):
-        noise[index] = 0.6 * noise[index - 1] + shocks[index]
+        # Fast reversion on purpose: KPSS over-rejects a persistent spread at
+        # this sample size, and the fixture should be an unambiguous pass.
+        noise[index] = 0.4 * noise[index - 1] + shocks[index]
 
-    aaa = 100 * np.exp(common + np.cumsum(rng.normal(0, 0.002, n)))
-    bbb = 50 * np.exp(1.5 * common + noise)
+    # AAA carries no independent walk: the spread is exactly the stationary
+    # noise, which is what the screen is supposed to find.
+    aaa = 100 * np.exp(common + noise)
+    bbb = 50 * np.exp(1.5 * common)
     ccc = 20 * np.exp(np.cumsum(rng.normal(0, 0.03, n)))
     index = pd.date_range("2023-01-01", periods=n, freq="D", tz="UTC")
     return pd.DataFrame({"AAA": aaa, "BBB": bbb, "CCC": ccc}, index=index)
@@ -77,19 +82,43 @@ def test_planted_pair_survives_the_four_stages(params: ScreenParams) -> None:
     # only pair that may pass: a screen that ignored the OU/beta gates and let
     # all three through would fail here.
     assert pair.beta_divergence < params.max_beta_divergence
+    assert not pair.flagged_for_beta
     assert result.passed == 1
     assert all("CCC" not in (other.a, other.b) for other in result.shortlist)
 
 
 def test_the_beta_flag_blocks_an_otherwise_good_pair(params: ScreenParams) -> None:
-    good = {"phi": 0.9, "tstat": -5.0, "half_life_days": 4.0}
+    good = {
+        "phi": 0.9,
+        "tstat": -5.0,
+        "half_life_days": 4.0,
+        "adf_p": 0.001,
+        "kpss_p": 0.10,
+    }
 
     assert pair_passes(params, q=0.01, beta_divergence=0.05, **good)
     assert not pair_passes(params, q=0.01, beta_divergence=0.90, **good)
     assert not pair_passes(params, q=0.50, beta_divergence=0.05, **good)
     assert not pair_passes(
+        params, q=0.01, beta_divergence=0.05, **{**good, "adf_p": 0.50}
+    )
+    assert not pair_passes(
+        params, q=0.01, beta_divergence=0.05, **{**good, "kpss_p": 0.01}
+    )
+    assert not pair_passes(
         params, q=0.01, beta_divergence=0.05, **{**good, "half_life_days": 120.0}
     )
+
+
+def test_stationarity_separates_reversion_from_a_random_walk() -> None:
+    reverting = stationarity(_ar1(0.5, 400, seed=8))
+    assert reverting.adf_p < 0.05
+    assert reverting.kpss_p > 0.05
+
+    rng = np.random.default_rng(9)
+    walk = stationarity(np.cumsum(rng.normal(0, 1.0, 400)))
+    assert walk.adf_p > 0.10
+    assert walk.kpss_p < 0.05
 
 
 def test_symbols_with_no_bars_are_reported_as_missing(params: ScreenParams) -> None:
