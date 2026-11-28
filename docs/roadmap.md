@@ -1,6 +1,7 @@
 # Pares — Hoja de ruta propuesta
 
-*Actualizado: 2026-11-28 · propuesta, nada de esto está implementado*
+*Actualizado: 2026-11-28 · propuesta; #4 y #5 ya tienen una primera corrida
+(ver [docs/studies/stability-2026-11-28.md](studies/stability-2026-11-28.md))*
 
 Estado de partida: Fase 1 cerrada (lake de 3,9 años, gate de calidad PASS), tablero
 de lectura en `127.0.0.1:8088` y selección de pares por ventana (Fase 2, primer
@@ -149,6 +150,11 @@ antes de construir el motor.
 curva de potencia; si el efecto mínimo detectable supera el edge esperado, se dice
 y se ajusta el diseño (más ventanas, más pares o nada).
 
+**Primera corrida (2026-11-28).** 100 paneles con factor común: 31/100 con al
+menos un par, 88 pases, 6/100 con 4 o más y todos q ≤ 0,06. El placebo de
+caminatas independientes da 0 pares con ρ. La potencia de detección cae de 83 %
+(HL 1–2 d) a 27 % (4 d) y 13 % (8 d).
+
 ## 5. Estabilidad de selección y sensibilidad
 
 **Qué.** Correr el screening en las 41 ventanas IS y medir: cuántas ventanas
@@ -163,6 +169,11 @@ aleatorio y el walk-forward va a medir ruido con precisión. Es barato (41 × 13
 
 **Criterio de aceptación.** Tabla de persistencia y mapa de sensibilidad; una
 regla explícita de «par estable» (p. ej., aparece en ≥ 30 % de las ventanas).
+
+**Primera corrida (2026-11-28).** 41 ventanas, 15 símbolos fijos: 34 pares
+distintos, ninguno en ≥ 30 % de las ventanas (máximo 3/41); SOL–ADA 1/41,
+AVAX–DOT 2/41, NEAR–UNI 1/41, ETH–XRP 1/41. Jaccard entre vecinas no vacías
+0,34; la grilla de 27 combinaciones no cambia el veredicto.
 
 ## 6. Riesgo de clúster/factor y construcción de cartera
 
@@ -326,10 +337,11 @@ de producción.
 El orden por valor no es el orden de trabajo. Para llegar al veredicto con el
 menor riesgo de construir sobre arena:
 
-1. **#13** (manifiesto, horas), **#4** (calibración) y **#5** (estabilidad): son
-   baratos y dicen si el resto tiene sentido. #4 y #5 se pueden correr mientras se
-   piensa el gate. Si la prioridad es la interfaz, **#12** se adelanta: es una
-   tarde y no depende del veredicto.
+1. **#13** (manifiesto, horas), **#4** (calibración) y **#5** (estabilidad): #4 y
+   #5 ya están corridos y el resultado es que la selección no es estable; antes
+   de #1 hay que decidir si se agrega un filtro de persistencia o se alarga la
+   IS. Si la prioridad es la interfaz, **#12** se adelanta: es una tarde y no
+   depende del veredicto.
 2. **#2** (decisiones del gate) y **#3** (universo): cambian el set de pares; el
    baseline pasa de 6 a 4 y hay que re-correr el embudo.
 3. **#1** (walk-forward con costes), con **#8** (funding) adentro y **#6**

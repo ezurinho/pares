@@ -5,12 +5,18 @@ log prices, the Dickey-Fuller form of the OU fit on the spread (so the t-stat is
 negative for a reverting spread) and Benjamini-Hochberg across every pair that
 was actually tested. The window is read once and nothing after its end is used;
 the walk-forward is a later step, so no parameter is frozen here yet.
+
+The funnel is split in two on purpose. ``build_pair_pool`` pays for the
+statistics (two Engle-Granger fits, OU, hedge ratios) once per window;
+``evaluate_pool`` only applies thresholds and the FDR correction. A sensitivity
+grid over ``min_corr``/``q``/half-life therefore reuses the same fits instead of
+recomputing them for every combination.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -53,6 +59,43 @@ class ScreenParams:
             raise ValueError("max_beta_divergence must be positive")
         if not 0.0 < self.adf_alpha < 1.0 or not 0.0 < self.kpss_alpha < 1.0:
             raise ValueError("stationarity levels must be between 0 and 1")
+
+
+@dataclass(frozen=True, slots=True)
+class PairStat:
+    """Everything about one candidate pair that does not depend on the gate.
+
+    ``spread`` is kept so the ADF/KPSS confirmation can be deferred until the
+    pair survives the FDR and OU filters: those tests cost more than the rest of
+    the funnel and are irrelevant for a pair that already failed q or half-life.
+    """
+
+    a: str
+    b: str
+    corr: float
+    beta: float
+    beta_tls: float
+    beta_divergence: float
+    eg_stat: float
+    eg_p: float
+    reverse_eg_p: float
+    phi: float
+    phi_tstat: float
+    ou_r2: float
+    half_life_days: float
+    n: int
+    spread: np.ndarray = field(repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
+class PairPool:
+    """The statistics of every pair worth testing in one window."""
+
+    symbols: tuple[str, ...]
+    dropped: tuple[str, ...]
+    no_data: tuple[str, ...]
+    pairs_total: int
+    rows: tuple[PairStat, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,20 +200,26 @@ def daily_closes(
     return pd.DataFrame(columns).sort_index()
 
 
-def screen_levels(
+def build_pair_pool(
     levels: pd.DataFrame,
     params: ScreenParams,
     *,
     universe: Sequence[str] | None = None,
-    venue: str = "",
-    market: str = "",
-    start_ms: int = 0,
-    end_ms: int = 0,
-    days: int = 0,
-) -> ScreenResult:
-    """Run the selection funnel over a frame of daily closes (columns = symbols)."""
+    corr_floor: float | None = None,
+    include_reverse: bool = True,
+) -> PairPool:
+    """Fit every pair with correlation at or above ``corr_floor``.
+
+    ``corr_floor`` defaults to ``params.min_corr``. A sensitivity grid lowers it
+    to its smallest ``min_corr`` so one pool serves every combination; the
+    evaluation filters by the combination's own threshold.
+    """
     if levels.empty or levels.shape[1] < 2:
         raise ValueError("screening needs at least two symbols with data")
+
+    floor = params.min_corr if corr_floor is None else corr_floor
+    if not -1.0 <= floor <= 1.0:
+        raise ValueError("corr_floor must be between -1 and 1")
 
     counts = {column: int(levels[column].notna().sum()) for column in levels.columns}
     symbols = [column for column, count in counts.items() if count >= params.min_obs]
@@ -188,77 +237,97 @@ def screen_levels(
     corr = logp.diff().corr()
 
     pairs_total = len(symbols) * (len(symbols) - 1) // 2
-    candidates: list[tuple[str, str, float]] = []
+    rows: list[PairStat] = []
     for index, left in enumerate(symbols):
         for right in symbols[index + 1 :]:
             rho = corr.at[left, right]
-            if np.isfinite(rho) and rho >= params.min_corr:
-                candidates.append((left, right, float(rho)))
+            if not np.isfinite(rho) or rho < floor:
+                continue
+            pair = logp[[left, right]].dropna()
+            if len(pair) < params.min_obs:
+                continue
+            y = pair[left].to_numpy()
+            x = pair[right].to_numpy()
+            try:
+                beta = ols_beta(y, x)
+                tls = tls_beta(y, x)
+                eg = engle_granger(y, x)
+                reverse_p = engle_granger(x, y).pvalue if include_reverse else float("nan")
+                spread = y - beta.beta * x
+                ou = fit_ou(spread)
+            except ValueError:
+                continue
+            rows.append(
+                PairStat(
+                    a=left,
+                    b=right,
+                    corr=float(rho),
+                    beta=beta.beta,
+                    beta_tls=tls,
+                    beta_divergence=beta_divergence(beta.beta, tls),
+                    eg_stat=eg.stat,
+                    eg_p=eg.pvalue,
+                    reverse_eg_p=reverse_p,
+                    phi=ou.phi,
+                    phi_tstat=ou.t_stat,
+                    ou_r2=ou.r2,
+                    half_life_days=ou.half_life,
+                    n=eg.n,
+                    spread=spread,
+                )
+            )
 
-    raw: list[dict[str, Any]] = []
-    for left, right, rho in candidates:
-        pair = logp[[left, right]].dropna()
-        if len(pair) < params.min_obs:
-            continue
-        y = pair[left].to_numpy()
-        x = pair[right].to_numpy()
-        try:
-            beta = ols_beta(y, x)
-            tls = tls_beta(y, x)
-            eg = engle_granger(y, x)
-            reverse = engle_granger(x, y)
-            spread = y - beta.beta * x
-            ou = fit_ou(spread)
-            tests = stationarity(spread)
-        except ValueError:
-            continue
-        raw.append(
-            {
-                "a": left,
-                "b": right,
-                "corr": rho,
-                "beta": beta.beta,
-                "beta_tls": tls,
-                "beta_divergence": beta_divergence(beta.beta, tls),
-                "eg_stat": eg.stat,
-                "eg_p": eg.pvalue,
-                "reverse_eg_p": reverse.pvalue,
-                "phi": ou.phi,
-                "phi_tstat": ou.t_stat,
-                "ou_r2": ou.r2,
-                "half_life_days": ou.half_life,
-                "adf_p": tests.adf_p,
-                "kpss_p": tests.kpss_p,
-                "n": eg.n,
-            }
-        )
+    return PairPool(
+        symbols=tuple(symbols),
+        dropped=dropped,
+        no_data=no_data,
+        pairs_total=pairs_total,
+        rows=tuple(rows),
+    )
 
-    qvalues = benjamini_hochberg([row["eg_p"] for row in raw]) if raw else np.empty(0)
+
+def evaluate_pool(
+    pool: PairPool,
+    params: ScreenParams,
+    *,
+    venue: str = "",
+    market: str = "",
+    start_ms: int = 0,
+    end_ms: int = 0,
+    days: int = 0,
+    obs: int = 0,
+    lazy_stationarity: bool = False,
+) -> ScreenResult:
+    """Apply BH, OU, ADF/KPSS and the β rule to an already fitted pool.
+
+    With ``lazy_stationarity`` the ADF/KPSS pair is only run for pairs that
+    survive FDR and OU. The counts are identical either way; only the
+    ``adf_p``/``kpss_p`` fields of pairs that already failed are left as NaN.
+    """
+    candidates = [row for row in pool.rows if row.corr >= params.min_corr]
+    qvalues = benjamini_hochberg([row.eg_p for row in candidates]) if candidates else np.empty(0)
+
     pairs: list[PairResult] = []
     fdr_pass = ou_pass = stationarity_pass = passed = 0
-    for row, q in zip(raw, qvalues, strict=True):
+    for row, q in zip(candidates, qvalues, strict=True):
         q = float(q)
         fdr_ok = q <= params.fdr_q
         ou_ok = fdr_ok and passes_ou(
             params,
-            phi=row["phi"],
-            tstat=row["phi_tstat"],
-            half_life_days=row["half_life_days"],
+            phi=row.phi,
+            tstat=row.phi_tstat,
+            half_life_days=row.half_life_days,
         )
-        divergent = row["beta_divergence"] > params.max_beta_divergence
-        stat_ok = fdr_ok and ou_ok and passes_stationarity(
-            params, adf_p=row["adf_p"], kpss_p=row["kpss_p"]
-        )
-        ok = pair_passes(
-            params,
-            q=q,
-            phi=row["phi"],
-            tstat=row["phi_tstat"],
-            half_life_days=row["half_life_days"],
-            beta_divergence=row["beta_divergence"],
-            adf_p=row["adf_p"],
-            kpss_p=row["kpss_p"],
-        )
+        adf_p = kpss_p = float("nan")
+        stat_ok = False
+        if (fdr_ok and ou_ok) or not lazy_stationarity:
+            tests = stationarity(row.spread)
+            adf_p, kpss_p = tests.adf_p, tests.kpss_p
+            stat_ok = fdr_ok and ou_ok and passes_stationarity(
+                params, adf_p=adf_p, kpss_p=kpss_p
+            )
+        divergent = row.beta_divergence > params.max_beta_divergence
+        ok = stat_ok and not divergent
         flagged_for_beta = stat_ok and divergent
         fdr_pass += int(fdr_ok)
         ou_pass += int(ou_ok)
@@ -266,11 +335,26 @@ def screen_levels(
         passed += int(ok)
         pairs.append(
             PairResult(
-                q=q,
+                a=row.a,
+                b=row.b,
+                corr=row.corr,
+                beta=row.beta,
+                beta_tls=row.beta_tls,
+                beta_divergence=row.beta_divergence,
                 beta_divergent=divergent,
                 flagged_for_beta=flagged_for_beta,
+                eg_stat=row.eg_stat,
+                eg_p=row.eg_p,
+                reverse_eg_p=row.reverse_eg_p,
+                q=q,
+                phi=row.phi,
+                phi_tstat=row.phi_tstat,
+                ou_r2=row.ou_r2,
+                half_life_days=row.half_life_days,
+                adf_p=adf_p,
+                kpss_p=kpss_p,
+                n=row.n,
                 passed=ok,
-                **row,
             )
         )
 
@@ -281,20 +365,45 @@ def screen_levels(
         start_ms=start_ms,
         end_ms=end_ms,
         days=days,
-        obs=int(len(levels)),
-        symbols=tuple(symbols),
-        dropped=dropped,
-        no_data=no_data,
-        pairs_total=pairs_total,
+        obs=obs,
+        symbols=pool.symbols,
+        dropped=pool.dropped,
+        no_data=pool.no_data,
+        pairs_total=pool.pairs_total,
         pairs_corr=len(candidates),
-        pairs_tested=len(raw),
-        eg_pass=sum(1 for pair in pairs if pair.eg_p <= params.eg_alpha),
+        pairs_tested=len(candidates),
+        eg_pass=sum(1 for row in candidates if row.eg_p <= params.eg_alpha),
         fdr_pass=fdr_pass,
         ou_pass=ou_pass,
         stationarity_pass=stationarity_pass,
         beta_flagged=stationarity_pass - passed,
         passed=passed,
         pairs=tuple(pairs),
+    )
+
+
+def screen_levels(
+    levels: pd.DataFrame,
+    params: ScreenParams,
+    *,
+    universe: Sequence[str] | None = None,
+    venue: str = "",
+    market: str = "",
+    start_ms: int = 0,
+    end_ms: int = 0,
+    days: int = 0,
+) -> ScreenResult:
+    """Run the selection funnel over a frame of daily closes (columns = symbols)."""
+    pool = build_pair_pool(levels, params, universe=universe)
+    return evaluate_pool(
+        pool,
+        params,
+        venue=venue,
+        market=market,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        days=days,
+        obs=int(len(levels)),
     )
 
 
