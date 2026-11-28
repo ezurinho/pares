@@ -727,6 +727,8 @@ def walkforward_power(
     """
     from scipy import stats
 
+    if windows < 2:
+        raise ValueError("walkforward_power needs at least 2 windows")
     rng = np.random.default_rng(seed)
     years = windows * oos_days / 365.0
     mu = np.asarray(sharpes) * np.sqrt(oos_days / 365.0)
@@ -814,7 +816,8 @@ def render_markdown(payload: dict) -> str:
         add("```")
         add("")
         add(
-            f"Semilla {meta.get('seed')} · nulo {meta.get('null_reps')} reps · "
+            f"Semilla {meta.get('seed')} · placebo {meta.get('placebo_seed', '—')} · "
+            f"potencia {meta.get('power_seed', '—')} · nulo {meta.get('null_reps')} reps · "
             f"potencia {meta.get('power_reps')} reps · placebo {meta.get('placebo_reps')} · "
             f"bloque del bootstrap {meta.get('block')} · grilla {meta.get('grid')}."
         )
@@ -862,7 +865,7 @@ def render_markdown(payload: dict) -> str:
     if summary:
         add(
             f"Pasaron **{summary['passed']} de {summary['possible']}** pares posibles; "
-            f"{summary['never']} nunca pasaron (no aparecen en la tabla)."
+            f"{summary['never']} nunca pasaron (lista completa al final)."
         )
         add("")
 
@@ -1006,8 +1009,9 @@ def render_markdown(payload: dict) -> str:
     wf = payload["wf_power"]
     planned = wf.get("planned")
     add(
-        f"**{wf['windows']} ventanas activas** (con al menos un par) de "
-        f"{wf['planned_windows']} planificadas, {wf['oos_days']} d cada una = "
+        f"**{wf['windows']} ventanas activas** (con al menos un par; es un techo, no "
+        f"ventanas que necesariamente operan) de {wf['planned_windows']} planificadas, "
+        f"{wf['oos_days']} d cada una = "
         f"{wf['years']:.2f} años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, "
         f"es ±{wf['ci_half_width']:.2f}."
     )
@@ -1036,6 +1040,13 @@ def render_markdown(payload: dict) -> str:
     add("")
     add(payload["verdict"])
     add("")
+    never_pairs = payload.get("never_pairs") or []
+    if never_pairs:
+        add("## Apéndice: pares que nunca pasaron")
+        add("")
+        add(", ".join(never_pairs) + ".")
+        add("")
+
     add("## Límites")
     add("")
     add(
@@ -1049,8 +1060,9 @@ def render_markdown(payload: dict) -> str:
         "- El Jaccard con vacíos cuenta vacío–vacío como 1: la media 0,61 no es acuerdo de "
         "selección. La media entre vecinas no vacías es 0,34.\n"
         "- La potencia del walk-forward usa las ventanas con selección (11), no las 41 "
-        "planificadas, y asume ventanas iid; con ventanas correlacionadas o menos apuestas "
-        "efectivas, el mínimo detectable es aún más alto."
+        "planificadas. Son un techo: cuenta ventanas con al menos un par, no ventanas que "
+        "necesariamente operan; si un par no alcanza z=2 en su OOS, hay menos y el mínimo "
+        "detectable es aún más alto. Asume ventanas iid."
     )
     add("")
     return "\n".join(lines)
