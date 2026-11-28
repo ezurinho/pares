@@ -352,7 +352,7 @@
         const threshold = (payload.min_rho ?? 0.45).toFixed(2).replace(".", ",");
         sub.textContent =
           `Retornos diarios · ${payload.window_days} d · |ρ| ≥ ${threshold} · ` +
-          `aristas = ${payload.top ?? 3} correlaciones más fuertes por símbolo`;
+          `${payload.top ?? 3} aristas por símbolo`;
       }
     }
 
