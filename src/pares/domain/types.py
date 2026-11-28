@@ -96,3 +96,6 @@ class Instrument:
     lot_size: float
     listed_ts: int | None = None
     funding_interval_h: int = 8
+    # Contract size in base currency (OKX ctVal / Gate quanto_multiplier).
+    # It is needed for costs and execution and is captured with the snapshot.
+    contract_value: float | None = None

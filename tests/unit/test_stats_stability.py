@@ -124,7 +124,13 @@ def test_adjacent_jaccard_reports_sizes() -> None:
 
 
 def test_evaluate_pool_matches_screen_levels_on_the_same_frame() -> None:
-    params = ScreenParams(min_corr=0.3, min_obs=150, min_half_life_days=0.5, max_half_life_days=90)
+    params = ScreenParams(
+        min_corr=0.3,
+        min_obs=150,
+        min_half_life_days=0.5,
+        max_half_life_days=90,
+        adf_kpss_ceiling_days=90,
+    )
     levels = _levels(n=240)
     direct = screen_levels(levels, params, days=240)
     pool = build_pair_pool(levels, params)
@@ -140,7 +146,13 @@ def test_evaluate_pool_matches_screen_levels_on_the_same_frame() -> None:
 
 
 def test_sensitivity_grid_reuses_one_pool() -> None:
-    params = ScreenParams(min_corr=0.3, min_obs=150, min_half_life_days=0.5, max_half_life_days=90)
+    params = ScreenParams(
+        min_corr=0.3,
+        min_obs=150,
+        min_half_life_days=0.5,
+        max_half_life_days=90,
+        adf_kpss_ceiling_days=90,
+    )
     levels = _levels(n=240)
     pool = build_pair_pool(levels, params, corr_floor=0.2, include_reverse=False)
     specs = window_specs(0, windows=1, is_days=240, step_days=30)

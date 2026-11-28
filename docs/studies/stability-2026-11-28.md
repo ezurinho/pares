@@ -258,7 +258,10 @@ ADA–ATOM, ADA–AVAX, ADA–ETH, ADA–LINK, ADA–TRX, ADA–UNI, ADA–XRP, 
 ## Límites
 
 - Es in-sample y diario: no dice si hay edge, dice si la selección es estable.
-- El universo está fijo a los símbolos indicados; no aplica todavía la regla de listado/ADV por ventana, así que un símbolo nuevo no entra cuando cumple 365 días.
+- El estudio se corrió con un universo fijo de 15 símbolos (pre-#3). `screen` ya
+  aplica la regla de listado/ADV por ventana, pero estas 41 ventanas no se
+  re-corrieron: los conteos son pre-universo. Con el universo del diseño, UNI
+  sale por ADV y NEAR–UNI no pertenece al set actual.
 - El nulo y la potencia usan un modelo de factores ajustado a toda la historia; es calibración del embudo, no una señal operable.
 - La curva de potencia usa un par plantado con β=1 y σ del spread de 3 %; no es la potencia exacta de cada par del baseline, es una curva de detección.
 - El Jaccard con vacíos cuenta vacío–vacío como 1: la media 0,61 no es acuerdo de selección. La media entre vecinas no vacías es 0,34.

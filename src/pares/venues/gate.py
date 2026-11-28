@@ -55,6 +55,7 @@ class GateVenue:
             rows = self._get(f"/futures/{SETTLE}/contracts", {})
         out: list[Instrument] = []
         for row in rows:
+            contract: float | None = None
             if market is Market.SPOT:
                 pair = str(row.get("id", ""))
                 if not pair.endswith("_USDT") or row.get("trade_status") != "tradable":
@@ -71,6 +72,7 @@ class GateVenue:
                 symbol = name.split("_")[0]
                 tick = _float(row.get("order_price_round"))
                 lot = _float(row.get("order_size_min"))
+                contract = _float(row.get("quanto_multiplier")) or None
             out.append(
                 Instrument(
                     venue=self.name,
@@ -83,6 +85,7 @@ class GateVenue:
                     funding_interval_h=int(float(row.get("funding_interval") or 28800) / 3600)
                     if market is Market.PERP
                     else 0,
+                    contract_value=contract,
                 )
             )
         return out

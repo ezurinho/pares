@@ -100,6 +100,50 @@
           </div>
         </section>
 
+        <section class="panel panel-screen" id="screen-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Selección de pares</h2>
+              <p class="sub" id="screen-sub">Reporte de screening</p>
+            </div>
+            <div class="controls screen-controls">
+              <label class="select-wrap" for="screen-window">
+                <span class="select-label">Reporte</span>
+                <select id="screen-window" aria-label="Reporte de screening"></select>
+              </label>
+              <span class="chip" id="screen-chip">—</span>
+            </div>
+          </div>
+          <p class="screen-empty" id="screen-empty" hidden></p>
+          <div id="screen-body" hidden>
+            <ol class="funnel" id="screen-funnel" aria-label="Embudo de selección"></ol>
+            <div class="screen-meta" id="screen-meta"></div>
+            <div
+              class="table-scroll screen-table-scroll"
+              id="screen-table-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Tabla de pares; desplazable horizontalmente"
+            >
+              <table id="screen-pairs" aria-label="Pares evaluados en la ventana">
+                <thead>
+                  <tr>
+                    <th scope="col">Par</th>
+                    <th scope="col" class="num">β</th>
+                    <th scope="col" class="num">β_TLS</th>
+                    <th scope="col" class="num">q(BH)</th>
+                    <th scope="col" class="num">Half-life (d)</th>
+                    <th scope="col" class="num">ADF p</th>
+                    <th scope="col" class="num">KPSS p</th>
+                    <th scope="col">Flags</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <section class="panel panel-table">
           <div class="panel-head">
             <div>
@@ -135,6 +179,7 @@
 
     <script src="/static/vendor/uplot.iife.min.js"></script>
     <script src="/static/graph.js"></script>
+    <script src="/static/screen.js"></script>
     <script src="/static/app.js"></script>
   </body>
 </html>

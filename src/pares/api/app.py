@@ -75,6 +75,14 @@ def create_app(cfg: AppConfig) -> FastAPI:
         except ApiError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/api/screen")
+    def screen(window: str | None = Query(None)) -> JSONResponse:
+        """Latest saved screen report, or one window by its stable id."""
+        try:
+            return JSONResponse(data.screen(window))
+        except ApiError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     if web_dir is None:
         log.warning("web/ not found: serving the API only")
     else:

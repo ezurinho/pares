@@ -35,6 +35,7 @@ class Settings(BaseModel):
     ledger_path: str = "data/ledger/pares.sqlite"
     quality_dir: str = "data/quality"
     reports_dir: str = "data/reports"
+    universe_dir: str = "data/universe"
 
     app_port: int = Field(default=8088, ge=1024, le=65535)
 
@@ -75,8 +76,18 @@ class SymbolSpec(BaseModel):
 
 class UniverseFilters(BaseModel):
     min_adv_usd: float = Field(default=25_000_000.0, gt=0)
+    # The lake starts with the first window, so the ADV is measured on the first
+    # ``adv_days`` of each IS window, not on pre-window history that is absent.
+    adv_days: int = Field(default=30, ge=7)
+    min_adv_days: int = Field(default=25, ge=1)
     min_listed_days: int = Field(default=365, ge=0)
     require_spot_and_perp: bool = True
+
+    @model_validator(mode="after")
+    def _adv_coverage(self) -> "UniverseFilters":
+        if self.min_adv_days > self.adv_days:
+            raise ValueError("min_adv_days cannot exceed adv_days")
+        return self
 
 
 class Universe(BaseModel):
@@ -152,9 +163,36 @@ class SelectionParams(BaseModel):
     min_daily_corr: float = Field(default=0.5, ge=-1, le=1)
     eg_alpha: float = Field(default=0.05, gt=0, lt=1)
     fdr_q: float = Field(default=0.10, gt=0, lt=1)
-    max_half_life_days: float = Field(default=30.0, gt=0)
+    max_half_life_days: float = Field(default=5.0, gt=0)
     min_half_life_hours: float = Field(default=2.0, gt=0)
+    # A 180-day IS has 72 % ADF/KPSS-only power at 5 d, 47 % at 8 d and 6 % at
+    # 30 d; the full funnel is lower. The operational cap is 5 d; 8 d is the
+    # absolute ceiling and a longer IS is required to raise it.
+    adf_kpss_ceiling_days: float = Field(default=8.0, gt=0)
+    adf_alpha: float = Field(default=0.05, gt=0, lt=1)
+    kpss_alpha: float = Field(default=0.05, gt=0, lt=1)
+    min_phi_tstat: float = Field(default=-3.0, lt=0)
+    # R/S at n=180 is biased (H~0.62 on white noise); no Hurst estimator is
+    # applied until Anis-Lloyd/DFA is implemented and calibrated.
+    hurst_filter: Literal["off"] = "off"
+    # The traded spread is always A -> B in universe order. The reverse EG
+    # p-value is reported and flagged, never used to choose the direction.
+    eg_direction: Literal["fixed"] = "fixed"
+    require_bidirectional: bool = False
+    reverse_eg_alpha: float = Field(default=0.10, gt=0, lt=1)
     beta_divergence_flag: float = Field(default=0.20, gt=0)
+    # exclude: drop from the shortlist. flag: keep but mark, for an OOS-only
+    # reduced-size variant; it is not the default.
+    beta_divergence_action: Literal["exclude"] = "exclude"
+
+    @model_validator(mode="after")
+    def _gate_ceiling(self) -> "SelectionParams":
+        if self.max_half_life_days > self.adf_kpss_ceiling_days:
+            raise ValueError(
+                "max_half_life_days exceeds adf_kpss_ceiling_days; "
+                "lengthen the IS or raise both explicitly"
+            )
+        return self
 
 
 class RiskParams(BaseModel):

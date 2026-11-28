@@ -34,6 +34,10 @@ class AppConfig:
     def reports_dir(self) -> Path:
         return self.root / self.settings.reports_dir
 
+    @property
+    def universe_dir(self) -> Path:
+        return self.root / self.settings.universe_dir
+
 
 def _read_yaml(path: Path) -> dict:
     if not path.is_file():

@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from pares.config.loaders import load_config
-from pares.config.models import Settings, Strategy
+from pares.config.models import Settings, Strategy, UniverseFilters
 
 
 def test_live_mode_is_refused_without_explicit_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -41,3 +41,46 @@ def test_repository_config_loads_and_matches_the_design() -> None:
     assert cfg.strategy.stop_z == 3.5
     assert cfg.strategy.kill.max_drawdown_usd == 1_000
     assert cfg.strategy.risk.aggregate_stop_risk_usd == 500
+
+
+def test_gate_decisions_are_pinned_in_config() -> None:
+    selection = load_config(Path("config")).strategy.selection
+    assert selection.hurst_filter == "off"
+    assert selection.max_half_life_days == 5.0
+    assert selection.adf_kpss_ceiling_days == 8.0
+    assert selection.eg_direction == "fixed"
+    assert selection.require_bidirectional is False
+    assert selection.reverse_eg_alpha == 0.10
+    assert selection.min_phi_tstat == -3.0
+    assert selection.beta_divergence_action == "exclude"
+
+
+def test_universe_rule_is_pinned_in_config() -> None:
+    cfg = load_config(Path("config"))
+    filters = cfg.universe.universe_filters
+    assert filters.min_adv_usd == 25_000_000
+    assert filters.adv_days == 30
+    assert filters.min_adv_days == 25
+    assert filters.min_listed_days == 365
+    assert filters.require_spot_and_perp is True
+    assert cfg.settings.universe_dir == "data/universe"
+
+
+def test_adv_coverage_cannot_exceed_the_window() -> None:
+    with pytest.raises(ValidationError):
+        UniverseFilters(adv_days=10, min_adv_days=11)
+
+
+def test_gate_cannot_exceed_the_adf_kpss_ceiling() -> None:
+    with pytest.raises(ValidationError):
+        Strategy(
+            selection={
+                "max_half_life_days": 30.0,
+                "adf_kpss_ceiling_days": 8.0,
+            }
+        )
+
+
+def test_hurst_cannot_be_enabled_without_an_estimator() -> None:
+    with pytest.raises(ValidationError):
+        Strategy(selection={"hurst_filter": "on"})

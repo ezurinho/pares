@@ -119,7 +119,7 @@ def run_selections(
             params,
             universe=universe,
             corr_floor=corr_floor,
-            include_reverse=include_reverse,
+            include_reverse=include_reverse or params.require_bidirectional,
         )
         result = evaluate_pool(
             pool,
@@ -307,6 +307,10 @@ def sensitivity_grid(
                     min_corr=min_corr,
                     fdr_q=q,
                     max_half_life_days=max_hl,
+                    # The grid is an explicit sensitivity study, not the
+                    # operational gate: it may explore above the configured
+                    # ceiling. The CLI gate still validates max <= ceiling.
+                    adf_kpss_ceiling_days=max(max_hl, base.adf_kpss_ceiling_days),
                 )
                 counts: Counter[tuple[str, str]] = Counter()
                 per_window: list[int] = []
@@ -410,7 +414,7 @@ def _screen_panel(panel: pd.DataFrame, params: ScreenParams) -> ScreenResult:
         params,
         universe=list(panel.columns),
         corr_floor=params.min_corr,
-        include_reverse=False,
+        include_reverse=params.require_bidirectional,
     )
     return evaluate_pool(
         pool,

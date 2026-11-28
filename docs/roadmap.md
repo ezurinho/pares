@@ -1,30 +1,31 @@
 # Pares — Hoja de ruta propuesta
 
-*Actualizado: 2026-11-28 · propuesta; #4 y #5 ya tienen una primera corrida
-(ver [docs/studies/stability-2026-11-28.md](studies/stability-2026-11-28.md))*
+*Actualizado: 2026-11-28 · propuesta; #2 y #3 cerrados, #4 y #5 con una
+primera corrida (ver [docs/studies/stability-2026-11-28.md](studies/stability-2026-11-28.md));
+#12 cerrada.*
 
 Estado de partida: Fase 1 cerrada (lake de 3,9 años, gate de calidad PASS), tablero
 de lectura en `127.0.0.1:8088` y selección de pares por ventana (Fase 2, primer
 paso). No hay walk-forward, ni motor de costes, ni ledger.
 
-**Baseline con la regla del diseño.** El embudo de la ventana 2023-01-01 + 180 d
-da 6 pares usando el universo por disponibilidad de datos. Pero al 2023-01-01 el
-`listTime` de OKX marca APT = 2022-10-19 (73 días) y OP = 2022-06-01 (213 días):
-ninguno cumple los 365 días de `universe_filters.min_listed_days`. Sacándolos, el
-embudo sobre 15 símbolos da **105 pares → 97 con ρ ≥ 0,50 → 23 con p(EG) ≤ 0,05 →
-12 con q ≤ 0,10 → 12 pasan OU → 6 pasan ADF+KPSS → 4 pares**:
+**Baseline con la regla del diseño (2026-11-28).** El snapshot de `instruments`
+fija el `listTime` del perp: al 2023-01-01 APT tiene 74 d y OP 214 d, así que no
+cumplen los 365 d. El filtro completo sobre los 23 declarados —listado ≥365 d,
+ADV 30 d del perp ≥25 M USD y spot+perp— deja **13 símbolos**: salen APT, OP,
+SUI, SEI, TIA, INJ, ARB y POL por listado, y TRX (18,2 M) y UNI (21,7 M) por ADV;
+BCH entra al borde (25,17 M). El embudo sobre esos 13 da **78 pares → 73 con
+ρ ≥ 0,50 → 16 con p(EG) ≤ 0,05 → 9 con q ≤ 0,10 → 6 pasan OU → 3 pasan
+ADF+KPSS → 1 marcado por β → 2 pares**:
 
 | Par | q(BH) | half-life |
 |---|---:|---:|
-| SOL–ADA | 0,013 | 4,1 d |
-| AVAX–DOT | 0,044 | 3,5 d |
-| NEAR–UNI | 0,044 | 3,8 d |
-| ETH–XRP | 0,060 | 7,9 d |
+| SOL–ADA | 0,011 | 4,1 d |
+| AVAX–DOT | 0,043 | 3,5 d |
 
-El 6 incluye SOL–APT y DOT–OP, que no deberían existir con la regla del propio
-diseño. El ADV todavía no se aplica: puede sacar más símbolos. Este es el
-argumento más fuerte para la idea #3 y la razón por la que el baseline hay que
-re-correrlo antes de congelarlo.
+El baseline anterior (15 símbolos, techo 8 d) daba 4: SOL–ADA, AVAX–DOT,
+NEAR–UNI y ETH–XRP. Con el universo del diseño y el mismo techo quedan 3:
+SOL–ADA, AVAX–DOT y ETH–XRP; NEAR–UNI sale porque UNI no pasa el ADV, no por el
+gate estadístico. Con el corte operable de 5 d quedan 2.
 
 El orden es **por valor para responder la pregunta del proyecto**: ¿existe edge
 neto de costes, fuera de muestra, que sobreviva a la corrección por múltiples
@@ -71,7 +72,7 @@ cartera BTC buy-and-hold; benchmark nulo con timestamps y lados aleatorios;
 mismo N que la estrategia y las mismas reglas y costes; y bootstrap por bloques.
 Kill criteria con muestra mínima.
 
-**Por qué.** Es la pregunta del proyecto. Sin OOS ni costes, los 4 pares son una
+**Por qué.** Es la pregunta del proyecto. Sin OOS ni costes, los 2 pares son una
 hipótesis in-sample; con 41 ventanas, benchmark nulo y bootstrap se convierten en
 un veredicto defendible o descartable. Todo lo demás alimenta o audita este paso.
 
@@ -93,9 +94,19 @@ volcan en `config/strategy.yaml`, no en constantes.
 | Decisión | Opciones | Evidencia | Default propuesto |
 |---|---|---|---|
 | Hurst | Estimador corregido (Anis–Lloyd, DFA), o retirarlo | El R/S a n=180 da H≈0,62 en ruido blanco y ≈0,98 en AR(0,95); H<0,5 rechaza hasta ruido blanco y contradice HL ≤ 30 d | Retirarlo hasta tener un estimador corregido; declararlo en el reporte |
-| ADF/KPSS | Aceptar el techo, alargar la IS, o aflojar KPSS | Pase conjunto 91 % con HL 1 d, 71 % con 5 d, 50 % con 8 d, 9 % con 30 d | Aceptar el techo efectivo (~8 d) y documentarlo; revisar alargar la IS en el walk-forward |
-| Dirección | Exigir bidireccional, elegir por menor p, o reportar | Sobre los 4 pares: ETH–XRP 0,233 falla al 10 %; SOL–ADA 0,099 y NEAR–UNI 0,089 al borde; AVAX–DOT 0,004 | Reportar `reverse_eg_p` y marcar los direction-dependent; no exigir bidireccionalidad todavía |
-| β | Excluir, o operar con tamaño reducido | Con el universo actual llegan vivos SOL–LTC (70 %) y SOL–LINK (31 %) | Excluir del shortlist y revisar la variante reducida solo en OOS |
+| ADF/KPSS | Aceptar el techo, alargar la IS, o aflojar KPSS | Pase ADF/KPSS-only 92,2 % con HL 1 d, 72,1 % con 5 d, 46,8 % con 8 d, 6,4 % con 30 d | Techo absoluto 8 d; corte operable 5 d (≥70 % de potencia ADF/KPSS-only), documentado; revisar alargar la IS en el walk-forward |
+| Dirección | Exigir bidireccional, elegir por menor p, o reportar | Sobre los candidatos: ETH–XRP 0,233 falla al 10 %; SOL–ADA 0,099 y NEAR–UNI 0,089 al borde; AVAX–DOT 0,004 | Reportar `reverse_eg_p` y marcar los direction-dependent; no exigir bidireccionalidad todavía |
+| β | Excluir, o operar con tamaño reducido | Con el techo de 8 d llegan vivos SOL–LTC (70 %) y SOL–LINK (31 %); con el corte de 5 d SOL–LTC sale por HL y SOL–LINK por β | Excluir del shortlist y revisar la variante reducida solo en OOS |
+
+**Cerrada 2026-11-28.** Las cuatro decisiones están en
+[`docs/decisions/gate-2026-11-28.md`](decisions/gate-2026-11-28.md) y en
+`config/strategy.yaml`: Hurst `off`; HL operable 5 d (techo absoluto ADF/KPSS
+8 d); EG A→B con `reverse_eg_p` reportado y `direction_dependent` marcado, sin
+exigir bidireccionalidad; β divergente excluida. Corrida de referencia: 13
+símbolos (universo del diseño), 2023-01-01 + 180 d, **2 pares** (SOL–ADA,
+AVAX–DOT); NEAR–UNI queda fuera por el ADV de UNI y ETH–XRP por HL 7,9 d. El set
+es para esa ventana: la persistencia medida en el estudio pre-universo es 1/2
+de 41 y ninguno alcanza el 30 %, así que no se congela como cartera estable.
 
 **Por qué.** El walk-forward hereda estas reglas y produciría una respuesta
 precisa a la pregunta equivocada. Es barato y cambia qué pares puede ver el OOS.
@@ -105,26 +116,37 @@ trade-off y los valores en `config/strategy.yaml`; ningún umbral escondido.
 
 ## 3. Universo por liquidez y listado
 
-**Qué.** Guardar snapshots de `instruments` de OKX y Gate (`listTime`, `tickSz`,
-`lotSz`, `ctVal`, intervalo de funding) con `valid_from`/`valid_to`; calcular ADV
-30 d en el perpetuo desde el lake por ventana; aplicar ADV ≥ 25 M USD, listado
-≥ 365 d y spot+perp disponibles; guardar el universo usado por ventana.
+**Cerrada 2026-11-28.** `pares instruments` guarda un snapshot versionado de
+`instruments` de OKX (spot y perp: `listTime`, `tickSz`, `lotSz`, `ctVal`,
+intervalo de funding) con `valid_from`/`valid_to`; `pares screen` aplica por
+ventana listado ≥365 d, ADV 30 d del perp ≥25 M USD y spot+perp, y escribe el
+universo y el motivo de cada símbolo en el JSON del reporte.
 
-**Por qué.** Hoy la entrada se decide por disponibilidad de datos. El caso APT/OP
-del baseline lo muestra: dos de los seis pares no deberían existir. Además
-`Instrument.listed_ts` ya existe y OKX devuelve `listTime`, pero nada lo persiste;
-el ADV solo se calcula para el grafo del tablero (spot, ventana actual), no para
-el screening. El snapshot también da tick sizes y valor de contrato, necesarios
-para costes y ejecución.
+**Cómo se mide el ADV.** Sobre los primeros 30 días de la IS, con días UTC
+completos (≥20 velas horarias) y dividiendo por 30: el lake arranca con la
+primera ventana, así que no hay 30 días previos. Es in-sample, igual que el
+resto del screening; el universo se congela con los pares antes del OOS.
 
-**Límite honesto.** El universo son los 23 símbolos de hoy: los que murieron
-(LUNA, FTT y compañía) no están en el lake. El snapshot por ventana evita usar un
-símbolo antes de tiempo, pero no resucita a los que no sobrevivieron; hay que
-declararlo en el reporte.
+**Sensibilidad honesta.** El corte de 25 M depende del mes elegido. Con los
+primeros 30 d de la IS entran 13 símbolos y el set de 5 d tiene 2 pares; con el
+promedio de los 180 d entran 11 (salen ATOM y NEAR) y el set sigue en 2; con los
+últimos 30 d de la IS entran 8 (salen AVAX, LINK, DOT, ATOM y NEAR) y el set cae
+a 1 (SOL–ADA; 2 con el techo de 8 d). El set de 2 es estable entre el primer
+tramo y el promedio, no ante el último mes. BCH entra con 25,17 M (0,7 % de
+margen): es el símbolo más frágil al umbral, pero no aporta ningún par al set.
+
+**Límite.** El snapshot es de hoy: `listTime` es inmutable, pero tick/lot/ctVal y
+la presencia de instrumentos son de hoy. Los símbolos muertos (LUNA, FTT) no
+están en el lake ni en el snapshot; el universo es el de los 23 supervivientes.
+OKX no publica el intervalo de funding en `instruments`: el snapshot guarda el
+default de 8 h y ese campo no se usa para el filtro; hay que inferirlo del
+historial cuando se use para costes.
 
 **Criterio de aceptación.** La ventana reporta qué símbolos entran y por qué; un
 símbolo cuyo primer bar es el inicio del lake se decide por `listTime`; el
-universo queda snapshoteado.
+universo queda snapshoteado. **Cumplido:** el reporte trae
+`universe.decisions` con `listed_days`, `adv_usd` y `reason`, y el snapshot con
+`valid_from`/`valid_to`.
 
 ## 4. Calibración del embudo: nulo y potencia
 
@@ -142,7 +164,7 @@ universo queda snapshoteado.
 
 **Por qué.** El primero responde «¿el gate inventa pares?»: si sobre caminatas
 aleatorias pasa más de lo que el q nominal permite, el embudo tiene un agujero y
-los 4 pares no valen nada. El segundo responde «¿la muestra alcanza?»: si el IC del
+los 2 pares no valen nada. El segundo responde «¿la muestra alcanza?»: si el IC del
 Sharpe es ±0,8, un edge de 0,5 no se puede distinguir de cero y conviene saberlo
 antes de construir el motor.
 
@@ -162,7 +184,7 @@ aparece cada par (persistencia), Jaccard entre ventanas adyacentes, dispersión 
 β y half-life, y una grilla chica sobre `min_corr` (0,4/0,5/0,6), `q`
 (0,05/0,10/0,20) y HL máximo (10/30/60 d). Reportar qué pares sobreviven a todo.
 
-**Por qué.** Cuatro pares en una ventana pueden ser un artefacto de esa ventana.
+**Por qué.** Dos pares en una ventana pueden ser un artefacto de esa ventana.
 Si las ventanas vecinas no comparten nada, el sistema es un generador de pares
 aleatorio y el walk-forward va a medir ruido con precisión. Es barato (41 × 13 s
 ≈ 9 min) y da la señal más temprana sobre si vale la pena construir el motor.
@@ -170,10 +192,15 @@ aleatorio y el walk-forward va a medir ruido con precisión. Es barato (41 × 13
 **Criterio de aceptación.** Tabla de persistencia y mapa de sensibilidad; una
 regla explícita de «par estable» (p. ej., aparece en ≥ 30 % de las ventanas).
 
-**Primera corrida (2026-11-28).** 41 ventanas, 15 símbolos fijos: 34 pares
-distintos, ninguno en ≥ 30 % de las ventanas (máximo 3/41); SOL–ADA 1/41,
-AVAX–DOT 2/41, NEAR–UNI 1/41, ETH–XRP 1/41. Jaccard entre vecinas no vacías
-0,34; la grilla de 27 combinaciones no cambia el veredicto.
+**Primera corrida (2026-11-28, pre-decisión con HL ≤ 30 d).** 41 ventanas, 15
+símbolos fijos: 34 pares distintos, ninguno en ≥ 30 % de las ventanas (máximo
+3/41); SOL–ADA 1/41, AVAX–DOT 2/41, NEAR–UNI 1/41, ETH–XRP 1/41. Jaccard entre
+vecinas no vacías 0,34; la grilla de 27 combinaciones no cambia el veredicto.
+Los conteos globales no son los del gate de 5 d ni los del universo actual. El
+argumento de HL ≤ 4,1 d solo cubre bajar el corte, no el filtro de universo:
+sacar símbolos cambia la familia BH y los pares testeados. Los conteos 1/2 de
+SOL–ADA y AVAX–DOT son pre-universo y no se citan como persistencia del set
+actual. ETH–XRP no está en el set y NEAR–UNI tampoco (UNI no pasa el ADV).
 
 ## 6. Riesgo de clúster/factor y construcción de cartera
 
@@ -182,9 +209,10 @@ por clúster y por pata (máx. 1–2); medir la varianza explicada por PC1; comp
 dollar-neutral contra beta-neutral; reportar el número efectivo de apuestas
 independientes.
 
-**Por qué.** 97 de 105 pares pasan el pre-filtro y PC1 explica 69,6 % en esa
-ventana: cuatro pares pueden ser dos apuestas al mismo factor. Sin este límite, el MaxDD y el kill #3 se
-subestiman, y el «dollar-neutral» deja de serlo en una crisis.
+**Por qué.** 73 de 78 pares pasan el pre-filtro y PC1 explica 70,8 % en esa
+ventana (matriz de correlación de los 13 símbolos, 179 retornos diarios): dos
+pares pueden ser dos apuestas al mismo factor. Sin este límite, el MaxDD y el
+kill #3 se subestiman, y el «dollar-neutral» deja de serlo en una crisis.
 
 **Criterio de aceptación.** En las 41 ventanas la cartera nunca supera el límite
 por clúster; el reporte muestra apuestas efectivas, no solo número de pares.
@@ -274,10 +302,19 @@ falsos positivos; umbrales en config.
 
 ## 12. Panel de selección en la interfaz + `/api/screen`
 
-**Qué.** Leer el JSON de screening, exponer `/api/screen/latest` (y por ventana) y
-agregar un panel «Selección» al tablero: embudo de conteos, tabla de pares con β,
-β_TLS, q, half-life, ADF/KPSS, flags y selector de ventana; estado vacío si no hay
-reporte.
+**Cerrada 2026-11-28.** `GET /api/screen` lee el JSON guardado en
+`data/reports/`: sin parámetro devuelve la última corrida y la lista de ventanas;
+con `?window=<id>` devuelve esa. El tablero agrega el panel «Selección de pares»
+con el embudo, β, β_TLS, q, half-life, ADF/KPSS y flags, más el selector de
+reportes guardados (ventana y mercado). Un reporte viejo sin bloque `universe`
+se muestra como «no registrado», y si sus flags β/dir por par no fueron
+guardados lo dice; si no hay ningún JSON, el panel dice que no hay corrida. No
+recalcula nada.
+
+**Qué.** Leer el JSON de screening, exponer `/api/screen` (última ventana por
+defecto, y por ventana con `?window=`) y agregar un panel «Selección» al tablero:
+embudo de conteos, tabla de pares con β, β_TLS, q, half-life, ADF/KPSS, flags y
+selector de reportes guardados (ventana y mercado); estado vacío si no hay reporte.
 
 **Por qué.** Hoy la investigación vive en la terminal y en un JSON; el tablero
 muestra precios, funding, base y red, pero no la selección. Llevarlo a la interfaz
@@ -285,7 +322,10 @@ permite revisar y discutir los pares sin abrir una shell, y es el paso natural d
 «todo hasta la interfaz». No agrega estadística nueva.
 
 **Criterio de aceptación.** El panel muestra la última ventana y coincide con el
-JSON; sin reporte, dice que no hay corrida en vez de inventar datos.
+JSON; sin reporte, dice que no hay corrida en vez de inventar datos. **Cumplido:**
+la API tiene tests de última ventana, selector, reporte viejo sin `universe`,
+JSON corrupto y estado vacío; el panel muestra 73 pares en la ventana de
+referencia (2 en shortlist) y 122 en el reporte spot previo.
 
 ## 13. Manifiesto de corridas + screening nocturno
 
@@ -340,15 +380,15 @@ menor riesgo de construir sobre arena:
 1. **#13** (manifiesto, horas), **#4** (calibración) y **#5** (estabilidad): #4 y
    #5 ya están corridos y el resultado es que la selección no es estable; antes
    de #1 hay que decidir si se agrega un filtro de persistencia o se alarga la
-   IS. Si la prioridad es la interfaz, **#12** se adelanta: es una tarde y no
-   depende del veredicto.
-2. **#2** (decisiones del gate) y **#3** (universo): cambian el set de pares; el
-   baseline pasa de 6 a 4 y hay que re-correr el embudo.
+   IS. La interfaz **#12** ya está cerrada y no depende del veredicto.
+2. **#2** (decisiones del gate) y **#3** (universo): cerrados. El baseline pasó
+   de 4 a 3 con el techo de 8 d y a 2 con el corte operable de 5 d; el
+   walk-forward hereda la regla de universo por ventana (13 en la ventana de
+   referencia; 15 en 2024-01-01), no un universo fijo.
 3. **#1** (walk-forward con costes), con **#8** (funding) adentro y **#6**
    (clúster) antes de creer el MaxDD; **#7** (deflated Sharpe) al cerrar.
 4. **#9** (coste/1 m), **#10** (β dinámico), **#11** (quiebres): mejoras con OOS.
-5. **#12** (UI), **#14** (ledger/paper) y **#15** (exploratorio): después del
-   veredicto.
+5. **#14** (ledger/paper) y **#15** (exploratorio): después del veredicto.
 
 ## Lo que no haría todavía
 

@@ -76,6 +76,12 @@ class OKXVenue:
             try:
                 tick = float(row.get("tickSz") or 0.0)
                 lot = float(row.get("lotSz") or 0.0)
+                # ctVal is only meaningful for swaps; spot rows report "1".
+                contract = (
+                    float(row.get("ctVal") or 0.0) or None
+                    if market is Market.PERP
+                    else None
+                )
             except (TypeError, ValueError):
                 continue
             listed = row.get("listTime")
@@ -88,6 +94,8 @@ class OKXVenue:
                     tick_size=tick,
                     lot_size=lot,
                     listed_ts=int(listed) if listed else None,
+                    funding_interval_h=0 if market is Market.SPOT else 8,
+                    contract_value=contract,
                 )
             )
         return out

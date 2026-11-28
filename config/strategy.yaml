@@ -15,9 +15,25 @@ selection:
   min_daily_corr: 0.5
   eg_alpha: 0.05
   fdr_q: 0.10
-  max_half_life_days: 30
+  # A 180 d IS has 72 % ADF/KPSS-only power at 5 d, 47 % at 8 d and 6 % at
+  # 30 d; the full funnel is lower (~27 % at 4 d). 8 d is the absolute ceiling;
+  # the operational cap is 5 d because a coin-flip gate is not defensible. A
+  # longer IS is required to raise it (docs/decisions/gate-2026-11-28.md).
+  max_half_life_days: 5
+  adf_kpss_ceiling_days: 8
+  adf_alpha: 0.05
+  kpss_alpha: 0.05
+  min_phi_tstat: -3.0
   min_half_life_hours: 2
+  # R/S at n=180 is biased; Hurst stays off until Anis-Lloyd/DFA is calibrated.
+  hurst_filter: "off"
+  # EG is fixed A->B; the reverse p-value is reported and flagged, not gated.
+  eg_direction: fixed
+  require_bidirectional: false
+  reverse_eg_alpha: 0.10
   beta_divergence_flag: 0.20
+  # Exclude beta-divergent pairs from the shortlist; no reduced-size variant yet.
+  beta_divergence_action: exclude
 
 risk:
   max_pairs: 5
