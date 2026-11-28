@@ -5,8 +5,10 @@ primera corrida (ver [docs/studies/stability-2026-11-28.md](studies/stability-20
 #12 cerrada.*
 
 Estado de partida: Fase 1 cerrada (lake de 3,9 años, gate de calidad PASS), tablero
-de lectura en `127.0.0.1:8088` y selección de pares por ventana (Fase 2, primer
-paso). No hay walk-forward, ni motor de costes, ni ledger.
+de lectura en `127.0.0.1:8088`, selección de pares por ventana (Fase 2, primer
+paso) y un primer walk-forward OOS con costes, funding y nulo. No hay ledger. El
+walk-forward murió en la ventana 0 y la corrida diagnóstica sin kill tampoco
+mostró edge; ver [el estudio](studies/walkforward_okx_perp_2023-01-01_41w.md).
 
 **Baseline con la regla del diseño (2026-11-28).** El snapshot de `instruments`
 fija el `listTime` del perp: al 2023-01-01 APT tiene 74 d y OP 214 d, así que no
@@ -85,6 +87,14 @@ percentil del benchmark nulo, IC bootstrap y veredicto; test de no-lookahead que
 muta el futuro y no cambia ninguna decisión; misma semilla ⇒ mismo resultado bit a
 bit; la barra de entrada es posterior a la señal; el pre-registro está commiteado
 antes de la primera corrida.
+
+**Primera corrida (2026-11-28).** La base murió en la ventana 0: 1 de 41
+ventanas activas, 24,4 días OOS, **-977,18 USD (-4,89 %)** y 195 trades. Los
+nulos quedan en percentil 2 % / 1 % (p 0,980 / 0,990) y BTC pierde 4,15 % en el
+mismo tramo. El diagnóstico sin kill recorre 12 ventanas y pierde 47,48 %, también
+por debajo del nulo. Veredicto: sin edge OOS; no se promueve ninguna variante. El
+pre-registro se incorporó en el mismo commit que el motor, después de la primera
+corrida: no cumple el «antes de mirar OOS» del criterio y se declara como límite.
 
 ## 2. Cerrar el gate estadístico
 
