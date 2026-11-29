@@ -1,0 +1,3650 @@
+{
+  "mode": "paper",
+  "live_enabled": false,
+  "kind": "basis_execution_diagnostic",
+  "generated_at": "2026-11-29T20:03:29.052784+00:00",
+  "scope": "liquidity/execution only; no funding, borrow or carry",
+  "window": {
+    "event_filter_bp": [
+      50.0,
+      300.0
+    ],
+    "adv_days": 30,
+    "min_adv_days": 25,
+    "min_bars_per_day": 20
+  },
+  "costs": {
+    "spot_taker_bp": 10.0,
+    "perp_taker_bp": 5.0,
+    "fees_bp": 30.0,
+    "slippage_alpha": 0.15,
+    "slippage_floor_bp": 1.0,
+    "slippage_cap_bp": 50.0,
+    "floor_total_bp": 4.0,
+    "project_notional_usd": 2000.0
+  },
+  "universe_filter": {
+    "min_adv_usd": 25000000.0,
+    "adv_days": 30,
+    "min_adv_days": 25,
+    "note": "el probe de colas no aplica el filtro por ventana del walk-forward; los eventos medidos bajo el umbral y los que no tienen historia suficiente no habrían pasado un filtro trailing de 25 M, no el filtro por ventana"
+  },
+  "events": {
+    "source": "docs/evidence/basis-tails-2026-11-29.json",
+    "n": 43,
+    "high": 3,
+    "low": 40,
+    "filter": "50 <= |entry basis| <= 300 bp; hourly_both events",
+    "unmeasured_adv": 12,
+    "below_adv_floor_measured": 21,
+    "not_passing_adv_proxy": 33,
+    "diagnostics": {
+      "input": 43,
+      "included": 43,
+      "discarded": 0
+    },
+    "discard_details": [],
+    "discard_details_limit": 20,
+    "discard_details_truncated": false,
+    "note": "serie both-side; no es la regla high-only. La tabla high-only del estudio tiene 5 eventos full y 3 OOS (AVAX/DOGE/XRP)"
+  },
+  "liquidity": {
+    "all": {
+      "events": 43,
+      "high": 3,
+      "low": 40,
+      "median_spot_volume_quote": 1041012.22653059,
+      "median_perp_volume_quote": 9653536.27,
+      "median_spot_share_of_perp_by_event": 0.1451871410682168,
+      "spot_share_of_perp_ratio_of_medians": 0.10783739734481673,
+      "spot_thinner_share": 1.0,
+      "median_spot_volume_percentile": 0.9126192303475497,
+      "median_perp_volume_percentile": 0.9441932378424108,
+      "median_measured_spot_adv_usd": 2278155.862528829,
+      "median_measured_perp_adv_usd": 15706556.178699998,
+      "median_measured_spot_share_of_perp_by_event": 0.14083718736241058,
+      "measured_spot_share_of_perp_ratio_of_medians": 0.14504489950625113,
+      "share_measured_perp_adv_below_floor": 0.6774193548387096,
+      "median_capacity_1pct_usd": 10410.1222653059,
+      "capacity_1pct_below_project_notional": 8,
+      "tick_gt_floor_share": 0.4186046511627907,
+      "spot_tick_bp": {
+        "n": 43,
+        "median": 0.8547008547008549,
+        "p25": 0.3582183547289951,
+        "p75": 3.0361626369429615,
+        "p90": 6.935761529401108,
+        "min": 0.06882691407648048,
+        "max": 8.482483671218933
+      },
+      "participation": {
+        "2000": {
+          "spot": {
+            "n": 43,
+            "median": 0.0019212070223857552,
+            "p25": 0.00037816742415167537,
+            "p75": 0.0036497913725778023,
+            "p90": 0.023310736809609975,
+            "min": 9.879511910122898e-06,
+            "max": 0.08715725672010823
+          },
+          "perp": {
+            "n": 43,
+            "median": 0.00020717796505466488,
+            "p25": 6.686637667611239e-05,
+            "p75": 0.0005721953318417992,
+            "p90": 0.0029059917944778886,
+            "min": 3.3648224531702002e-06,
+            "max": 0.011880494777841795
+          },
+          "bottleneck": {
+            "n": 43,
+            "median": 0.0019212070223857552,
+            "p25": 0.00037816742415167537,
+            "p75": 0.0036497913725778023,
+            "p90": 0.023310736809609975,
+            "min": 9.879511910122898e-06,
+            "max": 0.08715725672010823
+          },
+          "share_over_1pct": 0.18604651162790697,
+          "share_over_5pct": 0.046511627906976744,
+          "share_over_10pct": 0.0,
+          "share_over_50pct": 0.0,
+          "share_over_100pct": 0.0
+        },
+        "25000": {
+          "spot": {
+            "n": 43,
+            "median": 0.02401508777982194,
+            "p25": 0.0047270928018959425,
+            "p75": 0.04562239215722253,
+            "p90": 0.29138421012012466,
+            "min": 0.00012349389887653624,
+            "max": 1.0894657090013529
+          },
+          "perp": {
+            "n": 43,
+            "median": 0.002589724563183311,
+            "p25": 0.0008358297084514049,
+            "p75": 0.0071524416480224905,
+            "p90": 0.036324897430973606,
+            "min": 4.2060280664627505e-05,
+            "max": 0.14850618472302243
+          },
+          "bottleneck": {
+            "n": 43,
+            "median": 0.02401508777982194,
+            "p25": 0.0047270928018959425,
+            "p75": 0.04562239215722253,
+            "p90": 0.29138421012012466,
+            "min": 0.00012349389887653624,
+            "max": 1.0894657090013529
+          },
+          "share_over_1pct": 0.6976744186046512,
+          "share_over_5pct": 0.23255813953488372,
+          "share_over_10pct": 0.18604651162790697,
+          "share_over_50pct": 0.06976744186046512,
+          "share_over_100pct": 0.023255813953488372
+        },
+        "100000": {
+          "spot": {
+            "n": 43,
+            "median": 0.09606035111928776,
+            "p25": 0.01890837120758377,
+            "p75": 0.18248956862889013,
+            "p90": 1.1655368404804987,
+            "min": 0.000493975595506145,
+            "max": 4.3578628360054115
+          },
+          "perp": {
+            "n": 43,
+            "median": 0.010358898252733244,
+            "p25": 0.0033433188338056197,
+            "p75": 0.028609766592089962,
+            "p90": 0.14529958972389442,
+            "min": 0.00016824112265851002,
+            "max": 0.5940247388920897
+          },
+          "bottleneck": {
+            "n": 43,
+            "median": 0.09606035111928776,
+            "p25": 0.01890837120758377,
+            "p75": 0.18248956862889013,
+            "p90": 1.1655368404804987,
+            "min": 0.000493975595506145,
+            "max": 4.3578628360054115
+          },
+          "share_over_1pct": 0.813953488372093,
+          "share_over_5pct": 0.6511627906976745,
+          "share_over_10pct": 0.4883720930232558,
+          "share_over_50pct": 0.18604651162790697,
+          "share_over_100pct": 0.16279069767441862
+        }
+      }
+    },
+    "high": {
+      "events": 3,
+      "high": 3,
+      "low": 0,
+      "median_spot_volume_quote": 14055449.16640578,
+      "median_perp_volume_quote": 43833076.502,
+      "median_spot_share_of_perp_by_event": 0.34563141049929547,
+      "spot_share_of_perp_ratio_of_medians": 0.3206585137998348,
+      "spot_thinner_share": 1.0,
+      "median_spot_volume_percentile": 0.999795793342863,
+      "median_perp_volume_percentile": 0.9979871058082208,
+      "median_measured_spot_adv_usd": 138709165.0834142,
+      "median_measured_perp_adv_usd": 946775045.1286815,
+      "median_measured_spot_share_of_perp_by_event": 0.15640839781884947,
+      "measured_spot_share_of_perp_ratio_of_medians": 0.1465069931839632,
+      "share_measured_perp_adv_below_floor": 0.0,
+      "median_capacity_1pct_usd": 140554.4916640578,
+      "capacity_1pct_below_project_notional": 0,
+      "tick_gt_floor_share": 0.0,
+      "spot_tick_bp": {
+        "n": 3,
+        "median": 0.48466049532302624,
+        "p25": 0.27757378047324216,
+        "p75": 0.5179490117869748,
+        "p90": 0.537922121665344,
+        "min": 0.07048706562345809,
+        "max": 0.5512375282509234
+      },
+      "participation": {
+        "2000": {
+          "spot": {
+            "n": 3,
+            "median": 0.00014229356716541236,
+            "p25": 7.608653953776763e-05,
+            "p75": 0.00014418564742218207,
+            "p90": 0.00014532089557624389,
+            "min": 9.879511910122898e-06,
+            "max": 0.00014607772767895178
+          },
+          "perp": {
+            "n": 3,
+            "median": 4.56276437705381e-05,
+            "p25": 2.5183013271908636e-05,
+            "p75": 4.74043850474479e-05,
+            "p90": 4.847042981359379e-05,
+            "min": 4.738382773279169e-06,
+            "max": 4.918112632435771e-05
+          },
+          "bottleneck": {
+            "n": 3,
+            "median": 0.00014229356716541236,
+            "p25": 7.608653953776763e-05,
+            "p75": 0.00014418564742218207,
+            "p90": 0.00014532089557624389,
+            "min": 9.879511910122898e-06,
+            "max": 0.00014607772767895178
+          },
+          "share_over_1pct": 0.0,
+          "share_over_5pct": 0.0,
+          "share_over_10pct": 0.0,
+          "share_over_50pct": 0.0,
+          "share_over_100pct": 0.0
+        },
+        "25000": {
+          "spot": {
+            "n": 3,
+            "median": 0.0017786695895676545,
+            "p25": 0.0009510817442220954,
+            "p75": 0.001802320592777276,
+            "p90": 0.0018165111947030489,
+            "min": 0.00012349389887653624,
+            "max": 0.0018259715959868974
+          },
+          "perp": {
+            "n": 3,
+            "median": 0.0005703455471317262,
+            "p25": 0.0003147876658988579,
+            "p75": 0.0005925548130930988,
+            "p90": 0.0006058803726699223,
+            "min": 5.922978466598961e-05,
+            "max": 0.0006147640790544714
+          },
+          "bottleneck": {
+            "n": 3,
+            "median": 0.0017786695895676545,
+            "p25": 0.0009510817442220954,
+            "p75": 0.001802320592777276,
+            "p90": 0.0018165111947030489,
+            "min": 0.00012349389887653624,
+            "max": 0.0018259715959868974
+          },
+          "share_over_1pct": 0.0,
+          "share_over_5pct": 0.0,
+          "share_over_10pct": 0.0,
+          "share_over_50pct": 0.0,
+          "share_over_100pct": 0.0
+        },
+        "100000": {
+          "spot": {
+            "n": 3,
+            "median": 0.007114678358270618,
+            "p25": 0.0038043269768883816,
+            "p75": 0.007209282371109104,
+            "p90": 0.0072660447788121954,
+            "min": 0.000493975595506145,
+            "max": 0.00730388638394759
+          },
+          "perp": {
+            "n": 3,
+            "median": 0.002281382188526905,
+            "p25": 0.0012591506635954315,
+            "p75": 0.0023702192523723953,
+            "p90": 0.0024235214906796892,
+            "min": 0.00023691913866395845,
+            "max": 0.0024590563162178855
+          },
+          "bottleneck": {
+            "n": 3,
+            "median": 0.007114678358270618,
+            "p25": 0.0038043269768883816,
+            "p75": 0.007209282371109104,
+            "p90": 0.0072660447788121954,
+            "min": 0.000493975595506145,
+            "max": 0.00730388638394759
+          },
+          "share_over_1pct": 0.0,
+          "share_over_5pct": 0.0,
+          "share_over_10pct": 0.0,
+          "share_over_50pct": 0.0,
+          "share_over_100pct": 0.0
+        }
+      }
+    },
+    "low": {
+      "events": 40,
+      "high": 0,
+      "low": 40,
+      "median_spot_volume_quote": 926319.20843,
+      "median_perp_volume_quote": 8399353.15775,
+      "median_spot_share_of_perp_by_event": 0.13560105996139687,
+      "spot_share_of_perp_ratio_of_medians": 0.11028458870970255,
+      "spot_thinner_share": 1.0,
+      "median_spot_volume_percentile": 0.9061088526716834,
+      "median_perp_volume_percentile": 0.9260844407860149,
+      "median_measured_spot_adv_usd": 2224096.2782276473,
+      "median_measured_perp_adv_usd": 13240235.025999999,
+      "median_measured_spot_share_of_perp_by_event": 0.1369087639700223,
+      "measured_spot_share_of_perp_ratio_of_medians": 0.16798012073502958,
+      "share_measured_perp_adv_below_floor": 0.7241379310344828,
+      "median_capacity_1pct_usd": 9263.1920843,
+      "capacity_1pct_below_project_notional": 8,
+      "tick_gt_floor_share": 0.45,
+      "spot_tick_bp": {
+        "n": 40,
+        "median": 0.8646490301637784,
+        "p25": 0.363474959075412,
+        "p75": 3.0866593007011143,
+        "p90": 7.095393894504036,
+        "min": 0.06882691407648048,
+        "max": 8.482483671218933
+      },
+      "participation": {
+        "2000": {
+          "spot": {
+            "n": 40,
+            "median": 0.002160922435684844,
+            "p25": 0.00084265812694934,
+            "p75": 0.0040661767607882,
+            "p90": 0.024618439006442443,
+            "min": 2.0316778712477e-05,
+            "max": 0.08715725672010823
+          },
+          "perp": {
+            "n": 40,
+            "median": 0.0002381475005899614,
+            "p25": 0.0001519740134018564,
+            "p75": 0.0007878071901756712,
+            "p90": 0.003028817376170586,
+            "min": 3.3648224531702002e-06,
+            "max": 0.011880494777841795
+          },
+          "bottleneck": {
+            "n": 40,
+            "median": 0.002160922435684844,
+            "p25": 0.00084265812694934,
+            "p75": 0.0040661767607882,
+            "p90": 0.024618439006442443,
+            "min": 2.0316778712477e-05,
+            "max": 0.08715725672010823
+          },
+          "share_over_1pct": 0.2,
+          "share_over_5pct": 0.05,
+          "share_over_10pct": 0.0,
+          "share_over_50pct": 0.0,
+          "share_over_100pct": 0.0
+        },
+        "25000": {
+          "spot": {
+            "n": 40,
+            "median": 0.02701153044606055,
+            "p25": 0.01053322658686675,
+            "p75": 0.050827209509852506,
+            "p90": 0.30773048758053057,
+            "min": 0.00025395973390596253,
+            "max": 1.0894657090013529
+          },
+          "perp": {
+            "n": 40,
+            "median": 0.0029768437573745176,
+            "p25": 0.001899675167523205,
+            "p75": 0.009847589877195891,
+            "p90": 0.03786021720213232,
+            "min": 4.2060280664627505e-05,
+            "max": 0.14850618472302243
+          },
+          "bottleneck": {
+            "n": 40,
+            "median": 0.02701153044606055,
+            "p25": 0.01053322658686675,
+            "p75": 0.050827209509852506,
+            "p90": 0.30773048758053057,
+            "min": 0.00025395973390596253,
+            "max": 1.0894657090013529
+          },
+          "share_over_1pct": 0.75,
+          "share_over_5pct": 0.25,
+          "share_over_10pct": 0.2,
+          "share_over_50pct": 0.075,
+          "share_over_100pct": 0.025
+        },
+        "100000": {
+          "spot": {
+            "n": 40,
+            "median": 0.1080461217842422,
+            "p25": 0.042132906347467,
+            "p75": 0.20330883803941002,
+            "p90": 1.2309219503221223,
+            "min": 0.0010158389356238501,
+            "max": 4.3578628360054115
+          },
+          "perp": {
+            "n": 40,
+            "median": 0.01190737502949807,
+            "p25": 0.00759870067009282,
+            "p75": 0.039390359508783564,
+            "p90": 0.15144086880852928,
+            "min": 0.00016824112265851002,
+            "max": 0.5940247388920897
+          },
+          "bottleneck": {
+            "n": 40,
+            "median": 0.1080461217842422,
+            "p25": 0.042132906347467,
+            "p75": 0.20330883803941002,
+            "p90": 1.2309219503221223,
+            "min": 0.0010158389356238501,
+            "max": 4.3578628360054115
+          },
+          "share_over_1pct": 0.875,
+          "share_over_5pct": 0.7,
+          "share_over_10pct": 0.525,
+          "share_over_50pct": 0.2,
+          "share_over_100pct": 0.175
+        }
+      }
+    }
+  },
+  "model": {
+    "notionals_usd": [
+      2000.0,
+      25000.0,
+      100000.0
+    ],
+    "all": {
+      "2000": {
+        "events": 31,
+        "unmeasured": 12,
+        "slippage_total_bp": {
+          "n": 31,
+          "median": 4.6337091762193126,
+          "p25": 4.0,
+          "p75": 6.7935447558015944,
+          "p90": 11.330088564275,
+          "min": 4.0,
+          "max": 20.889208154359466
+        },
+        "extra_over_floor_bp": {
+          "n": 31,
+          "median": 0.6337091762193126,
+          "p25": 0.0,
+          "p75": 2.793544755801594,
+          "p90": 7.330088564275,
+          "min": 0.0,
+          "max": 16.889208154359466
+        },
+        "share_slippage_above_floor": 0.5806451612903226,
+        "cost_bp": {
+          "n": 31,
+          "median": 34.63370917621931,
+          "p25": 34.0,
+          "p75": 36.79354475580159,
+          "p90": 41.330088564275,
+          "min": 34.0,
+          "max": 50.889208154359466
+        },
+        "net_bp": {
+          "n": 31,
+          "median": 22.8101,
+          "p25": -7.923780036451262,
+          "p75": 43.8896,
+          "p90": 86.0972,
+          "min": -149.30429222916644,
+          "max": 149.75032986019949
+        },
+        "flips_from_positive_floor_net": 1,
+        "positive_floor_net": 22
+      },
+      "25000": {
+        "events": 31,
+        "unmeasured": 12,
+        "slippage_total_bp": {
+          "n": 31,
+          "median": 37.36440075132812,
+          "p25": 12.757499197201703,
+          "p75": 69.92940339041465,
+          "p90": 111.11524282268125,
+          "min": 4.0,
+          "max": 132.90091258284258
+        },
+        "extra_over_floor_bp": {
+          "n": 31,
+          "median": 33.36440075132812,
+          "p25": 8.757499197201703,
+          "p75": 65.92940339041465,
+          "p90": 107.11524282268125,
+          "min": 0.0,
+          "max": 128.90091258284258
+        },
+        "share_slippage_above_floor": 0.8387096774193549,
+        "cost_bp": {
+          "n": 31,
+          "median": 67.36440075132812,
+          "p25": 42.7574991972017,
+          "p75": 99.92940339041465,
+          "p90": 141.11524282268124,
+          "min": 34.0,
+          "max": 162.90091258284258
+        },
+        "net_bp": {
+          "n": 31,
+          "median": -26.09023779202233,
+          "p25": -67.25452439253448,
+          "p75": 32.694979572757106,
+          "p90": 50.0561,
+          "min": -255.08195906082966,
+          "max": 147.4149
+        },
+        "flips_from_positive_floor_net": 10,
+        "positive_floor_net": 22
+      },
+      "100000": {
+        "events": 31,
+        "unmeasured": 12,
+        "slippage_total_bp": {
+          "n": 31,
+          "median": 113.24870743277442,
+          "p25": 49.79305851367003,
+          "p75": 130.40899097889601,
+          "p90": 150.03270500400103,
+          "min": 4.0,
+          "max": 200.0
+        },
+        "extra_over_floor_bp": {
+          "n": 31,
+          "median": 109.24870743277442,
+          "p25": 45.79305851367003,
+          "p75": 126.40899097889601,
+          "p90": 146.03270500400103,
+          "min": 0.0,
+          "max": 196.0
+        },
+        "share_slippage_above_floor": 0.9032258064516129,
+        "cost_bp": {
+          "n": 31,
+          "median": 143.24870743277444,
+          "p25": 79.79305851367003,
+          "p75": 160.40899097889601,
+          "p90": 180.03270500400103,
+          "min": 34.0,
+          "max": 230.0
+        },
+        "net_bp": {
+          "n": 31,
+          "median": -89.45131814288521,
+          "p25": -127.43755953006435,
+          "p75": 5.1064490024986995,
+          "p90": 44.119803914492735,
+          "min": -315.6521362433187,
+          "max": 147.4149
+        },
+        "flips_from_positive_floor_net": 14,
+        "positive_floor_net": 22
+      }
+    },
+    "high": {
+      "2000": {
+        "events": 2,
+        "unmeasured": 1,
+        "slippage_total_bp": {
+          "n": 2,
+          "median": 4.0,
+          "p25": 4.0,
+          "p75": 4.0,
+          "p90": 4.0,
+          "min": 4.0,
+          "max": 4.0
+        },
+        "extra_over_floor_bp": {
+          "n": 2,
+          "median": 0.0,
+          "p25": 0.0,
+          "p75": 0.0,
+          "p90": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "share_slippage_above_floor": 0.0,
+        "cost_bp": {
+          "n": 2,
+          "median": 34.0,
+          "p25": 34.0,
+          "p75": 34.0,
+          "p90": 34.0,
+          "min": 34.0,
+          "max": 34.0
+        },
+        "net_bp": {
+          "n": 2,
+          "median": 39.5449,
+          "p25": 35.934599999999996,
+          "p75": 43.1552,
+          "p90": 45.321380000000005,
+          "min": 32.324299999999994,
+          "max": 46.7655
+        },
+        "flips_from_positive_floor_net": 0,
+        "positive_floor_net": 2
+      },
+      "25000": {
+        "events": 2,
+        "unmeasured": 1,
+        "slippage_total_bp": {
+          "n": 2,
+          "median": 4.12379871741415,
+          "p25": 4.061899358707075,
+          "p75": 4.185698076121224,
+          "p90": 4.22283769134547,
+          "min": 4.0,
+          "max": 4.247597434828299
+        },
+        "extra_over_floor_bp": {
+          "n": 2,
+          "median": 0.12379871741414972,
+          "p25": 0.06189935870707486,
+          "p75": 0.18569807612122458,
+          "p90": 0.2228376913454695,
+          "min": 0.0,
+          "max": 0.24759743482829943
+        },
+        "share_slippage_above_floor": 0.5,
+        "cost_bp": {
+          "n": 2,
+          "median": 34.12379871741415,
+          "p25": 34.06189935870707,
+          "p75": 34.18569807612123,
+          "p90": 34.22283769134547,
+          "min": 34.0,
+          "max": 34.2475974348283
+        },
+        "net_bp": {
+          "n": 2,
+          "median": 39.42110128258585,
+          "p25": 35.87270064129292,
+          "p75": 42.969501923878774,
+          "p90": 45.09854230865453,
+          "min": 32.324299999999994,
+          "max": 46.5179025651717
+        },
+        "flips_from_positive_floor_net": 0,
+        "positive_floor_net": 2
+      },
+      "100000": {
+        "events": 2,
+        "unmeasured": 1,
+        "slippage_total_bp": {
+          "n": 2,
+          "median": 7.495194869656599,
+          "p25": 5.747597434828299,
+          "p75": 9.242792304484897,
+          "p90": 10.291350765381878,
+          "min": 4.0,
+          "max": 10.990389739313198
+        },
+        "extra_over_floor_bp": {
+          "n": 2,
+          "median": 3.495194869656599,
+          "p25": 1.7475974348282994,
+          "p75": 5.242792304484898,
+          "p90": 6.291350765381878,
+          "min": 0.0,
+          "max": 6.990389739313198
+        },
+        "share_slippage_above_floor": 0.5,
+        "cost_bp": {
+          "n": 2,
+          "median": 37.4951948696566,
+          "p25": 35.7475974348283,
+          "p75": 39.2427923044849,
+          "p90": 40.29135076538188,
+          "min": 34.0,
+          "max": 40.9903897393132
+        },
+        "net_bp": {
+          "n": 2,
+          "median": 36.0497051303434,
+          "p25": 34.187002565171696,
+          "p75": 37.9124076955151,
+          "p90": 39.03002923461812,
+          "min": 32.324299999999994,
+          "max": 39.7751102606868
+        },
+        "flips_from_positive_floor_net": 0,
+        "positive_floor_net": 2
+      }
+    },
+    "low": {
+      "2000": {
+        "events": 29,
+        "unmeasured": 11,
+        "slippage_total_bp": {
+          "n": 29,
+          "median": 4.6977249405683645,
+          "p25": 4.0,
+          "p75": 7.305450397238782,
+          "p90": 11.369624879380101,
+          "min": 4.0,
+          "max": 20.889208154359466
+        },
+        "extra_over_floor_bp": {
+          "n": 29,
+          "median": 0.6977249405683645,
+          "p25": 0.0,
+          "p75": 3.305450397238782,
+          "p90": 7.369624879380101,
+          "min": 0.0,
+          "max": 16.889208154359466
+        },
+        "share_slippage_above_floor": 0.6206896551724138,
+        "cost_bp": {
+          "n": 29,
+          "median": 34.697724940568364,
+          "p25": 34.0,
+          "p75": 37.30545039723878,
+          "p90": 41.369624879380105,
+          "min": 34.0,
+          "max": 50.889208154359466
+        },
+        "net_bp": {
+          "n": 29,
+          "median": 15.678511435725,
+          "p25": -8.106120958538114,
+          "p75": 41.0137,
+          "p90": 91.09089999999998,
+          "min": -149.30429222916644,
+          "max": 149.75032986019949
+        },
+        "flips_from_positive_floor_net": 1,
+        "positive_floor_net": 20
+      },
+      "25000": {
+        "events": 29,
+        "unmeasured": 11,
+        "slippage_total_bp": {
+          "n": 29,
+          "median": 37.55791711160765,
+          "p25": 17.736474021376814,
+          "p75": 73.83014160027396,
+          "p90": 111.36029213785551,
+          "min": 4.0,
+          "max": 132.90091258284258
+        },
+        "extra_over_floor_bp": {
+          "n": 29,
+          "median": 33.55791711160765,
+          "p25": 13.736474021376814,
+          "p75": 69.83014160027396,
+          "p90": 107.36029213785551,
+          "min": 0.0,
+          "max": 128.90091258284258
+        },
+        "share_slippage_above_floor": 0.8620689655172413,
+        "cost_bp": {
+          "n": 29,
+          "median": 67.55791711160765,
+          "p25": 47.736474021376814,
+          "p75": 103.83014160027396,
+          "p90": 141.3602921378555,
+          "min": 34.0,
+          "max": 162.90091258284258
+        },
+        "net_bp": {
+          "n": 29,
+          "median": -30.676424151199328,
+          "p25": -67.48846518055534,
+          "p75": 24.65130967559341,
+          "p90": 57.26431999999998,
+          "min": -255.08195906082966,
+          "max": 147.4149
+        },
+        "flips_from_positive_floor_net": 10,
+        "positive_floor_net": 20
+      },
+      "100000": {
+        "events": 29,
+        "unmeasured": 11,
+        "slippage_total_bp": {
+          "n": 29,
+          "median": 114.90075073187928,
+          "p25": 70.94589608550726,
+          "p75": 130.76993541863524,
+          "p90": 151.82010246956645,
+          "min": 4.0,
+          "max": 200.0
+        },
+        "extra_over_floor_bp": {
+          "n": 29,
+          "median": 110.90075073187928,
+          "p25": 66.94589608550726,
+          "p75": 126.76993541863524,
+          "p90": 147.82010246956645,
+          "min": 0.0,
+          "max": 196.0
+        },
+        "share_slippage_above_floor": 0.9310344827586207,
+        "cost_bp": {
+          "n": 29,
+          "median": 144.90075073187927,
+          "p25": 100.94589608550726,
+          "p75": 160.76993541863524,
+          "p90": 181.82010246956645,
+          "min": 34.0,
+          "max": 230.0
+        },
+        "net_bp": {
+          "n": 29,
+          "median": -106.61472230490607,
+          "p25": -128.35313600194775,
+          "p75": -22.36454559957567,
+          "p90": 45.307063131594184,
+          "min": -315.6521362433187,
+          "max": 147.4149
+        },
+        "flips_from_positive_floor_net": 14,
+        "positive_floor_net": 20
+      }
+    }
+  },
+  "data_gaps": {
+    "timeframe": "1h",
+    "timeframes": [
+      "1h",
+      "funding"
+    ],
+    "bars": 1456220,
+    "files": 46,
+    "parquet_files": 69,
+    "trades_nonnull": 0,
+    "has_1m": false,
+    "has_orderbook": false,
+    "has_orderbook_files": false,
+    "has_depth_columns": false,
+    "depth_columns": [],
+    "orderbook_files": [],
+    "has_quotes": false,
+    "quote_columns": [],
+    "has_trade_files": false,
+    "trade_columns": [],
+    "has_trade_prints": false,
+    "trade_files": [],
+    "scope": "lake local; no se consultó un proveedor externo"
+  },
+  "method": {
+    "volume_proxy": "quote volume is total traded notional, not resting depth; 1% capacity is an upper bound; participation uses the full hour, is ex post and includes flow after the open",
+    "adv": "trailing 30 calendar days, 25 complete UTC days, 20 bars/day, sum divided by 30; no imputation",
+    "slippage": "project CostModel per leg with that leg's ADV; two fills per leg; fee base 30 bp",
+    "notionals": "project size, 25k and 100k; 1M is omitted because the 50 bp per-fill cap binds for almost every event",
+    "orderbook": "local lake only; no L2, quotes, trade prints or 1m bars were found; no external provider was queried; the open is a print, not an executable quote",
+    "missing": [
+      "bid/ask spread",
+      "order book depth",
+      "trade prints",
+      "1m bars",
+      "borrow/funding for the low side",
+      "legging/fill probability"
+    ]
+  },
+  "source_sha256": "5ccafad70ea972af20741d817667906778e927ab355773dd348a1cafb7222d1c",
+  "config_sha256": "017e0e4f5de2797e2414993892c4a213dd2f56d6860e25b2dcbef2366aa96a7b",
+  "probe_sha256": "6a61bb6ce343d92245ea56bcd736918413a07d52857d8f423c248e35949c5add",
+  "code_sha256": "66a735b786515fb7a90f9a1035a6d3322d3189625d2dac80bb7df20ba5b511c1",
+  "events_detail": [
+    {
+      "symbol": "APT",
+      "side": "low",
+      "entry": "2023-01-25 12:00:00+00:00",
+      "exit": "2023-01-25 20:00:00+00:00",
+      "entry_basis_bp": -99.313,
+      "gross_bp": 95.3354,
+      "spot_volume_quote": 21731094.6046,
+      "perp_volume_quote": 287942101.0148,
+      "spot_share_of_perp": 0.07547036202074194,
+      "spot_volume_percentile": 0.999941655240818,
+      "perp_volume_percentile": 0.999970827620409,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 24,
+      "perp_adv_days": 24,
+      "adv_measured": false,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.06988950469308025,
+      "perp_tick_bp": 0.07059056063023253,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 217310.94604600003,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 9.203402020884136e-05,
+          "perp": 6.945840823385537e-06,
+          "bottleneck": 9.203402020884136e-05
+        },
+        "25000": {
+          "spot": 0.001150425252610517,
+          "perp": 8.682301029231921e-05,
+          "bottleneck": 0.001150425252610517
+        },
+        "100000": {
+          "spot": 0.004601701010442068,
+          "perp": 0.00034729204116927683,
+          "bottleneck": 0.004601701010442068
+        }
+      }
+    },
+    {
+      "symbol": "APT",
+      "side": "low",
+      "entry": "2023-02-11 15:00:00+00:00",
+      "exit": "2023-02-11 23:00:00+00:00",
+      "entry_basis_bp": -62.1507,
+      "gross_bp": 73.239,
+      "spot_volume_quote": 7766905.4008,
+      "perp_volume_quote": 53495821.6248,
+      "spot_share_of_perp": 0.1451871410682168,
+      "spot_volume_percentile": 0.9971119344204907,
+      "perp_volume_percentile": 0.9967910382449896,
+      "spot_adv_usd": 79950791.41309665,
+      "perp_adv_usd": 683119653.1290766,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.06882691407648048,
+      "perp_tick_bp": 0.06925735339949719,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 77669.054008,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 39.239000000000004
+        },
+        "25000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 39.239000000000004
+        },
+        "100000": {
+          "slip_spot_bp": 1.8761540361116258,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 5.752308072223252,
+          "cost_bp": 35.75230807222325,
+          "net_bp": 37.486691927776754
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0002575028144148631,
+          "perp": 3.738609744191357e-05,
+          "bottleneck": 0.0002575028144148631
+        },
+        "25000": {
+          "spot": 0.003218785180185788,
+          "perp": 0.00046732621802391967,
+          "bottleneck": 0.003218785180185788
+        },
+        "100000": {
+          "spot": 0.012875140720743153,
+          "perp": 0.0018693048720956787,
+          "bottleneck": 0.012875140720743153
+        }
+      }
+    },
+    {
+      "symbol": "APT",
+      "side": "low",
+      "entry": "2023-09-24 14:00:00+00:00",
+      "exit": "2023-09-24 22:00:00+00:00",
+      "entry_basis_bp": -58.6131,
+      "gross_bp": 36.2871,
+      "spot_volume_quote": 1626379.35447585,
+      "perp_volume_quote": 10257464.9832,
+      "spot_share_of_perp": 0.15855568185117722,
+      "spot_volume_percentile": 0.9480731643280143,
+      "perp_volume_percentile": 0.9534992269319409,
+      "spot_adv_usd": 1853702.6374566099,
+      "perp_adv_usd": 20133213.78218667,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.18726241081627687,
+      "perp_tick_bp": 0.18836648583484028,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 16263.7935447585,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.6183825492724002,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 5.236765098544801,
+          "cost_bp": 35.2367650985448,
+          "net_bp": 1.0503349014552015
+        },
+        "25000": {
+          "slip_spot_bp": 20.229781865905,
+          "slip_perp_bp": 1.86259384148491,
+          "slip_total_bp": 44.18475141477982,
+          "cost_bp": 74.18475141477981,
+          "net_bp": -37.89765141477981
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 7.45037536593964,
+          "slip_total_bp": 114.90075073187928,
+          "cost_bp": 144.90075073187927,
+          "net_bp": -108.61365073187926
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0012297253986260546,
+          "perp": 0.00019497994906886478,
+          "bottleneck": 0.0012297253986260546
+        },
+        "25000": {
+          "spot": 0.015371567482825683,
+          "perp": 0.0024372493633608096,
+          "bottleneck": 0.015371567482825683
+        },
+        "100000": {
+          "spot": 0.06148626993130273,
+          "perp": 0.009748997453443238,
+          "bottleneck": 0.06148626993130273
+        }
+      }
+    },
+    {
+      "symbol": "APT",
+      "side": "low",
+      "entry": "2023-09-25 01:00:00+00:00",
+      "exit": "2023-09-25 09:00:00+00:00",
+      "entry_basis_bp": -63.6781,
+      "gross_bp": 59.3946,
+      "spot_volume_quote": 781720.95004595,
+      "perp_volume_quote": 10761450.3911,
+      "spot_share_of_perp": 0.07264085431202225,
+      "spot_volume_percentile": 0.8715831850404038,
+      "perp_volume_percentile": 0.9561539134747221,
+      "spot_adv_usd": 2202499.320906945,
+      "perp_adv_usd": 22643718.37949,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.18090379536162668,
+      "perp_tick_bp": 0.1820631394967775,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 7817.2095004595,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.3620889557253804,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.724177911450761,
+          "cost_bp": 34.72417791145076,
+          "net_bp": 24.670422088549238
+        },
+        "25000": {
+          "slip_spot_bp": 17.026111946567255,
+          "slip_perp_bp": 1.6560884290968032,
+          "slip_total_bp": 37.36440075132812,
+          "cost_bp": 67.36440075132812,
+          "net_bp": -7.969800751328123
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 6.624353716387213,
+          "slip_total_bp": 113.24870743277442,
+          "cost_bp": 143.24870743277444,
+          "net_bp": -83.85410743277444
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00255845772060022,
+          "perp": 0.00018584855454558912,
+          "bottleneck": 0.00255845772060022
+        },
+        "25000": {
+          "spot": 0.03198072150750275,
+          "perp": 0.002323106931819864,
+          "bottleneck": 0.03198072150750275
+        },
+        "100000": {
+          "spot": 0.127922886030011,
+          "perp": 0.009292427727279456,
+          "bottleneck": 0.127922886030011
+        }
+      }
+    },
+    {
+      "symbol": "APT",
+      "side": "low",
+      "entry": "2025-11-06 16:00:00+00:00",
+      "exit": "2025-11-07 00:00:00+00:00",
+      "entry_basis_bp": -51.8903,
+      "gross_bp": 8.1744,
+      "spot_volume_quote": 616060.2003588,
+      "perp_volume_quote": 4825961.8,
+      "spot_share_of_perp": 0.12765542411852493,
+      "spot_volume_percentile": 0.8349426762741037,
+      "perp_volume_percentile": 0.883222964497214,
+      "spot_adv_usd": 6886492.308204907,
+      "perp_adv_usd": 43808865.56703333,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.37064492216456635,
+      "perp_tick_bp": 0.37257824143070045,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 6160.602003588,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": -25.8256
+        },
+        "25000": {
+          "slip_spot_bp": 5.4454428062484945,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 12.890885612496989,
+          "cost_bp": 42.89088561249699,
+          "net_bp": -34.71648561249699
+        },
+        "100000": {
+          "slip_spot_bp": 21.781771224993978,
+          "slip_perp_bp": 3.4239644888882195,
+          "slip_total_bp": 50.4114714277644,
+          "cost_bp": 80.4114714277644,
+          "net_bp": -72.23707142776439
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0032464359795279403,
+          "perp": 0.00041442516184027816,
+          "bottleneck": 0.0032464359795279403
+        },
+        "25000": {
+          "spot": 0.04058044974409925,
+          "perp": 0.0051803145230034766,
+          "bottleneck": 0.04058044974409925
+        },
+        "100000": {
+          "spot": 0.162321798976397,
+          "perp": 0.020721258092013906,
+          "bottleneck": 0.162321798976397
+        }
+      }
+    },
+    {
+      "symbol": "APT",
+      "side": "low",
+      "entry": "2025-11-07 01:00:00+00:00",
+      "exit": "2025-11-07 09:00:00+00:00",
+      "entry_basis_bp": -76.4951,
+      "gross_bp": 56.8101,
+      "spot_volume_quote": 554592.5014425,
+      "perp_volume_quote": 4406494.623,
+      "spot_share_of_perp": 0.12585797757423023,
+      "spot_volume_percentile": 0.8148720791154934,
+      "perp_volume_percentile": 0.8711455993465387,
+      "spot_adv_usd": 7059413.010725007,
+      "perp_adv_usd": 44922321.6335,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.34770514603616137,
+      "perp_tick_bp": 0.35038542396636296,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 5545.925014425001,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 22.8101
+        },
+        "25000": {
+          "slip_spot_bp": 5.312056390953208,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 12.624112781906415,
+          "cost_bp": 42.62411278190642,
+          "net_bp": 14.18598721809358
+        },
+        "100000": {
+          "slip_spot_bp": 21.24822556381283,
+          "slip_perp_bp": 3.339097235975004,
+          "slip_total_bp": 49.17464559957567,
+          "cost_bp": 79.17464559957567,
+          "net_bp": -22.36454559957567
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0036062514274859147,
+          "perp": 0.000453875511287558,
+          "bottleneck": 0.0036062514274859147
+        },
+        "25000": {
+          "spot": 0.045078142843573935,
+          "perp": 0.005673443891094475,
+          "bottleneck": 0.045078142843573935
+        },
+        "100000": {
+          "spot": 0.18031257137429574,
+          "perp": 0.0226937755643779,
+          "bottleneck": 0.18031257137429574
+        }
+      }
+    },
+    {
+      "symbol": "ARB",
+      "side": "high",
+      "entry": "2023-03-23 20:00:00+00:00",
+      "exit": "2023-03-24 04:00:00+00:00",
+      "entry_basis_bp": 54.275,
+      "gross_bp": 47.1066,
+      "spot_volume_quote": 13691341.12214273,
+      "perp_volume_quote": 43833076.502,
+      "spot_share_of_perp": 0.31235181773102394,
+      "spot_volume_percentile": 0.9991646556524968,
+      "perp_volume_percentile": 0.9969369759599023,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 0,
+      "perp_adv_days": 0,
+      "adv_measured": false,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.07048706562345809,
+      "perp_tick_bp": 0.0701065619742008,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 136913.41122142732,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00014607772767895178,
+          "perp": 4.56276437705381e-05,
+          "bottleneck": 0.00014607772767895178
+        },
+        "25000": {
+          "spot": 0.0018259715959868974,
+          "perp": 0.0005703455471317262,
+          "bottleneck": 0.0018259715959868974
+        },
+        "100000": {
+          "spot": 0.00730388638394759,
+          "perp": 0.002281382188526905,
+          "bottleneck": 0.00730388638394759
+        }
+      }
+    },
+    {
+      "symbol": "ATOM",
+      "side": "low",
+      "entry": "2023-08-17 15:00:00+00:00",
+      "exit": "2023-08-17 23:00:00+00:00",
+      "entry_basis_bp": -115.1961,
+      "gross_bp": 111.2425,
+      "spot_volume_quote": 1451199.156925002,
+      "perp_volume_quote": 9653536.27,
+      "spot_share_of_perp": 0.15032824411038362,
+      "spot_volume_percentile": 0.9929694565185683,
+      "perp_volume_percentile": 0.9967326934858076,
+      "spot_adv_usd": 1496792.8451966888,
+      "perp_adv_usd": 11566833.913866667,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 1.2254901960784315,
+      "perp_tick_bp": 1.2397718819737167,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 14511.991569250022,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 2.0042853689655225,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 6.008570737931045,
+          "cost_bp": 36.008570737931045,
+          "net_bp": 75.23392926206895
+        },
+        "25000": {
+          "slip_spot_bp": 25.053567112069036,
+          "slip_perp_bp": 3.2420280501342615,
+          "slip_total_bp": 56.5911903244066,
+          "cost_bp": 86.5911903244066,
+          "net_bp": 24.65130967559341
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 12.968112200537046,
+          "slip_total_bp": 125.9362244010741,
+          "cost_bp": 155.9362244010741,
+          "net_bp": -44.69372440107409
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0013781705911667366,
+          "perp": 0.00020717796505466488,
+          "bottleneck": 0.0013781705911667366
+        },
+        "25000": {
+          "spot": 0.017227132389584208,
+          "perp": 0.002589724563183311,
+          "bottleneck": 0.017227132389584208
+        },
+        "100000": {
+          "spot": 0.06890852955833683,
+          "perp": 0.010358898252733244,
+          "bottleneck": 0.06890852955833683
+        }
+      }
+    },
+    {
+      "symbol": "ATOM",
+      "side": "low",
+      "entry": "2023-12-12 13:00:00+00:00",
+      "exit": "2023-12-12 21:00:00+00:00",
+      "entry_basis_bp": -63.7388,
+      "gross_bp": 75.0137,
+      "spot_volume_quote": 4695625.441475193,
+      "perp_volume_quote": 32711483.989,
+      "spot_share_of_perp": 0.14354669580426882,
+      "spot_volume_percentile": 0.9995624143061349,
+      "perp_volume_percentile": 0.999941655240818,
+      "spot_adv_usd": 7539172.8981672665,
+      "perp_adv_usd": 43322669.806166664,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 0.8731336767659129,
+      "perp_tick_bp": 0.8787346221441124,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 46956.25441475193,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 41.0137
+        },
+        "25000": {
+          "slip_spot_bp": 4.974020427242895,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 11.94804085448579,
+          "cost_bp": 41.94804085448579,
+          "net_bp": 33.06565914551421
+        },
+        "100000": {
+          "slip_spot_bp": 19.89608170897158,
+          "slip_perp_bp": 3.4623904914246215,
+          "slip_total_bp": 46.7169444007924,
+          "cost_bp": 76.7169444007924,
+          "net_bp": -1.7032444007924
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00042592835074419254,
+          "perp": 6.114060739869052e-05,
+          "bottleneck": 0.00042592835074419254
+        },
+        "25000": {
+          "spot": 0.005324104384302407,
+          "perp": 0.0007642575924836316,
+          "bottleneck": 0.005324104384302407
+        },
+        "100000": {
+          "spot": 0.02129641753720963,
+          "perp": 0.0030570303699345262,
+          "bottleneck": 0.02129641753720963
+        }
+      }
+    },
+    {
+      "symbol": "ATOM",
+      "side": "low",
+      "entry": "2025-10-11 00:00:00+00:00",
+      "exit": "2025-10-11 08:00:00+00:00",
+      "entry_basis_bp": -54.4588,
+      "gross_bp": 35.393,
+      "spot_volume_quote": 548308.578639795,
+      "perp_volume_quote": 5232641.804,
+      "spot_share_of_perp": 0.10478618624738469,
+      "spot_volume_percentile": 0.9528574345809387,
+      "perp_volume_percentile": 0.9886519443390998,
+      "spot_adv_usd": 2278155.862528829,
+      "perp_adv_usd": 16175811.979733331,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 3.4036759700476513,
+      "perp_tick_bp": 3.4223134839151266,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 5483.08578639795,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.3168545881096563,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.6337091762193126,
+          "cost_bp": 34.63370917621931,
+          "net_bp": 0.7592908237806881
+        },
+        "25000": {
+          "slip_spot_bp": 16.460682351370703,
+          "slip_perp_bp": 2.318276204433121,
+          "slip_total_bp": 37.55791711160765,
+          "cost_bp": 67.55791711160765,
+          "net_bp": -32.16491711160765
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 9.273104817732484,
+          "slip_total_bp": 118.54620963546498,
+          "cost_bp": 148.54620963546498,
+          "net_bp": -113.15320963546498
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0036475810846539336,
+          "perp": 0.0003822161108889846,
+          "bottleneck": 0.0036475810846539336
+        },
+        "25000": {
+          "spot": 0.04559476355817417,
+          "perp": 0.004777701386112307,
+          "bottleneck": 0.04559476355817417
+        },
+        "100000": {
+          "spot": 0.18237905423269668,
+          "perp": 0.019110805544449227,
+          "bottleneck": 0.18237905423269668
+        }
+      }
+    },
+    {
+      "symbol": "ATOM",
+      "side": "low",
+      "entry": "2025-10-11 18:00:00+00:00",
+      "exit": "2025-10-12 02:00:00+00:00",
+      "entry_basis_bp": -55.5384,
+      "gross_bp": 42.4064,
+      "spot_volume_quote": 96287.005461491,
+      "perp_volume_quote": 526540.383,
+      "spot_share_of_perp": 0.1828672758448064,
+      "spot_volume_percentile": 0.622217684296508,
+      "perp_volume_percentile": 0.6003092272236646,
+      "spot_adv_usd": 2224096.2782276473,
+      "perp_adv_usd": 15706556.178699998,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 3.08546744831842,
+      "perp_tick_bp": 3.1026993484331373,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 962.87005461491,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.3488624702841823,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.6977249405683645,
+          "cost_bp": 34.697724940568364,
+          "net_bp": 7.708675059431634
+        },
+        "25000": {
+          "slip_spot_bp": 16.860780878552276,
+          "slip_perp_bp": 2.387538017458885,
+          "slip_total_bp": 38.49663779202233,
+          "cost_bp": 68.49663779202233,
+          "net_bp": -26.09023779202233
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 9.55015206983554,
+          "slip_total_bp": 119.10030413967108,
+          "cost_bp": 149.1003041396711,
+          "net_bp": -106.6939041396711
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.020771234814233364,
+          "perp": 0.003798379126411658,
+          "bottleneck": 0.020771234814233364
+        },
+        "25000": {
+          "spot": 0.2596404351779171,
+          "perp": 0.04747973908014572,
+          "bottleneck": 0.2596404351779171
+        },
+        "100000": {
+          "spot": 1.0385617407116683,
+          "perp": 0.1899189563205829,
+          "bottleneck": 1.0385617407116683
+        }
+      }
+    },
+    {
+      "symbol": "ATOM",
+      "side": "low",
+      "entry": "2026-02-25 23:00:00+00:00",
+      "exit": "2026-02-26 07:00:00+00:00",
+      "entry_basis_bp": -50.7099,
+      "gross_bp": 14.6275,
+      "spot_volume_quote": 157542.649709593,
+      "perp_volume_quote": 1508281.601,
+      "spot_share_of_perp": 0.1044517480059037,
+      "spot_volume_percentile": 0.7539018057702966,
+      "perp_volume_percentile": 0.8899909565623267,
+      "spot_adv_usd": 1130912.4675112779,
+      "perp_adv_usd": 9984010.095600002,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 5.070993914807302,
+      "perp_tick_bp": 5.096839959225281,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 1575.4264970959302,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 2.652725198619391,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 7.305450397238782,
+          "cost_bp": 37.30545039723878,
+          "net_bp": -22.67795039723878
+        },
+        "25000": {
+          "slip_spot_bp": 33.159064982742386,
+          "slip_perp_bp": 3.7560058173945974,
+          "slip_total_bp": 73.83014160027396,
+          "cost_bp": 103.83014160027396,
+          "net_bp": -89.20264160027396
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 15.02402326957839,
+          "slip_total_bp": 130.0480465391568,
+          "cost_bp": 160.0480465391568,
+          "net_bp": -145.4205465391568
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.012694975003192529,
+          "perp": 0.0013260123299747128,
+          "bottleneck": 0.012694975003192529
+        },
+        "25000": {
+          "spot": 0.1586871875399066,
+          "perp": 0.016575154124683907,
+          "bottleneck": 0.1586871875399066
+        },
+        "100000": {
+          "spot": 0.6347487501596264,
+          "perp": 0.06630061649873563,
+          "bottleneck": 0.6347487501596264
+        }
+      }
+    },
+    {
+      "symbol": "ATOM",
+      "side": "low",
+      "entry": "2026-02-26 10:00:00+00:00",
+      "exit": "2026-02-26 18:00:00+00:00",
+      "entry_basis_bp": -61.9835,
+      "gross_bp": 29.3393,
+      "spot_volume_quote": 22947.02788114,
+      "perp_volume_quote": 353764.759,
+      "spot_share_of_perp": 0.06486521706120535,
+      "spot_volume_percentile": 0.21923043262638933,
+      "perp_volume_percentile": 0.43653548819977245,
+      "spot_adv_usd": 1101843.190027823,
+      "perp_adv_usd": 9749776.719333334,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 5.1652892561983474,
+      "perp_tick_bp": 5.197505197505198,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 229.4702788114,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 2.7227104792690566,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 7.445420958538113,
+          "cost_bp": 37.445420958538115,
+          "net_bp": -8.106120958538114
+        },
+        "25000": {
+          "slip_spot_bp": 34.0338809908632,
+          "slip_perp_bp": 3.846241927329404,
+          "slip_total_bp": 75.76024583638521,
+          "cost_bp": 105.76024583638521,
+          "net_bp": -76.42094583638521
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 15.384967709317616,
+          "slip_total_bp": 130.76993541863524,
+          "cost_bp": 160.76993541863524,
+          "net_bp": -131.43063541863523
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.08715725672010823,
+          "perp": 0.005653474375609018,
+          "bottleneck": 0.08715725672010823
+        },
+        "25000": {
+          "spot": 1.0894657090013529,
+          "perp": 0.07066842969511274,
+          "bottleneck": 1.0894657090013529
+        },
+        "100000": {
+          "spot": 4.3578628360054115,
+          "perp": 0.28267371878045094,
+          "bottleneck": 4.3578628360054115
+        }
+      }
+    },
+    {
+      "symbol": "AVAX",
+      "side": "low",
+      "entry": "2023-08-17 22:00:00+00:00",
+      "exit": "2023-08-18 06:00:00+00:00",
+      "entry_basis_bp": -85.2273,
+      "gross_bp": 85.2273,
+      "spot_volume_quote": 547644.87695366,
+      "perp_volume_quote": 4385959.84,
+      "spot_share_of_perp": 0.12486317634720068,
+      "spot_volume_percentile": 0.7865456985326293,
+      "perp_volume_percentile": 0.8525044487878877,
+      "spot_adv_usd": 1812704.2120822559,
+      "perp_adv_usd": 13240235.025999999,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 0.946969696969697,
+      "perp_tick_bp": 0.9551098376313276,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 5476.448769536601,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.654985948619767,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 5.309971897239534,
+          "cost_bp": 35.309971897239535,
+          "net_bp": 49.917328102760465
+        },
+        "25000": {
+          "slip_spot_bp": 20.68732435774709,
+          "slip_perp_bp": 2.8322760076660893,
+          "slip_total_bp": 47.03920073082636,
+          "cost_bp": 77.03920073082637,
+          "net_bp": 8.188099269173634
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 11.329104030664357,
+          "slip_total_bp": 122.65820806132871,
+          "cost_bp": 152.6582080613287,
+          "net_bp": -67.43090806132871
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0036520016605016714,
+          "perp": 0.00045600052735548987,
+          "bottleneck": 0.0036520016605016714
+        },
+        "25000": {
+          "spot": 0.04565002075627089,
+          "perp": 0.005700006591943624,
+          "bottleneck": 0.04565002075627089
+        },
+        "100000": {
+          "spot": 0.18260008302508357,
+          "perp": 0.022800026367774496,
+          "bottleneck": 0.18260008302508357
+        }
+      }
+    },
+    {
+      "symbol": "AVAX",
+      "side": "high",
+      "entry": "2025-10-10 23:00:00+00:00",
+      "exit": "2025-10-11 07:00:00+00:00",
+      "entry_basis_bp": 78.515,
+      "gross_bp": 80.7655,
+      "spot_volume_quote": 14055449.16640578,
+      "perp_volume_quote": 40666006.4434,
+      "spot_share_of_perp": 0.34563141049929547,
+      "spot_volume_percentile": 0.9998249657224539,
+      "perp_volume_percentile": 0.9984830362612679,
+      "spot_adv_usd": 33368964.939101506,
+      "perp_adv_usd": 197542534.13023,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 0.48466049532302624,
+      "perp_tick_bp": 0.48088482808367394,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 140554.4916640578,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 46.7655
+        },
+        "25000": {
+          "slip_spot_bp": 1.1237987174141497,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.247597434828299,
+          "cost_bp": 34.2475974348283,
+          "net_bp": 46.5179025651717
+        },
+        "100000": {
+          "slip_spot_bp": 4.495194869656599,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 10.990389739313198,
+          "cost_bp": 40.9903897393132,
+          "net_bp": 39.7751102606868
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00014229356716541236,
+          "perp": 4.918112632435771e-05,
+          "bottleneck": 0.00014229356716541236
+        },
+        "25000": {
+          "spot": 0.0017786695895676545,
+          "perp": 0.0006147640790544714,
+          "bottleneck": 0.0017786695895676545
+        },
+        "100000": {
+          "spot": 0.007114678358270618,
+          "perp": 0.0024590563162178855,
+          "bottleneck": 0.007114678358270618
+        }
+      }
+    },
+    {
+      "symbol": "DOGE",
+      "side": "high",
+      "entry": "2025-10-10 22:00:00+00:00",
+      "exit": "2025-10-11 06:00:00+00:00",
+      "entry_basis_bp": 59.5337,
+      "gross_bp": 66.3243,
+      "spot_volume_quote": 202439150.65791145,
+      "perp_volume_quote": 422084938.1942,
+      "spot_share_of_perp": 0.479617092057357,
+      "spot_volume_percentile": 0.999795793342863,
+      "perp_volume_percentile": 0.9979871058082208,
+      "spot_adv_usd": 244049365.22772688,
+      "perp_adv_usd": 1696007556.1271331,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.5512375282509234,
+      "perp_tick_bp": 0.5479752315195353,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 2024391.5065791146,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 32.324299999999994
+        },
+        "25000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 32.324299999999994
+        },
+        "100000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 32.324299999999994
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 9.879511910122898e-06,
+          "perp": 4.738382773279169e-06,
+          "bottleneck": 9.879511910122898e-06
+        },
+        "25000": {
+          "spot": 0.00012349389887653624,
+          "perp": 5.922978466598961e-05,
+          "bottleneck": 0.00012349389887653624
+        },
+        "100000": {
+          "spot": 0.000493975595506145,
+          "perp": 0.00023691913866395845,
+          "bottleneck": 0.000493975595506145
+        }
+      }
+    },
+    {
+      "symbol": "DOT",
+      "side": "low",
+      "entry": "2026-04-14 22:00:00+00:00",
+      "exit": "2026-04-15 06:00:00+00:00",
+      "entry_basis_bp": -51.2821,
+      "gross_bp": 34.0851,
+      "spot_volume_quote": 64005.161708214,
+      "perp_volume_quote": 677351.814,
+      "spot_share_of_perp": 0.09449323141284745,
+      "spot_volume_percentile": 0.22748621605064326,
+      "perp_volume_percentile": 0.31736631757052425,
+      "spot_adv_usd": 2337426.6345981043,
+      "perp_adv_usd": 28037848.802633334,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.8547008547008549,
+      "perp_tick_bp": 0.859106529209622,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 640.0516170821401,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.2834627429989125,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.5669254859978246,
+          "cost_bp": 34.56692548599783,
+          "net_bp": -0.48182548599783104
+        },
+        "25000": {
+          "slip_spot_bp": 16.043284287486408,
+          "slip_perp_bp": 1.3374777881132582,
+          "slip_total_bp": 34.76152415119933,
+          "cost_bp": 64.76152415119932,
+          "net_bp": -30.676424151199328
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 5.349911152453033,
+          "slip_total_bp": 110.69982230490606,
+          "cost_bp": 140.69982230490606,
+          "net_bp": -106.61472230490607
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.031247479837916467,
+          "perp": 0.0029526753433925254,
+          "bottleneck": 0.031247479837916467
+        },
+        "25000": {
+          "spot": 0.3905934979739558,
+          "perp": 0.036908441792406564,
+          "bottleneck": 0.3905934979739558
+        },
+        "100000": {
+          "spot": 1.5623739918958233,
+          "perp": 0.14763376716962626,
+          "bottleneck": 1.5623739918958233
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2023-11-30 12:00:00+00:00",
+      "exit": "2023-11-30 20:00:00+00:00",
+      "entry_basis_bp": 184.5832,
+      "gross_bp": -182.3467,
+      "spot_volume_quote": 321489.5500771,
+      "perp_volume_quote": 538489.0905,
+      "spot_share_of_perp": 0.5970214731343754,
+      "spot_volume_percentile": 0.9260189519351524,
+      "perp_volume_percentile": 0.5054802861927234,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 0,
+      "perp_adv_days": 0,
+      "adv_measured": false,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 0.5509945451540029,
+      "perp_tick_bp": 0.5410084397316598,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 3214.895500771,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00622104201993613,
+          "perp": 0.003714095671173119,
+          "bottleneck": 0.00622104201993613
+        },
+        "25000": {
+          "spot": 0.07776302524920163,
+          "perp": 0.046426195889663985,
+          "bottleneck": 0.07776302524920163
+        },
+        "100000": {
+          "spot": 0.3110521009968065,
+          "perp": 0.18570478355865594,
+          "bottleneck": 0.3110521009968065
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2023-12-19 10:00:00+00:00",
+      "exit": "2023-12-19 18:00:00+00:00",
+      "entry_basis_bp": -80.4054,
+      "gross_bp": 94.7538,
+      "spot_volume_quote": 2021979.7661194,
+      "perp_volume_quote": 10661732.5015,
+      "spot_share_of_perp": 0.18964833021602517,
+      "spot_volume_percentile": 0.9987060927807588,
+      "perp_volume_percentile": 0.9954330948393971,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 18,
+      "perp_adv_days": 18,
+      "adv_measured": false,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 0.258538224876548,
+      "perp_tick_bp": 0.26063386155129276,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 20219.797661194,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0009891295815676812,
+          "perp": 0.0001875867735115864,
+          "bottleneck": 0.0009891295815676812
+        },
+        "25000": {
+          "spot": 0.012364119769596015,
+          "perp": 0.0023448346688948302,
+          "bottleneck": 0.012364119769596015
+        },
+        "100000": {
+          "spot": 0.04945647907838406,
+          "perp": 0.009379338675579321,
+          "bottleneck": 0.04945647907838406
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2026-02-19 11:00:00+00:00",
+      "exit": "2026-02-19 19:00:00+00:00",
+      "entry_basis_bp": -163.7824,
+      "gross_bp": -104.8919,
+      "spot_volume_quote": 95119.5654258,
+      "perp_volume_quote": 983348.7562,
+      "spot_share_of_perp": 0.09673024430658247,
+      "spot_volume_percentile": 0.6388857175476652,
+      "perp_volume_percentile": 0.7247297914446643,
+      "spot_adv_usd": 483387.8827887267,
+      "perp_adv_usd": 3714699.38617,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 3.0902348578491963,
+      "perp_tick_bp": 3.141690229343387,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 951.195654258,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 6.206196114583211,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 14.412392229166421,
+          "cost_bp": 44.41239222916642,
+          "net_bp": -149.30429222916644
+        },
+        "25000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 10.095029530414832,
+          "slip_total_bp": 120.19005906082967,
+          "cost_bp": 150.19005906082967,
+          "net_bp": -255.08195906082966
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 40.38011812165933,
+          "slip_total_bp": 180.76023624331867,
+          "cost_bp": 210.76023624331867,
+          "net_bp": -315.6521362433187
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.021026168391824095,
+          "perp": 0.002033866405372487,
+          "bottleneck": 0.021026168391824095
+        },
+        "25000": {
+          "spot": 0.2628271048978012,
+          "perp": 0.025423330067156087,
+          "bottleneck": 0.2628271048978012
+        },
+        "100000": {
+          "spot": 1.0513084195912048,
+          "perp": 0.10169332026862435,
+          "bottleneck": 1.0513084195912048
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2026-02-19 20:00:00+00:00",
+      "exit": "2026-02-20 04:00:00+00:00",
+      "entry_basis_bp": -259.8566,
+      "gross_bp": 191.2781,
+      "spot_volume_quote": 45011.8864139,
+      "perp_volume_quote": 1536576.9228,
+      "spot_share_of_perp": 0.029293610847596154,
+      "spot_volume_percentile": 0.3835293222209537,
+      "perp_volume_percentile": 0.8438879585933932,
+      "spot_adv_usd": 629738.1141612666,
+      "perp_adv_usd": 6077554.75312,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 2.9868578255675033,
+      "perp_tick_bp": 3.0665440049064707,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 450.118864139,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 4.763885069900254,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 11.527770139800507,
+          "cost_bp": 41.52777013980051,
+          "net_bp": 149.75032986019949
+        },
+        "25000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 6.170244699276274,
+          "slip_total_bp": 112.34048939855255,
+          "cost_bp": 142.34048939855256,
+          "net_bp": 48.93761060144743
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 24.680978797105094,
+          "slip_total_bp": 149.3619575942102,
+          "cost_bp": 179.3619575942102,
+          "net_bp": 11.916142405789799
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.04443270787652182,
+          "perp": 0.0013015944534397507,
+          "bottleneck": 0.04443270787652182
+        },
+        "25000": {
+          "spot": 0.5554088484565227,
+          "perp": 0.016269930667996882,
+          "bottleneck": 0.5554088484565227
+        },
+        "100000": {
+          "spot": 2.221635393826091,
+          "perp": 0.06507972267198753,
+          "bottleneck": 2.221635393826091
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2026-02-21 10:00:00+00:00",
+      "exit": "2026-02-21 18:00:00+00:00",
+      "entry_basis_bp": -59.6853,
+      "gross_bp": 57.0086,
+      "spot_volume_quote": 376739.921882,
+      "perp_volume_quote": 5200052.1212,
+      "spot_share_of_perp": 0.07244925879609469,
+      "spot_volume_percentile": 0.9427255775012369,
+      "perp_volume_percentile": 0.9783833155731466,
+      "spot_adv_usd": 643080.71232829,
+      "perp_adv_usd": 6747490.918233333,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 2.7129679869777537,
+      "perp_tick_bp": 2.7292576419213974,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 3767.39921882,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 4.6650442821375,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 11.330088564275,
+          "cost_bp": 41.330088564275,
+          "net_bp": 15.678511435725
+        },
+        "25000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 5.557621411340627,
+          "slip_total_bp": 111.11524282268125,
+          "cost_bp": 141.11524282268124,
+          "net_bp": -84.10664282268124
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 22.230485645362506,
+          "slip_total_bp": 144.460971290725,
+          "cost_bp": 174.460971290725,
+          "net_bp": -117.45237129072501
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.005308702061647788,
+          "perp": 0.00038461152953568205,
+          "bottleneck": 0.005308702061647788
+        },
+        "25000": {
+          "spot": 0.06635877577059734,
+          "perp": 0.004807644119196026,
+          "bottleneck": 0.06635877577059734
+        },
+        "100000": {
+          "spot": 0.2654351030823894,
+          "perp": 0.019230576476784104,
+          "bottleneck": 0.2654351030823894
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2026-02-21 22:00:00+00:00",
+      "exit": "2026-02-22 06:00:00+00:00",
+      "entry_basis_bp": -57.0391,
+      "gross_bp": 21.2561,
+      "spot_volume_quote": 35869.5098557,
+      "perp_volume_quote": 735494.8648,
+      "spot_share_of_perp": 0.048769218620518646,
+      "spot_volume_percentile": 0.31544696883205847,
+      "perp_volume_percentile": 0.622507230933171,
+      "spot_adv_usd": 724397.2110127767,
+      "perp_adv_usd": 8176914.827736666,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 2.5926886180969664,
+      "perp_tick_bp": 2.607561929595828,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 358.69509855700005,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 4.1413743101049665,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 10.282748620209933,
+          "cost_bp": 40.28274862020993,
+          "net_bp": -19.02664862020993
+        },
+        "25000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 4.586081766780471,
+          "slip_total_bp": 109.17216353356095,
+          "cost_bp": 139.17216353356093,
+          "net_bp": -117.91606353356093
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 18.344327067121885,
+          "slip_total_bp": 136.68865413424376,
+          "cost_bp": 166.68865413424376,
+          "net_bp": -145.43255413424376
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.05575766181489043,
+          "perp": 0.002719257598819336,
+          "bottleneck": 0.05575766181489043
+        },
+        "25000": {
+          "spot": 0.6969707726861304,
+          "perp": 0.033990719985241696,
+          "bottleneck": 0.6969707726861304
+        },
+        "100000": {
+          "spot": 2.7878830907445216,
+          "perp": 0.13596287994096679,
+          "bottleneck": 2.7878830907445216
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2026-04-26 07:00:00+00:00",
+      "exit": "2026-04-26 15:00:00+00:00",
+      "entry_basis_bp": -103.2839,
+      "gross_bp": 81.3961,
+      "spot_volume_quote": 1544829.1789824,
+      "perp_volume_quote": 8499605.0755,
+      "spot_share_of_perp": 0.18175305384897822,
+      "spot_volume_percentile": 0.997298017277467,
+      "perp_volume_percentile": 0.9922362612269752,
+      "spot_adv_usd": 328638.63642622664,
+      "perp_adv_usd": 2279572.027406667,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 2.6483050847457625,
+      "perp_tick_bp": 2.675943270002676,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 15448.291789824001,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 9.128567573866029,
+          "slip_perp_bp": 1.3160365033137034,
+          "slip_total_bp": 20.889208154359466,
+          "cost_bp": 50.889208154359466,
+          "net_bp": 30.50689184564054
+        },
+        "25000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 16.450456291421293,
+          "slip_total_bp": 132.90091258284258,
+          "cost_bp": 162.90091258284258,
+          "net_bp": -81.50481258284258
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 50.0,
+          "slip_total_bp": 200.0,
+          "cost_bp": 230.0,
+          "net_bp": -148.6039
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.001294641522318621,
+          "perp": 0.00023530505032109947,
+          "bottleneck": 0.001294641522318621
+        },
+        "25000": {
+          "spot": 0.016183019028982764,
+          "perp": 0.0029413131290137434,
+          "bottleneck": 0.016183019028982764
+        },
+        "100000": {
+          "spot": 0.06473207611593106,
+          "perp": 0.011765252516054973,
+          "bottleneck": 0.06473207611593106
+        }
+      }
+    },
+    {
+      "symbol": "INJ",
+      "side": "low",
+      "entry": "2026-05-13 08:00:00+00:00",
+      "exit": "2026-05-13 16:00:00+00:00",
+      "entry_basis_bp": -77.9268,
+      "gross_bp": 65.1016,
+      "spot_volume_quote": 689886.0049973,
+      "perp_volume_quote": 14842107.5361,
+      "spot_share_of_perp": 0.046481674069488554,
+      "spot_volume_percentile": 0.9810480648475853,
+      "perp_volume_percentile": 0.9978307200487136,
+      "spot_adv_usd": 858322.3340546634,
+      "perp_adv_usd": 5087359.084593334,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 1.8122508155128672,
+      "perp_tick_bp": 1.8264840182648403,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 6898.860049973,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 3.4951904208622637,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 8.990380841724527,
+          "cost_bp": 38.99038084172453,
+          "net_bp": 26.111219158275475
+        },
+        "25000": {
+          "slip_spot_bp": 43.689880260778295,
+          "slip_perp_bp": 7.371211541478522,
+          "slip_total_bp": 102.12218360451364,
+          "cost_bp": 132.12218360451362,
+          "net_bp": -67.02058360451362
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 29.48484616591409,
+          "slip_total_bp": 158.96969233182818,
+          "cost_bp": 188.96969233182818,
+          "net_bp": -123.86809233182818
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0028990296737615765,
+          "perp": 0.00013475175241356132,
+          "bottleneck": 0.0028990296737615765
+        },
+        "25000": {
+          "spot": 0.03623787092201971,
+          "perp": 0.0016843969051695167,
+          "bottleneck": 0.03623787092201971
+        },
+        "100000": {
+          "spot": 0.14495148368807884,
+          "perp": 0.006737587620678067,
+          "bottleneck": 0.14495148368807884
+        }
+      }
+    },
+    {
+      "symbol": "NEAR",
+      "side": "low",
+      "entry": "2023-01-04 15:00:00+00:00",
+      "exit": "2023-01-04 23:00:00+00:00",
+      "entry_basis_bp": -89.7436,
+      "gross_bp": 102.739,
+      "spot_volume_quote": 1041012.22653059,
+      "perp_volume_quote": 8299101.24,
+      "spot_share_of_perp": 0.12543674265752058,
+      "spot_volume_percentile": 0.9020099769538201,
+      "perp_volume_percentile": 0.9531199859972578,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 3,
+      "perp_adv_days": 3,
+      "adv_measured": false,
+      "spot_tick": 0.001,
+      "perp_tick": 0.001,
+      "spot_tick_bp": 6.410256410256411,
+      "perp_tick_bp": 6.468305304010348,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 10410.1222653059,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0019212070223857552,
+          "perp": 0.00024098995085882334,
+          "bottleneck": 0.0019212070223857552
+        },
+        "25000": {
+          "spot": 0.02401508777982194,
+          "perp": 0.0030123743857352918,
+          "bottleneck": 0.02401508777982194
+        },
+        "100000": {
+          "spot": 0.09606035111928776,
+          "perp": 0.012049497542941167,
+          "bottleneck": 0.09606035111928776
+        }
+      }
+    },
+    {
+      "symbol": "OP",
+      "side": "low",
+      "entry": "2026-02-20 03:00:00+00:00",
+      "exit": "2026-02-20 11:00:00+00:00",
+      "entry_basis_bp": -60.9756,
+      "gross_bp": 14.6078,
+      "spot_volume_quote": 769615.95409378,
+      "perp_volume_quote": 11063258.7761,
+      "spot_share_of_perp": 0.0695650322991978,
+      "spot_volume_percentile": 0.8423524606902185,
+      "perp_volume_percentile": 0.955132880189037,
+      "spot_adv_usd": 2682922.59033407,
+      "perp_adv_usd": 23146476.454703335,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.7621951219512195,
+      "perp_tick_bp": 0.766871165644172,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 7696.159540937801,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.1181835848743025,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.236367169748605,
+          "cost_bp": 34.236367169748604,
+          "net_bp": -19.628567169748607
+        },
+        "25000": {
+          "slip_spot_bp": 13.97729481092878,
+          "slip_perp_bp": 1.6201170002434666,
+          "slip_total_bp": 31.194823622344494,
+          "cost_bp": 61.194823622344494,
+          "net_bp": -46.587023622344496
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 6.480468000973866,
+          "slip_total_bp": 112.96093600194773,
+          "cost_bp": 142.96093600194774,
+          "net_bp": -128.35313600194775
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.002598698726763003,
+          "perp": 0.0001807785608631525,
+          "bottleneck": 0.002598698726763003
+        },
+        "25000": {
+          "spot": 0.03248373408453754,
+          "perp": 0.0022597320107894062,
+          "bottleneck": 0.03248373408453754
+        },
+        "100000": {
+          "spot": 0.12993493633815015,
+          "perp": 0.009038928043157625,
+          "bottleneck": 0.12993493633815015
+        }
+      }
+    },
+    {
+      "symbol": "SEI",
+      "side": "low",
+      "entry": "2026-06-04 22:00:00+00:00",
+      "exit": "2026-06-05 06:00:00+00:00",
+      "entry_basis_bp": -52.1437,
+      "gross_bp": 28.5402,
+      "spot_volume_quote": 83745.504581,
+      "perp_volume_quote": 168343.1572,
+      "spot_share_of_perp": 0.49746901492114826,
+      "spot_volume_percentile": 0.9126192303475497,
+      "perp_volume_percentile": 0.7790812410919855,
+      "spot_adv_usd": 1401332.48966983,
+      "perp_adv_usd": 5996077.964923333,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 1.9312475859405178,
+      "perp_tick_bp": 1.9413706076490005,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 837.45504581,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 2.140819557182203,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 6.281639114364406,
+          "cost_bp": 36.28163911436441,
+          "net_bp": -7.741439114364411
+        },
+        "25000": {
+          "slip_spot_bp": 26.760244464777536,
+          "slip_perp_bp": 6.25408812550013,
+          "slip_total_bp": 66.02866518055534,
+          "cost_bp": 96.02866518055534,
+          "net_bp": -67.48846518055534
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 25.01635250200052,
+          "slip_total_bp": 150.03270500400103,
+          "cost_bp": 180.03270500400103,
+          "net_bp": -151.49250500400103
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.02388187891405643,
+          "perp": 0.011880494777841795,
+          "bottleneck": 0.02388187891405643
+        },
+        "25000": {
+          "spot": 0.29852348642570536,
+          "perp": 0.14850618472302243,
+          "bottleneck": 0.29852348642570536
+        },
+        "100000": {
+          "spot": 1.1940939457028215,
+          "perp": 0.5940247388920897,
+          "bottleneck": 1.1940939457028215
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2023-01-03 07:00:00+00:00",
+      "exit": "2023-01-03 15:00:00+00:00",
+      "entry_basis_bp": -71.2529,
+      "gross_bp": -25.7791,
+      "spot_volume_quote": 899292.668021,
+      "perp_volume_quote": 12125689.384,
+      "spot_share_of_perp": 0.07416425075242551,
+      "spot_volume_percentile": 0.19942238688409814,
+      "perp_volume_percentile": 0.23550862043816914,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 2,
+      "perp_adv_days": 2,
+      "adv_measured": false,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 8.482483671218933,
+      "perp_tick_bp": 8.543357539513028,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 8992.926680210001,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.002223970094631414,
+          "perp": 0.00016493907576413966,
+          "bottleneck": 0.002223970094631414
+        },
+        "25000": {
+          "spot": 0.027799626182892674,
+          "perp": 0.002061738447051746,
+          "bottleneck": 0.027799626182892674
+        },
+        "100000": {
+          "spot": 0.1111985047315707,
+          "perp": 0.008246953788206984,
+          "bottleneck": 0.1111985047315707
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2023-01-03 16:00:00+00:00",
+      "exit": "2023-01-04 00:00:00+00:00",
+      "entry_basis_bp": -228.8732,
+      "gross_bp": 228.8732,
+      "spot_volume_quote": 6053149.725489,
+      "perp_volume_quote": 101301632.863,
+      "spot_share_of_perp": 0.059753723157407145,
+      "spot_volume_percentile": 0.7516847049213804,
+      "perp_volume_percentile": 0.9171212695819598,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 2,
+      "perp_adv_days": 2,
+      "adv_measured": false,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 7.654623392529088,
+      "perp_tick_bp": 7.833920877399138,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 60531.49725489,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00033040649755915815,
+          "perp": 1.9743018384558453e-05,
+          "bottleneck": 0.00033040649755915815
+        },
+        "25000": {
+          "spot": 0.004130081219489477,
+          "perp": 0.0002467877298069807,
+          "bottleneck": 0.004130081219489477
+        },
+        "100000": {
+          "spot": 0.016520324877957907,
+          "perp": 0.0009871509192279227,
+          "bottleneck": 0.016520324877957907
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2023-01-04 01:00:00+00:00",
+      "exit": "2023-01-04 09:00:00+00:00",
+      "entry_basis_bp": -88.1964,
+      "gross_bp": -199.9044,
+      "spot_volume_quote": 1226428.672402,
+      "perp_volume_quote": 28188013.197,
+      "spot_share_of_perp": 0.0435088725065776,
+      "spot_volume_percentile": 0.2549665976253683,
+      "perp_volume_percentile": 0.5002771376061146,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 3,
+      "perp_adv_days": 3,
+      "adv_measured": false,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 7.349698662354844,
+      "perp_tick_bp": 7.415097137772504,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 12264.286724020001,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0016307511761633358,
+          "perp": 7.095214501364205e-05,
+          "bottleneck": 0.0016307511761633358
+        },
+        "25000": {
+          "spot": 0.0203843897020417,
+          "perp": 0.0008869018126705257,
+          "bottleneck": 0.0203843897020417
+        },
+        "100000": {
+          "spot": 0.0815375588081668,
+          "perp": 0.0035476072506821026,
+          "bottleneck": 0.0815375588081668
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2023-01-04 10:00:00+00:00",
+      "exit": "2023-01-04 18:00:00+00:00",
+      "entry_basis_bp": -268.5512,
+      "gross_bp": 238.8402,
+      "spot_volume_quote": 2134818.508759,
+      "perp_volume_quote": 12681120.717,
+      "spot_share_of_perp": 0.16834620191708408,
+      "spot_volume_percentile": 0.3955774672540039,
+      "perp_volume_percentile": 0.24528136760115524,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 3,
+      "perp_adv_days": 3,
+      "adv_measured": false,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 7.067137809187279,
+      "perp_tick_bp": 7.262164124909223,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 21348.185087589998,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0009368477890716004,
+          "perp": 0.00015771476706462142,
+          "bottleneck": 0.0009368477890716004
+        },
+        "25000": {
+          "spot": 0.011710597363395005,
+          "perp": 0.0019714345883077677,
+          "bottleneck": 0.011710597363395005
+        },
+        "100000": {
+          "spot": 0.04684238945358002,
+          "perp": 0.007885738353231071,
+          "bottleneck": 0.04684238945358002
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2023-01-04 23:00:00+00:00",
+      "exit": "2023-01-05 07:00:00+00:00",
+      "entry_basis_bp": -62.7538,
+      "gross_bp": 74.1157,
+      "spot_volume_quote": 953345.748839,
+      "perp_volume_quote": 9984641.94,
+      "spot_share_of_perp": 0.09548121550756382,
+      "spot_volume_percentile": 0.2090784445287202,
+      "perp_volume_percentile": 0.20056010968814728,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 4,
+      "perp_adv_days": 4,
+      "adv_measured": false,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 7.382798080472499,
+      "perp_tick_bp": 7.429420505200594,
+      "tick_gt_floor": true,
+      "capacity_1pct_usd": 9533.45748839,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0020978747767382744,
+          "perp": 0.00020030763366562948,
+          "bottleneck": 0.0020978747767382744
+        },
+        "25000": {
+          "spot": 0.026223434709228426,
+          "perp": 0.0025038454208203688,
+          "bottleneck": 0.026223434709228426
+        },
+        "100000": {
+          "spot": 0.1048937388369137,
+          "perp": 0.010015381683281475,
+          "bottleneck": 0.1048937388369137
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2025-01-19 22:00:00+00:00",
+      "exit": "2025-01-20 06:00:00+00:00",
+      "entry_basis_bp": -175.2899,
+      "gross_bp": 181.4149,
+      "spot_volume_quote": 98440802.46696559,
+      "perp_volume_quote": 594385001.8344,
+      "spot_share_of_perp": 0.16561791122446912,
+      "spot_volume_percentile": 0.9992123457510429,
+      "perp_volume_percentile": 0.9992706905102249,
+      "spot_adv_usd": 211012437.5792348,
+      "perp_adv_usd": 1368035263.1688302,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 0.3852525330354047,
+      "perp_tick_bp": 0.3921261077562544,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 984408.0246696558,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 147.4149
+        },
+        "25000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 147.4149
+        },
+        "100000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 147.4149
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 2.0316778712477e-05,
+          "perp": 3.3648224531702002e-06,
+          "bottleneck": 2.0316778712477e-05
+        },
+        "25000": {
+          "spot": 0.00025395973390596253,
+          "perp": 4.2060280664627505e-05,
+          "bottleneck": 0.00025395973390596253
+        },
+        "100000": {
+          "spot": 0.0010158389356238501,
+          "perp": 0.00016824112265851002,
+          "bottleneck": 0.0010158389356238501
+        }
+      }
+    },
+    {
+      "symbol": "SOL",
+      "side": "low",
+      "entry": "2025-10-10 22:00:00+00:00",
+      "exit": "2025-10-11 06:00:00+00:00",
+      "entry_basis_bp": -104.3478,
+      "gross_bp": 84.0561,
+      "spot_volume_quote": 95861763.00362708,
+      "perp_volume_quote": 556599198.0666,
+      "spot_share_of_perp": 0.17222763406165872,
+      "spot_volume_percentile": 0.9990956562326789,
+      "perp_volume_percentile": 0.9989789667143149,
+      "spot_adv_usd": 229172553.92921203,
+      "perp_adv_usd": 2372222776.2159495,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.01,
+      "perp_tick": 0.01,
+      "spot_tick_bp": 0.5270092226613966,
+      "perp_tick_bp": 0.5325664376630984,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 958617.6300362708,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 50.0561
+        },
+        "25000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 50.0561
+        },
+        "100000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 50.0561
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 2.086337594192094e-05,
+          "perp": 3.593249877015974e-06,
+          "bottleneck": 2.086337594192094e-05
+        },
+        "25000": {
+          "spot": 0.00026079219927401177,
+          "perp": 4.491562346269967e-05,
+          "bottleneck": 0.00026079219927401177
+        },
+        "100000": {
+          "spot": 0.001043168797096047,
+          "perp": 0.0001796624938507987,
+          "bottleneck": 0.001043168797096047
+        }
+      }
+    },
+    {
+      "symbol": "SUI",
+      "side": "low",
+      "entry": "2023-05-09 22:00:00+00:00",
+      "exit": "2023-05-10 06:00:00+00:00",
+      "entry_basis_bp": -54.5517,
+      "gross_bp": 40.0478,
+      "spot_volume_quote": 3570860.1632943,
+      "perp_volume_quote": 5282266.4007,
+      "spot_share_of_perp": 0.6760091014760432,
+      "spot_volume_percentile": 0.9102077283895466,
+      "perp_volume_percentile": 0.5956869009584664,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 6,
+      "perp_adv_days": 5,
+      "adv_measured": false,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.8523695874531196,
+      "perp_tick_bp": 0.8570449091532397,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 35708.601632943,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0005600891405825588,
+          "perp": 0.0003786253566717048,
+          "bottleneck": 0.0005600891405825588
+        },
+        "25000": {
+          "spot": 0.007001114257281985,
+          "perp": 0.00473281695839631,
+          "bottleneck": 0.007001114257281985
+        },
+        "100000": {
+          "spot": 0.02800445702912794,
+          "perp": 0.01893126783358524,
+          "bottleneck": 0.02800445702912794
+        }
+      }
+    },
+    {
+      "symbol": "SUI",
+      "side": "low",
+      "entry": "2023-05-10 09:00:00+00:00",
+      "exit": "2023-05-10 17:00:00+00:00",
+      "entry_basis_bp": -148.1164,
+      "gross_bp": 165.8066,
+      "spot_volume_quote": 8288436.97818165,
+      "perp_volume_quote": 11630948.8616,
+      "spot_share_of_perp": 0.7126191574572411,
+      "spot_volume_percentile": 0.9858961677143495,
+      "perp_volume_percentile": 0.8210223642172524,
+      "spot_adv_usd": null,
+      "perp_adv_usd": null,
+      "spot_adv_days": 6,
+      "perp_adv_days": 5,
+      "adv_measured": false,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.8561643835616439,
+      "perp_tick_bp": 0.8690362388111584,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 82884.3697818165,
+      "model": {
+        "2000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "25000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        },
+        "100000": {
+          "slip_spot_bp": null,
+          "slip_perp_bp": null,
+          "slip_total_bp": null,
+          "cost_bp": null,
+          "net_bp": null
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.00024130001896193072,
+          "perp": 0.00017195501620706737,
+          "bottleneck": 0.00024130001896193072
+        },
+        "25000": {
+          "spot": 0.003016250237024134,
+          "perp": 0.0021494377025883422,
+          "bottleneck": 0.003016250237024134
+        },
+        "100000": {
+          "spot": 0.012065000948096536,
+          "perp": 0.008597750810353369,
+          "bottleneck": 0.012065000948096536
+        }
+      }
+    },
+    {
+      "symbol": "TIA",
+      "side": "low",
+      "entry": "2025-05-08 10:00:00+00:00",
+      "exit": "2025-05-08 18:00:00+00:00",
+      "entry_basis_bp": -66.3717,
+      "gross_bp": 58.9284,
+      "spot_volume_quote": 1942105.6489874,
+      "perp_volume_quote": 8214743.988,
+      "spot_share_of_perp": 0.23641706324925096,
+      "spot_volume_percentile": 0.9839564266923562,
+      "perp_volume_percentile": 0.93504761199007,
+      "spot_adv_usd": 2217658.588580143,
+      "perp_adv_usd": 16322339.530333333,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.3687315634218289,
+      "perp_tick_bp": 0.37119524870081666,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 19421.056489874,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.3527781126673568,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.705556225334714,
+          "cost_bp": 34.70555622533472,
+          "net_bp": 24.222843774665286
+        },
+        "25000": {
+          "slip_spot_bp": 16.909726408341957,
+          "slip_perp_bp": 2.2974647678606512,
+          "slip_total_bp": 38.41438235240521,
+          "cost_bp": 68.41438235240521,
+          "net_bp": -9.485982352405209
+        },
+        "100000": {
+          "slip_spot_bp": 50.0,
+          "slip_perp_bp": 9.189859071442605,
+          "slip_total_bp": 118.37971814288521,
+          "cost_bp": 148.37971814288522,
+          "net_bp": -89.45131814288521
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.001029810093515142,
+          "perp": 0.00024346467801328637,
+          "bottleneck": 0.001029810093515142
+        },
+        "25000": {
+          "spot": 0.012872626168939274,
+          "perp": 0.00304330847516608,
+          "bottleneck": 0.012872626168939274
+        },
+        "100000": {
+          "spot": 0.051490504675757096,
+          "perp": 0.01217323390066432,
+          "bottleneck": 0.051490504675757096
+        }
+      }
+    },
+    {
+      "symbol": "TRX",
+      "side": "low",
+      "entry": "2026-10-29 22:00:00+00:00",
+      "exit": "2026-10-30 06:00:00+00:00",
+      "entry_basis_bp": -112.2795,
+      "gross_bp": 49.5542,
+      "spot_volume_quote": 10640026.71121624,
+      "perp_volume_quote": 31856970.6941,
+      "spot_share_of_perp": 0.3339936748344626,
+      "spot_volume_percentile": 0.9990081390939058,
+      "perp_volume_percentile": 0.9988914495755419,
+      "spot_adv_usd": 5810324.072725023,
+      "perp_adv_usd": 9108590.646293335,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.27385255778288975,
+      "perp_tick_bp": 0.2769622777377721,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 106400.2671121624,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 15.554200000000002
+        },
+        "25000": {
+          "slip_spot_bp": 6.454028988853391,
+          "slip_perp_bp": 4.1169925684672535,
+          "slip_total_bp": 21.14204311464129,
+          "cost_bp": 51.14204311464129,
+          "net_bp": -1.587843114641288
+        },
+        "100000": {
+          "slip_spot_bp": 25.816115955413565,
+          "slip_perp_bp": 16.467970273869014,
+          "slip_total_bp": 84.56817245856516,
+          "cost_bp": 114.56817245856516,
+          "net_bp": -65.01397245856515
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0001879694529236181,
+          "perp": 6.278060833858272e-05,
+          "bottleneck": 0.0001879694529236181
+        },
+        "25000": {
+          "spot": 0.0023496181615452263,
+          "perp": 0.0007847576042322841,
+          "bottleneck": 0.0023496181615452263
+        },
+        "100000": {
+          "spot": 0.009398472646180905,
+          "perp": 0.0031390304169291363,
+          "bottleneck": 0.009398472646180905
+        }
+      }
+    },
+    {
+      "symbol": "TRX",
+      "side": "low",
+      "entry": "2026-10-30 07:00:00+00:00",
+      "exit": "2026-10-30 15:00:00+00:00",
+      "entry_basis_bp": -92.571,
+      "gross_bp": -17.075,
+      "spot_volume_quote": 1135678.930521852,
+      "perp_volume_quote": 4888327.5238,
+      "spot_share_of_perp": 0.23232463966305977,
+      "spot_volume_percentile": 0.9426471017240876,
+      "perp_volume_percentile": 0.9785583010006126,
+      "spot_adv_usd": 5962992.192207334,
+      "perp_adv_usd": 10296303.358399998,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.29202196005139586,
+      "perp_tick_bp": 0.294750493707077,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 11356.78930521852,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": -51.075
+        },
+        "25000": {
+          "slip_spot_bp": 6.288789049398124,
+          "slip_perp_bp": 3.6420838328744947,
+          "slip_total_bp": 19.861745764545237,
+          "cost_bp": 49.86174576454523,
+          "net_bp": -66.93674576454524
+        },
+        "100000": {
+          "slip_spot_bp": 25.155156197592497,
+          "slip_perp_bp": 14.568335331497979,
+          "slip_total_bp": 79.44698305818095,
+          "cost_bp": 109.44698305818095,
+          "net_bp": -126.52198305818095
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0017610611117712526,
+          "perp": 0.0004091378882168837,
+          "bottleneck": 0.0017610611117712526
+        },
+        "25000": {
+          "spot": 0.02201326389714066,
+          "perp": 0.005114223602711046,
+          "bottleneck": 0.02201326389714066
+        },
+        "100000": {
+          "spot": 0.08805305558856263,
+          "perp": 0.020456894410844185,
+          "bottleneck": 0.08805305558856263
+        }
+      }
+    },
+    {
+      "symbol": "TRX",
+      "side": "low",
+      "entry": "2026-10-30 16:00:00+00:00",
+      "exit": "2026-10-31 00:00:00+00:00",
+      "entry_basis_bp": -124.4838,
+      "gross_bp": -54.5444,
+      "spot_volume_quote": 580700.3062480312,
+      "perp_volume_quote": 1841521.6796,
+      "spot_share_of_perp": 0.31533720872304155,
+      "spot_volume_percentile": 0.8032031272790922,
+      "perp_volume_percentile": 0.8870737186032265,
+      "spot_adv_usd": 5962992.192207334,
+      "perp_adv_usd": 10296303.358399998,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.2929029612489382,
+      "perp_tick_bp": 0.2965950883853363,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 5807.003062480312,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": -88.5444
+        },
+        "25000": {
+          "slip_spot_bp": 6.288789049398124,
+          "slip_perp_bp": 3.6420838328744947,
+          "slip_total_bp": 19.861745764545237,
+          "cost_bp": 49.86174576454523,
+          "net_bp": -104.40614576454524
+        },
+        "100000": {
+          "slip_spot_bp": 25.155156197592497,
+          "slip_perp_bp": 14.568335331497979,
+          "slip_total_bp": 79.44698305818095,
+          "cost_bp": 109.44698305818095,
+          "net_bp": -163.99138305818096
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.0034441173501736566,
+          "perp": 0.001086058351718359,
+          "bottleneck": 0.0034441173501736566
+        },
+        "25000": {
+          "spot": 0.04305146687717071,
+          "perp": 0.013575729396479488,
+          "bottleneck": 0.04305146687717071
+        },
+        "100000": {
+          "spot": 0.17220586750868283,
+          "perp": 0.05430291758591795,
+          "bottleneck": 0.17220586750868283
+        }
+      }
+    },
+    {
+      "symbol": "TRX",
+      "side": "low",
+      "entry": "2026-10-31 10:00:00+00:00",
+      "exit": "2026-10-31 18:00:00+00:00",
+      "entry_basis_bp": -186.1939,
+      "gross_bp": 145.0657,
+      "spot_volume_quote": 812552.0439382367,
+      "perp_volume_quote": 2905329.2522,
+      "spot_share_of_perp": 0.27967640615016304,
+      "spot_volume_percentile": 0.8846524110971732,
+      "perp_volume_percentile": 0.9441932378424108,
+      "spot_adv_usd": 6331917.578376248,
+      "perp_adv_usd": 12729727.063826669,
+      "spot_adv_days": 29,
+      "perp_adv_days": 29,
+      "adv_measured": true,
+      "spot_tick": 1e-05,
+      "perp_tick": 1e-05,
+      "spot_tick_bp": 0.3077585941587419,
+      "perp_tick_bp": 0.31359759157049677,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 8125.520439382367,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 111.06569999999999
+        },
+        "25000": {
+          "slip_spot_bp": 5.922376521144875,
+          "slip_perp_bp": 2.9458604895435334,
+          "slip_total_bp": 17.736474021376814,
+          "cost_bp": 47.736474021376814,
+          "net_bp": 97.32922597862319
+        },
+        "100000": {
+          "slip_spot_bp": 23.6895060845795,
+          "slip_perp_bp": 11.783441958174134,
+          "slip_total_bp": 70.94589608550726,
+          "cost_bp": 100.94589608550726,
+          "net_bp": 44.119803914492735
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 0.002461380800061126,
+          "perp": 0.0006883901363281086,
+          "bottleneck": 0.002461380800061126
+        },
+        "25000": {
+          "spot": 0.030767260000764074,
+          "perp": 0.008604876704101358,
+          "bottleneck": 0.030767260000764074
+        },
+        "100000": {
+          "spot": 0.1230690400030563,
+          "perp": 0.03441950681640543,
+          "bottleneck": 0.1230690400030563
+        }
+      }
+    },
+    {
+      "symbol": "XRP",
+      "side": "low",
+      "entry": "2025-10-10 22:00:00+00:00",
+      "exit": "2025-10-11 06:00:00+00:00",
+      "entry_basis_bp": -126.341,
+      "gross_bp": 120.0972,
+      "spot_volume_quote": 77713640.37302896,
+      "perp_volume_quote": 317068200.3673,
+      "spot_share_of_perp": 0.24510070793287841,
+      "spot_volume_percentile": 0.9992998628898159,
+      "perp_volume_percentile": 0.9982496572245398,
+      "spot_adv_usd": 85646927.9053002,
+      "perp_adv_usd": 525840265.59541994,
+      "spot_adv_days": 30,
+      "perp_adv_days": 30,
+      "adv_measured": true,
+      "spot_tick": 0.0001,
+      "perp_tick": 0.0001,
+      "spot_tick_bp": 0.4433017111446051,
+      "perp_tick_bp": 0.44897409419476497,
+      "tick_gt_floor": false,
+      "capacity_1pct_usd": 777136.4037302897,
+      "model": {
+        "2000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 86.0972
+        },
+        "25000": {
+          "slip_spot_bp": 1.0,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 4.0,
+          "cost_bp": 34.0,
+          "net_bp": 86.0972
+        },
+        "100000": {
+          "slip_spot_bp": 1.7513763034893086,
+          "slip_perp_bp": 1.0,
+          "slip_total_bp": 5.502752606978618,
+          "cost_bp": 35.50275260697862,
+          "net_bp": 84.59444739302138
+        }
+      },
+      "participation": {
+        "2000": {
+          "spot": 2.5735507825909457e-05,
+          "perp": 6.307791187142541e-06,
+          "bottleneck": 2.5735507825909457e-05
+        },
+        "25000": {
+          "spot": 0.0003216938478238682,
+          "perp": 7.884738983928176e-05,
+          "bottleneck": 0.0003216938478238682
+        },
+        "100000": {
+          "spot": 0.0012867753912954728,
+          "perp": 0.00031538955935712704,
+          "bottleneck": 0.0012867753912954728
+        }
+      }
+    }
+  ],
+  "run_id": "basis-exec-057951cd8669"
+}
