@@ -737,6 +737,8 @@ def _trade_dict(trade: Trade) -> dict[str, object]:
         "exit_z": trade.exit_z,
         "reason": trade.reason,
         "notional_usd": trade.notional_usd,
+        "entry_open_a": trade.entry_open_a,
+        "entry_open_b": trade.entry_open_b,
         "gross_usd": float(from_micro(trade.gross_micro)),
         "fees_usd": float(from_micro(trade.fees_micro)),
         "slippage_usd": float(from_micro(trade.slippage_micro)),
@@ -808,6 +810,7 @@ def study_payload(
     command: str = "",
     preregistration: str = "docs/preregistration.md",
     amendment: str = "docs/decisions/walkforward-horizon-2026-11-28.md",
+    positive_control: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """JSON-ready payload; every number keeps its units in the key or meta."""
     generated = generated or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -964,6 +967,8 @@ def study_payload(
             "El pre-registro está en docs/preregistration.md y se incorporó en el mismo commit que el motor, después de la corrida; no es un pre-registro commiteado antes de mirar OOS.",
         ],
     }
+    if positive_control is not None:
+        payload["positive_control"] = positive_control
     return payload
 
 
@@ -1012,6 +1017,14 @@ def render_markdown(payload: dict[str, object]) -> str:
         "β, μ y σ se congelan en la IS; el z se estima sobre el spread horario; "
         "el fill va al open de la barra siguiente.",
         "",
+    ]
+    if meta.get("diagnostic"):
+        lines += [
+            "**Corrida diagnóstica:** el plan o el mercado no coincide con la "
+            "autopsia de referencia 41×30 perp; el control positivo no la certifica.",
+            "",
+        ]
+    lines += [
         f"Horizonte activo de la estrategia: {summary['active_windows']} de "
         f"{meta['plan']['windows']} ventanas, hasta {summary['active_end']} "
         f"({summary['active_days']:.0f} días OOS). El nulo y BTC se recortan al "
@@ -1159,6 +1172,38 @@ def render_markdown(payload: dict[str, object]) -> str:
         "El drawdown del kill se mide en USD desde el pico de equity de la "
         "corrida; el MaxDD porcentual usa ese mismo pico como denominador.",
         "",
+    ]
+
+    control = payload.get("positive_control")
+    if isinstance(control, dict):
+        synthetic = control.get("synthetic", {})
+        selection = control.get("selection", {})
+        engine = control.get("engine", {})
+        lines += [
+            "## Control positivo sintético",
+            "",
+            f"Resultado: **{'PASA' if control.get('passed') else 'FALLA'}**; "
+            f"autopsia real {'interpretable' if control.get('real_autopsy_interpretable') else 'NO interpretable'}.",
+            f"Panel: {synthetic.get('windows')} ventanas × OOS {synthetic.get('oos_days')} d "
+            f"(IS {synthetic.get('is_days')} d), semilla {synthetic.get('seed')}; "
+            f"A–B seleccionado en {len(selection.get('selected_windows', []))} ventanas.",
+            f"Motor sintético: {usd(engine.get('net_usd'))} USD, "
+            f"{engine.get('trades', '—')} trades, Sharpe {num(engine.get('sharpe'))}, "
+            f"estrés {usd(engine.get('stress_net_usd'))} USD; "
+            f"kill {'cumple' if engine.get('kill_passed') else 'no cumple'}.",
+            "",
+            "| Check | Estado | Detalle |",
+            "|---|---|---|",
+        ]
+        for check in control.get("checks", []):
+            lines.append(
+                f"| {check.get('label', '—')} | "
+                f"{'pasa' if check.get('passed') else 'falla'} | "
+                f"{check.get('detail', '—')} |"
+            )
+        lines += ["", "---", ""]
+
+    lines += [
         "## Veredicto",
         "",
         summary["verdict"],

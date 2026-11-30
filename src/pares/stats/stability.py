@@ -79,6 +79,19 @@ def window_specs(start_ms: int, *, windows: int, is_days: int, step_days: int) -
     ]
 
 
+def default_report_filename(
+    venue: str,
+    market: str,
+    start: str,
+    windows: int,
+    *,
+    universe_filter: bool,
+) -> str:
+    """Keep the filtered rerun away from the frozen pre-universe artifact."""
+    suffix = "_universe" if universe_filter else ""
+    return f"stability_{venue}_{market}_{start}_{windows}w{suffix}.json"
+
+
 def slice_window(levels: pd.DataFrame, spec: WindowSpec) -> pd.DataFrame:
     start = pd.Timestamp(spec.start_ms, unit="ms", tz="UTC")
     end = pd.Timestamp(spec.end_ms, unit="ms", tz="UTC")
@@ -91,6 +104,7 @@ class WindowSelection:
     result: ScreenResult
     passed: tuple[tuple[str, str], ...]
     tested: tuple[tuple[str, str], ...]
+    universe: tuple[str, ...] = ()
 
 
 def run_selections(
@@ -99,16 +113,28 @@ def run_selections(
     specs: Sequence[WindowSpec],
     *,
     universe: Sequence[str],
+    universes: Sequence[Sequence[str]] | None = None,
     venue: str = "okx",
     market: str = "perp",
     corr_floor: float = 0.35,
     include_reverse: bool = False,
 ) -> tuple[list[WindowSelection], list[PairPool]]:
     """Fit and evaluate the funnel once per window; keep the pools for the grid."""
+    if universes is not None and len(universes) != len(specs):
+        raise ValueError("universes must have one entry per window")
     selections: list[WindowSelection] = []
     pools: list[PairPool] = []
-    for spec in specs:
+    for index, spec in enumerate(specs):
+        window_universe = tuple(universes[index]) if universes is not None else tuple(universe)
+        if len(window_universe) < 2:
+            raise ValueError(f"window {spec.index} ({spec.start}) has fewer than two symbols")
+        missing = [symbol for symbol in window_universe if symbol not in levels.columns]
+        if missing:
+            raise ValueError(
+                f"window {spec.index} ({spec.start}) has no levels for: {', '.join(missing)}"
+            )
         window = slice_window(levels, spec)
+        window = window.loc[:, list(window_universe)]
         if len(window) < params.min_obs:
             raise ValueError(
                 f"window {spec.index} ({spec.start}) has {len(window)} rows, "
@@ -117,7 +143,7 @@ def run_selections(
         pool = build_pair_pool(
             window,
             params,
-            universe=universe,
+            universe=window_universe,
             corr_floor=corr_floor,
             include_reverse=include_reverse or params.require_bidirectional,
         )
@@ -137,6 +163,7 @@ def run_selections(
                 result=result,
                 passed=tuple(pair_key(pair.a, pair.b) for pair in result.shortlist),
                 tested=tuple(pair_key(pair.a, pair.b) for pair in result.pairs),
+                universe=window_universe,
             )
         )
         pools.append(pool)
@@ -161,6 +188,10 @@ class PairPersistence:
     @property
     def fraction(self) -> float:
         return self.windows_passed / self.windows_total if self.windows_total else 0.0
+
+    @property
+    def fraction_tested(self) -> float:
+        return self.windows_passed / self.windows_tested if self.windows_tested else 0.0
 
 
 def persistence(
@@ -292,7 +323,7 @@ def sensitivity_grid(
     *,
     min_corrs: Sequence[float] = (0.4, 0.5, 0.6),
     qs: Sequence[float] = (0.05, 0.10, 0.20),
-    max_half_lives: Sequence[float] = (10.0, 30.0, 60.0),
+    max_half_lives: Sequence[float] = (3.0, 5.0, 8.0),
     targets: Sequence[tuple[str, str]] = (),
 ) -> list[SensitivityRun]:
     """Re-evaluate the same fits under every threshold combination."""
@@ -776,8 +807,15 @@ def render_markdown(payload: dict) -> str:
 
     add(f"# Estabilidad de la selección — {meta['start']} + {meta['windows']} ventanas")
     add("")
+    evidence = meta.get("evidence") or {}
+    git = evidence.get("git") or {}
+    provenance = f"commit `{meta['commit']}`"
+    if git.get("dirty"):
+        provenance += " + cambios locales"
+    if evidence.get("run_id"):
+        provenance += f" · run `{evidence['run_id']}`"
     add(
-        f"*Generado {meta['generated']} · commit `{meta['commit']}` · "
+        f"*Generado {meta['generated']} · {provenance} · "
         f"{meta['venue']}/{meta['market']} · IS {meta['is_days']} d, paso {meta['step_days']} d*"
     )
     add("")
@@ -805,12 +843,22 @@ def render_markdown(payload: dict) -> str:
         value = params[key]
         add(f"| `{key}` | {value:.4g} |" if isinstance(value, float) else f"| `{key}` | {value} |")
     add("")
-    add(
-        f"Universo: {len(meta['symbols'])} símbolos "
-        f"({', '.join(meta['symbols'])})"
-        + (f"; excluidos: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
-        + "."
-    )
+    universe_filter = bool(meta.get("universe_filter", False))
+    if universe_filter:
+        union = meta.get("universe_union", meta["symbols"])
+        add(
+            f"Universo declarado: {len(meta['symbols'])} símbolos "
+            f"({', '.join(meta['symbols'])}); filtro de listado/ADV por ventana: sí. "
+            f"Unión efectiva: {len(union)} símbolos ({', '.join(union)})."
+            + (f"; excluidos: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
+        )
+    else:
+        add(
+            f"Universo: {len(meta['symbols'])} símbolos "
+            f"({', '.join(meta['symbols'])})"
+            + (f"; excluidos: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
+            + "."
+        )
     add("")
     if meta.get("command"):
         add("## Reproducción")
@@ -854,13 +902,15 @@ def render_markdown(payload: dict) -> str:
         "`tested` es en cuántas ventanas llegó a la familia de tests (ρ ≥ min_corr)."
     )
     add("")
-    add("| Par | Ventanas | % | Tested | HL mediana | q mediana | β mediana | Primera | Última |")
-    add("|---|---:|---:|---:|---:|---:|---:|---|---|")
+    add("| Par | Ventanas | % 41 | Tested | % tested | HL mediana | q mediana | β mediana | Primera | Última |")
+    add("|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
     if not payload["persistence"]:
-        add("| — | 0 | 0 % | — | — | — | — | — | — |")
+        add("| — | 0 | 0 % | — | — | — | — | — | — | — |")
     for row in payload["persistence"]:
+        tested_fraction = row.get("fraction_tested", 0.0)
         add(
             f"| {row['pair']} | {row['windows']} | {row['fraction']:.0%} | {row['tested']} | "
+            f"{tested_fraction:.0%} | "
             f"{row['median_hl']:.1f} d | {row['median_q']:.3f} | {row['median_beta']:.2f} | "
             f"{row['first']} | {row['last']} |"
         )
@@ -868,8 +918,11 @@ def render_markdown(payload: dict) -> str:
     summary = payload.get("persistence_summary")
     if summary:
         add(
-            f"Pasaron **{summary['passed']} de {summary['possible']}** pares posibles; "
-            f"{summary['never']} nunca pasaron (lista completa al final)."
+            f"Pasaron **{summary['passed']} de {summary['possible']}** pares testeados; "
+            f"{summary['never']} no pasaron. La unión de símbolos da "
+            f"{summary.get('union_pairs', summary['possible'])} combinaciones y "
+            f"{summary.get('untested', 0)} nunca entraron a la familia de tests "
+            f"(lista completa al final)."
         )
         add("")
 
@@ -1063,23 +1116,45 @@ def render_markdown(payload: dict) -> str:
         add("")
         add(", ".join(never_pairs) + ".")
         add("")
+    untested_pairs = payload.get("untested_pairs") or []
+    if untested_pairs:
+        add("## Apéndice: combinaciones sin test")
+        add("")
+        add(
+            "Combinaciones de la unión que nunca coincidieron en una ventana con "
+            "correlación suficiente y por eso no entraron a la familia de tests: "
+            + ", ".join(untested_pairs) + "."
+        )
+        add("")
 
     add("## Límites")
     add("")
+    universe_limit = (
+        "- El filtro de universo se aplica al inicio de cada ventana IS (listado, ADV "
+        "y spot+perp); la unión de símbolos puede variar entre ventanas.\n"
+        if universe_filter
+        else (
+            "- El universo está fijo a los símbolos indicados; no aplica la regla de "
+            "listado/ADV por ventana.\n"
+        )
+    )
     add(
         "- Es in-sample y diario: no dice si hay edge, dice si la selección es estable.\n"
-        "- El universo está fijo a los símbolos indicados; no aplica todavía la regla de "
-        "listado/ADV por ventana, así que un símbolo nuevo no entra cuando cumple 365 días.\n"
-        "- El nulo y la potencia usan un modelo de factores ajustado a toda la historia; "
+        + universe_limit
+        + "- El nulo y la potencia usan un modelo de factores ajustado a toda la historia; "
         "es calibración del embudo, no una señal operable.\n"
         "- La curva de potencia usa un par plantado con β=1 y σ del spread de 3 %; no es "
         "la potencia exacta de cada par del baseline, es una curva de detección.\n"
-        "- El Jaccard con vacíos cuenta vacío–vacío como 1: la media 0,61 no es acuerdo de "
-        "selección. La media entre vecinas no vacías es 0,34.\n"
-        "- La potencia del walk-forward usa las ventanas con selección (11), no las 41 "
-        "planificadas. Son un techo: cuenta ventanas con al menos un par, no ventanas que "
-        "necesariamente operan; si un par no alcanza z=2 en su OOS, hay menos y el mínimo "
-        "detectable es aún más alto. Asume ventanas iid."
+        "- El Jaccard con vacíos cuenta vacío–vacío como 1: esa media no es acuerdo de "
+        "selección; la media entre vecinas no vacías se reporta arriba.\n"
+        "- `fraction` usa las ventanas planificadas (incluye las vacías); `fraction_tested` "
+        "usa solo las ventanas en que el par llegó a la familia de tests.\n"
+        "- Esta corrida es una repetición explícita fuera del pre-registro de autopsia: "
+        "no reemplaza sus inputs congelados ni alimenta D1–D5.\n"
+        f"- La potencia del walk-forward usa las ventanas con selección ({wf['windows']}), "
+        "no las 41 planificadas. Son un techo: cuenta ventanas con al menos un par, no "
+        "ventanas que necesariamente operan; si un par no alcanza z=2 en su OOS, hay menos "
+        "y el mínimo detectable es aún más alto. Asume ventanas iid."
     )
     add("")
     return "\n".join(lines)
