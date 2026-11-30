@@ -1,6 +1,6 @@
-# Configuracion global del sistema. Rutas relativas a la raiz del proyecto.
+# Global system configuration. Paths are relative to the project root.
 mode: paper
-live_enabled: false          # invariante: el proceso se niega a arrancar con true
+live_enabled: false          # invariant: the process refuses to start with true
 capital_usd: 20000
 primary_venue: okx
 secondary_venue: gate
