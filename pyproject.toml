@@ -2,7 +2,7 @@
 name = "pares"
 version = "0.2.0"
 description = "Statistical pair arbitrage on crypto (paper only)"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "fastapi>=0.115,<1",
     "httpx>=0.27,<0.29",
