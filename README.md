@@ -120,7 +120,7 @@ System rules, fixed in `config/strategy.yaml`:
 | Simultaneous pairs | 5 |
 | Drawdown kill | 1,000 USD (5 % of 20,000) |
 | Statistical gate | Hurst off · HL ≤ 5 d (cap 8 d) · EG A→B · divergent β excluded ([detail](docs/decisions/gate-2026-11-28.md)) |
-| Universe | listing ≥365 d · 30 d ADV ≥25M USD · spot+perp ([detail](docs/roadmap.md#3-universo-por-liquidez-y-listado)) |
+| Universe | listing ≥365 d · 30 d ADV ≥25M USD · spot+perp ([detail](docs/roadmap.md#3-universe-by-liquidity-and-listing)) |
 
 Neutrality is dollar-neutral; beta is estimated on the IS window and frozen for
 the OOS. Costs include maker/taker fees, slippage, funding and borrow
@@ -134,6 +134,11 @@ rest of the list is still a proposal; #1, #4 and #5 already have a first run and
 #12 is closed.
 
 ## Studies
+
+> Research records are frozen evidence: the pre-registrations, decision notes and
+> studies below are preserved verbatim, including their original language,
+> because their content hashes are part of the audit trail. The public README,
+> roadmap, dashboard and repository metadata are in English.
 
 - [Stability 2026-11-29 (5 d gate and current universe)](docs/studies/stability-2026-11-29.md):
   41 IS windows with the listing/ADV filter per window, persistence, Jaccard,

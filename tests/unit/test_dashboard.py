@@ -85,7 +85,7 @@ def test_empty_lake_reports_missing_not_failed(tmp_path: Path) -> None:
     assert overview["quality"] is None
     assert len(overview["series"]) == 2 * len(cfg.universe.symbols)
     assert all(row["rows"] == 0 for row in overview["series"])
-    assert all(row["failures"] == ["sin datos"] for row in overview["series"])
+    assert all(row["failures"] == ["no data"] for row in overview["series"])
     assert overview["funding"] == []
 
 

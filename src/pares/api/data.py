@@ -273,7 +273,7 @@ class DashboardData:
                 max_gap_bars=0,
                 last_ts=None,
                 passed=False,
-                failures=["sin datos"],
+                failures=["no data"],
             )
         checks = check_bars(frame, name=key, timeframe=TF, thresholds=self.thresholds)
         return self._row(
