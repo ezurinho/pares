@@ -1,0 +1,365 @@
+{
+  "kind": "basis_execution_reproduction",
+  "generated_at": "2026-11-29T22:53:41.090282+00:00",
+  "scope": "read-only comparison of canonical evidence vs a current-lake run; no lake writes, no downloads, no orders",
+  "canonical": {
+    "tail": {
+      "path": "docs/evidence/basis-tails-2026-11-29.json",
+      "sha256": "e3d098444c85f2e6312d6aeac0bfe9ef72ff5825d8267fd1d815af03bd0930b7",
+      "run_id": "basis-tail-79dde10477e1",
+      "source_sha256": "f20eff6ef021aa991106fbab545d516daca125db7b6d6da28148c99ecb88660b",
+      "data": {
+        "symbols": 23,
+        "daily_rows": 30317,
+        "hourly_rows": 727530,
+        "daily_extreme_abs_bp": 312.22896790980116
+      }
+    },
+    "execution": {
+      "path": "docs/evidence/basis-execution-2026-11-29.json",
+      "sha256": "e82f5ffb7be9968c27897736b609a9754da242e71a783c09e8ccf9ce8f8ac326",
+      "run_id": "basis-exec-057951cd8669",
+      "source_sha256": "5ccafad70ea972af20741d817667906778e927ab355773dd348a1cafb7222d1c",
+      "data_gaps": {
+        "timeframe": "1h",
+        "timeframes": [
+          "1h",
+          "funding"
+        ],
+        "bars": 1456220,
+        "files": 46,
+        "parquet_files": 69,
+        "trades_nonnull": 0,
+        "has_1m": false,
+        "has_orderbook": false,
+        "has_orderbook_files": false,
+        "has_depth_columns": false,
+        "depth_columns": [],
+        "orderbook_files": [],
+        "has_quotes": false,
+        "quote_columns": [],
+        "has_trade_files": false,
+        "trade_columns": [],
+        "has_trade_prints": false,
+        "trade_files": [],
+        "scope": "lake local; no se consultó un proveedor externo"
+      },
+      "events_source": "docs/evidence/basis-tails-2026-11-29.json"
+    }
+  },
+  "current": {
+    "tail": {
+      "path": "docs/evidence/basis-tails-2026-11-29-current.json",
+      "sha256": "0c4a5990a4e51d0f32c955c868dffbea9a2524041886e5e280d9ee099df26b09",
+      "run_id": "basis-tail-4ef72f351516",
+      "source_sha256": "a76282f65b8a1a837c8556fe7b724bae69240a45f5dcda28aa45e2618293545b",
+      "data": {
+        "symbols": 23,
+        "daily_rows": 30340,
+        "hourly_rows": 727852,
+        "daily_extreme_abs_bp": 312.22896790980116
+      }
+    },
+    "execution": {
+      "path": "docs/evidence/basis-execution-2026-11-29-current.json",
+      "sha256": "9e30fc7eddd43f338e1c76a54efb5e1a7f03b087cc0a6c1a2d2ea7f7c1f52390",
+      "run_id": "basis-exec-5ba301c300e5",
+      "source_sha256": "b141891f0a6fcdfe75bd5dce6c96eece322188065f1aceee843a3e98b287182a",
+      "data_gaps": {
+        "timeframe": "1h",
+        "timeframes": [
+          "1h",
+          "funding"
+        ],
+        "bars": 1456220,
+        "files": 46,
+        "parquet_files": 69,
+        "trades_nonnull": 0,
+        "has_1m": false,
+        "has_orderbook": false,
+        "has_orderbook_files": false,
+        "has_depth_columns": false,
+        "depth_columns": [],
+        "orderbook_files": [],
+        "has_quotes": false,
+        "quote_columns": [],
+        "has_trade_files": false,
+        "trade_columns": [],
+        "has_trade_prints": false,
+        "trade_files": [],
+        "scope": "lake local; no se consultó un proveedor externo"
+      },
+      "events_source": "docs/evidence/basis-tails-2026-11-29-current.json"
+    }
+  },
+  "sample": {
+    "tail": {
+      "canonical": 67,
+      "current": 67,
+      "shared_keys": 67,
+      "added_keys": [],
+      "removed_keys": [],
+      "event_field_diffs": 0,
+      "same_event_details": true
+    },
+    "execution": {
+      "canonical": 43,
+      "current": 43,
+      "shared_keys": 43,
+      "added_keys": [],
+      "removed_keys": [],
+      "event_field_diffs": 0,
+      "same_event_details": true
+    },
+    "high": 3,
+    "low": 40
+  },
+  "tail": {
+    "primary_equal": true,
+    "band_selection_equal": true,
+    "hourly_selection_equal": true,
+    "quality": {
+      "canonical_min_coverage": 0.9999416331057025,
+      "current_min_coverage": 0.9999416569428238,
+      "series_checked": 46,
+      "series_passed": 46,
+      "max_gap_bars": 1,
+      "max_flat_ratio": 0.0
+    },
+    "changed_sensitivity_keys": {
+      "daily": [
+        "z2.5_h5_both",
+        "z2.5_h5_high",
+        "z2_h10_both",
+        "z2_h10_low",
+        "z2_h5_both",
+        "z2_h5_high",
+        "z3_h5_both",
+        "z3_h5_high"
+      ],
+      "hourly": [
+        "bp35_h24_both",
+        "bp35_h24_low",
+        "bp35_h4_both",
+        "bp35_h4_low",
+        "bp35_h8_both",
+        "bp35_h8_low",
+        "bp40_h4_both",
+        "bp40_h4_low",
+        "bp40_h8_both",
+        "bp40_h8_low"
+      ],
+      "band_threshold": [
+        "bp35",
+        "bp40"
+      ]
+    },
+    "changed_sensitivity_deltas": {
+      "daily": {
+        "z2.5_h5_both": {
+          "canonical_n": 965,
+          "current_n": 968,
+          "canonical_net_median_bp": -33.44694675668488,
+          "current_net_median_bp": -33.47045903693488,
+          "delta_net_median_bp": -0.023512280249995854
+        },
+        "z2.5_h5_high": {
+          "canonical_n": 511,
+          "current_n": 514,
+          "canonical_net_median_bp": -32.76087981625417,
+          "current_net_median_bp": -32.85689904715602,
+          "delta_net_median_bp": -0.09601923090185238
+        },
+        "z2_h10_both": {
+          "canonical_n": 1237,
+          "current_n": 1238,
+          "canonical_net_median_bp": -33.5696450873528,
+          "current_net_median_bp": -33.56681381004408,
+          "delta_net_median_bp": 0.00283127730871513
+        },
+        "z2_h10_low": {
+          "canonical_n": 765,
+          "current_n": 766,
+          "canonical_net_median_bp": -33.91917887865789,
+          "current_net_median_bp": -33.918367759664804,
+          "delta_net_median_bp": 0.0008111189930843921
+        },
+        "z2_h5_both": {
+          "canonical_n": 1616,
+          "current_n": 1619,
+          "canonical_net_median_bp": -33.722481566939436,
+          "current_net_median_bp": -33.72543398422342,
+          "delta_net_median_bp": -0.0029524172839856533
+        },
+        "z2_h5_high": {
+          "canonical_n": 853,
+          "current_n": 856,
+          "canonical_net_median_bp": -33.432998306736486,
+          "current_net_median_bp": -33.44342042047518,
+          "delta_net_median_bp": -0.010422113738691507
+        },
+        "z3_h5_both": {
+          "canonical_n": 597,
+          "current_n": 599,
+          "canonical_net_median_bp": -33.12657614238975,
+          "current_net_median_bp": -33.160095446203435,
+          "delta_net_median_bp": -0.03351930381368362
+        },
+        "z3_h5_high": {
+          "canonical_n": 318,
+          "current_n": 320,
+          "canonical_net_median_bp": -32.51636271016475,
+          "current_net_median_bp": -32.5534954153038,
+          "delta_net_median_bp": -0.03713270513905087
+        }
+      },
+      "hourly": {
+        "bp35_h24_both": {
+          "canonical_n": 300,
+          "current_n": 301,
+          "canonical_net_median_bp": -25.90516336370127,
+          "current_net_median_bp": -26.03673495381195,
+          "delta_net_median_bp": -0.1315715901106813
+        },
+        "bp35_h24_low": {
+          "canonical_n": 283,
+          "current_n": 284,
+          "canonical_net_median_bp": -26.5721390205402,
+          "current_net_median_bp": -26.581156828697075,
+          "delta_net_median_bp": -0.009017808156876583
+        },
+        "bp35_h4_both": {
+          "canonical_n": 437,
+          "current_n": 438,
+          "canonical_net_median_bp": -27.873125161134624,
+          "current_net_median_bp": -27.753218329011226,
+          "delta_net_median_bp": 0.11990683212339803
+        },
+        "bp35_h4_low": {
+          "canonical_n": 415,
+          "current_n": 416,
+          "canonical_net_median_bp": -28.45137601982392,
+          "current_net_median_bp": -28.400237968505408,
+          "delta_net_median_bp": 0.051138051318510236
+        },
+        "bp35_h8_both": {
+          "canonical_n": 378,
+          "current_n": 379,
+          "canonical_net_median_bp": -27.888148403559658,
+          "current_net_median_bp": -27.867553929143277,
+          "delta_net_median_bp": 0.020594474416380848
+        },
+        "bp35_h8_low": {
+          "canonical_n": 359,
+          "current_n": 360,
+          "canonical_net_median_bp": -28.34799868321622,
+          "current_net_median_bp": -28.32854065069043,
+          "delta_net_median_bp": 0.019458032525786706
+        },
+        "bp40_h4_both": {
+          "canonical_n": 198,
+          "current_n": 199,
+          "canonical_net_median_bp": -23.51178164440623,
+          "current_net_median_bp": -23.38516680452082,
+          "delta_net_median_bp": 0.12661483988540922
+        },
+        "bp40_h4_low": {
+          "canonical_n": 190,
+          "current_n": 191,
+          "canonical_net_median_bp": -23.66564196005935,
+          "current_net_median_bp": -23.63839648429164,
+          "delta_net_median_bp": 0.027245475767710303
+        },
+        "bp40_h8_both": {
+          "canonical_n": 171,
+          "current_n": 172,
+          "canonical_net_median_bp": -23.97723895151068,
+          "current_net_median_bp": -23.97431058288754,
+          "delta_net_median_bp": 0.0029283686231416084
+        },
+        "bp40_h8_low": {
+          "canonical_n": 164,
+          "current_n": 165,
+          "canonical_net_median_bp": -24.396550790501262,
+          "current_net_median_bp": -24.206759910120752,
+          "delta_net_median_bp": 0.18979088038051017
+        }
+      },
+      "band_threshold": {
+        "bp35": {
+          "canonical_n": 366,
+          "current_n": 367,
+          "canonical_net_median_bp": -25.449349129711834,
+          "current_net_median_bp": -25.484467674512928,
+          "delta_net_median_bp": -0.035118544801093776
+        },
+        "bp40": {
+          "canonical_n": 156,
+          "current_n": 157,
+          "canonical_net_median_bp": -22.004222528876205,
+          "current_net_median_bp": -22.052568697729505,
+          "delta_net_median_bp": -0.04834616885329979
+        }
+      }
+    }
+  },
+  "execution": {
+    "equal": true,
+    "liquidity_equal": true,
+    "model_equal": true,
+    "events_block_equal_except_source": {
+      "below_adv_floor_measured": true,
+      "diagnostics": true,
+      "discard_details": true,
+      "discard_details_limit": true,
+      "discard_details_truncated": true,
+      "filter": true,
+      "high": true,
+      "low": true,
+      "n": true,
+      "not_passing_adv_proxy": true,
+      "note": true,
+      "unmeasured_adv": true
+    },
+    "data_gaps_equal": true,
+    "canonical_model_medians": {
+      "2000": 4.6337091762193126,
+      "25000": 37.36440075132812,
+      "100000": 113.24870743277442
+    },
+    "current_model_medians": {
+      "2000": 4.6337091762193126,
+      "25000": 37.36440075132812,
+      "100000": 113.24870743277442
+    },
+    "canonical_net_medians": {
+      "2000": 22.8101,
+      "25000": -26.09023779202233,
+      "100000": -89.45131814288521
+    },
+    "current_net_medians": {
+      "2000": 22.8101,
+      "25000": -26.09023779202233,
+      "100000": -89.45131814288521
+    }
+  },
+  "lake_delta": {
+    "hourly_rows": 322,
+    "daily_rows": 23,
+    "note": "the lake grew after the canonical tail snapshot; the 50-300 bp sample did not change"
+  },
+  "data_gaps_note": "data_gaps.bars counts raw 1h parquet rows across 46 files; data.hourly_rows counts aligned series in 23 symbols. They are different denominators, not a contradiction.",
+  "run_id_note": "run_id includes generated_at; use file sha256 and source_sha256 for content identity.",
+  "commands": {
+    "tail_current": "./.tools/uv run python tools/basis_tail_probe.py --json docs/evidence/basis-tails-2026-11-29-current.json",
+    "execution_current": "./.tools/uv run python tools/basis_execution_probe.py --tail-evidence docs/evidence/basis-tails-2026-11-29-current.json --json docs/evidence/basis-execution-2026-11-29-current.json"
+  },
+  "decision": {
+    "numbers_identical": true,
+    "requires_review": false,
+    "reason": "the 43 events, their fields, liquidity and model metrics are identical; only source hashes, run ids and secondary sensitivity/quality changed",
+    "canonical_preserved": true,
+    "update_policy": "read-only tool; canonical evidence is never overwritten",
+    "current_run_role": "reproduction with the current lake"
+  }
+}

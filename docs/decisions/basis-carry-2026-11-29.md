@@ -65,8 +65,27 @@ lado) **más 4 pb de slippage mínimo**, 34 pb. La amplitud media del basis es
 ~5,3 pb y su half-life es de un día: un trade de convergencia tendría que capturar
 más de seis veces la señal media solo para empatar. **La regla incondicional de
 estar siempre en basis no cubre costes.** No se probaron reglas de colas o
-dislocaciones grandes, así que no se declara que todo basis esté descartado; el
-basis se conserva como métrica de riesgo del carry, no como fuente de PnL
+dislocaciones grandes en esta evaluación, así que no se declara que todo basis
+esté descartado. Un estudio separado las probó después: las colas diarias
+tampoco cubren los 34 pb y las dislocaciones horarias con salida fija no dieron
+una regla robusta. La celda de 50 pb/8 h es post-hoc y su media positiva no es
+confirmación. Una salida por banda (±10 pb) o tope de 24 h deja mediana agregada positiva
+en el holdout y con coste estresado, pero el contraste pareado por entrada tiene
+mediana 0,0 pb, el lado bajo (33 de 35 eventos) queda en 0,0 pb, el lado alto
+tiene 3 eventos (la fija 50/8 tiene los mismos 3 con mediana +37,32 pb, mejor
+que +23,31 pb de la banda), acierta el 51,4 % y depende de cinco eventos. La
+mediana deja solo +8,17 pb sobre 34 pb. La revisión de ejecución no demuestra
+que el floor de 4 pb sea un coste real: la mediana de la razón spot/perp por
+evento es 14,5 % (cociente de medianas 10,8 %), 18/43 eventos tienen tick >1 pb
+y el modelo con ADV por pata da 4,63 pb a $2k y 37,36 pb a $25k; 33/43 quedan
+fuera de un filtro trailing de ADV con el proxy y no hay L2.
+Las celdas de 75 pb tienen mediana más alta, pero casi todo su resultado es del
+lado bajo con *borrow*. **No se pre-registra**: la línea de colas se cierra como hipótesis
+operable y el estudio queda como evidencia negativa. La referencia de reapertura
+es 75/8 (17 eventos, equilibrio 80,77 pb), condicionada a datos de ejecución; no
+es un candidato actual y el cierre no es permanente. Ver
+[basis en colas y dislocaciones](../studies/basis-tails-2026-11-29.md).
+El basis se conserva como métrica de riesgo del carry, no como fuente de PnL
 principal.
 
 ## Carry estático de los 89 días
@@ -113,9 +132,16 @@ es negativa y la mediana apenas positiva: **no hay evidencia de edge neto**. Los
 - **No** se abre un backtest histórico de funding ni se usa el modelo
   conservador como si fuera realizado.
 - **No** se abre una estrategia de basis incondicional: no pasa el hurdle de
-  costes. Las reglas de colas no se probaron y no se descartan por este análisis.
+  costes. Las colas diarias tampoco lo pasan. En dislocaciones horarias, la
+  salida fija solo muestra una media positiva en una celda post-hoc (50 pb/8 h);
+  la salida por banda deja mediana agregada positiva en el holdout, pero el
+  contraste pareado por entrada no muestra mejora típica, se apoya en 3 eventos
+  del lado alto, el lado bajo queda en 0,0 pb y la media depende de outliers; sin
+  confirmación. El estudio separado documenta el detalle y cierra la línea: no
+  se pre-registra ninguna celda de dislocación; 75/8 queda solo como referencia
+  de reapertura condicionada a datos de ejecución.
 - **Sí** se deja una línea separada **pre-registrada, prospectiva, paper y sin
-  capital**. No está activa: la primera observación válida empieza cuando exista
+  capital** (la de carry; la de colas se cierra). No está activa: la primera observación válida empieza cuando exista
   el colector y se registre la activación con el hash del pre-registro; los 89
   días quedan como diagnóstico y no cuentan como OOS.
 - La línea se cierra si no cumple los criterios del pre-registro; no se tunea ni
@@ -150,7 +176,8 @@ Los números salen de los Parquet del lake, sin descargas nuevas:
   incluye borrow (spot largo) ni financing de capital.
 
 El detalle operativo y las reglas congeladas están en el pre-registro. Este
-documento decide **si** se abre la línea; no implementa el colector.
+documento decide **si** se abre la línea; el colector paper vive en
+`src/pares/carry.py` y no activa la cohorte por sí solo.
 
 ```bash
 ./.tools/uv run python tools/basis_carry_probe.py \

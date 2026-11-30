@@ -1,8 +1,9 @@
 # Pares — Hoja de ruta propuesta
 
-*Actualizado: 2026-11-28 · propuesta; #2 y #3 cerrados, #4 y #5 con una
-primera corrida (ver [docs/studies/stability-2026-11-28.md](studies/stability-2026-11-28.md));
-#12 cerrada.*
+*Actualizado: 2026-11-29 · propuesta; #2 y #3 cerrados, #4 y #5 con dos
+corridas: la vigente es [stability-2026-11-29](studies/stability-2026-11-29.md)
+con gate de 5 d; la anterior queda como histórica con
+[errata](studies/stability-2026-11-28-errata.md). #12 cerrada.*
 
 Estado de partida: Fase 1 cerrada (lake de 3,9 años, gate de calidad PASS), tablero
 de lectura en `127.0.0.1:8088`, selección de pares por ventana (Fase 2, primer
@@ -50,7 +51,7 @@ días, **L** > 1 semana.
 | 12 | Panel de selección en la interfaz + API | S | — | no | **sí** |
 | 13 | Manifiesto de corridas + screening nocturno | S | — | §5.2 (parcial) | parcial |
 | 14 | Ledger SQLite + replay + paper trading | L | 1 | §5.2, §13 | no |
-| 15 | Exploratorio: baskets, basis-carry, cross-venue | M–L | 1 | §13.1 (Johansen) | parcial |
+| 15 | Exploratorio: baskets, basis-carry, cross-venue | M–L | 1 | §13.1 (Johansen) | pre-registrada (prospectiva) |
 
 ---
 
@@ -115,8 +116,9 @@ volcan en `config/strategy.yaml`, no en constantes.
 exigir bidireccionalidad; β divergente excluida. Corrida de referencia: 13
 símbolos (universo del diseño), 2023-01-01 + 180 d, **2 pares** (SOL–ADA,
 AVAX–DOT); NEAR–UNI queda fuera por el ADV de UNI y ETH–XRP por HL 7,9 d. El set
-es para esa ventana: la persistencia medida en el estudio pre-universo es 1/2
-de 41 y ninguno alcanza el 30 %, así que no se congela como cartera estable.
+es para esa ventana: en la corrida de estabilidad 2026-11-29 con el gate de 5 d
+y el universo por ventana, SOL–ADA aparece 1/41 y AVAX–DOT 1/41; ninguno alcanza
+el 30 %, así que no se congela como cartera estable.
 
 **Por qué.** El walk-forward hereda estas reglas y produciría una respuesta
 precisa a la pregunta equivocada. Es barato y cambia qué pares puede ver el OOS.
@@ -202,15 +204,22 @@ aleatorio y el walk-forward va a medir ruido con precisión. Es barato (41 × 13
 **Criterio de aceptación.** Tabla de persistencia y mapa de sensibilidad; una
 regla explícita de «par estable» (p. ej., aparece en ≥ 30 % de las ventanas).
 
-**Primera corrida (2026-11-28, pre-decisión con HL ≤ 30 d).** 41 ventanas, 15
-símbolos fijos: 34 pares distintos, ninguno en ≥ 30 % de las ventanas (máximo
-3/41); SOL–ADA 1/41, AVAX–DOT 2/41, NEAR–UNI 1/41, ETH–XRP 1/41. Jaccard entre
-vecinas no vacías 0,34; la grilla de 27 combinaciones no cambia el veredicto.
-Los conteos globales no son los del gate de 5 d ni los del universo actual. El
-argumento de HL ≤ 4,1 d solo cubre bajar el corte, no el filtro de universo:
-sacar símbolos cambia la familia BH y los pares testeados. Los conteos 1/2 de
-SOL–ADA y AVAX–DOT son pre-universo y no se citan como persistencia del set
-actual. ETH–XRP no está en el set y NEAR–UNI tampoco (UNI no pasa el ADV).
+**Primera corrida (2026-11-28, histórica pre-universo).** 41 ventanas, 15
+símbolos fijos y HL ≤ 30 d: 34 pares distintos, ninguno en ≥ 30 % de las
+ventanas (máximo 3/41). Se conserva en
+[`stability-2026-11-28-errata.md`](studies/stability-2026-11-28-errata.md) solo como
+comparación; no es la persistencia del set actual.
+
+**Segunda corrida (2026-11-29, gate de 5 d y universo por ventana).** 41
+ventanas, 23 símbolos declarados y filtro de listado/ADV al inicio de cada IS
+(unión efectiva 21; primera ventana 13). Resultado: 54 pares distintos,
+**ninguno en ≥30 %** (máximo DOT–ARB 4/41, 10 %; 4/18 = 22 % de las ventanas en
+que se testeó), 29/41 ventanas vacías y máximo 19 pares en una ventana. De 202
+pares testeados, 148 nunca pasaron; 8 combinaciones de la unión no llegaron a
+test. SOL–ADA 1/41, AVAX–DOT 1/41, NEAR–UNI 0/41 y ETH–XRP 0/41. Jaccard entre
+vecinas no vacías 0,24; el nulo produjo al menos un pase en 29/100 paneles (93
+pases). La persistencia sigue siendo negativa. El detalle está en
+[`stability-2026-11-29.md`](studies/stability-2026-11-29.md).
 
 ## 6. Riesgo de clúster/factor y construcción de cartera
 
@@ -250,9 +259,10 @@ resultado entre modelo conservador y realizado en las ventanas donde hay dato.
 
 **La cobertura real, medida en el lake:** OKX tiene funding del 2026-08-31 al
 2026-11-28 (89 días, 23 series); Gate solo BTC, del 2026-06-02 al 2026-11-28 (179
-días). **No hay funding realizado en 2023–2025.** De las 41 ventanas OOS, **2 lo
-tienen completo, 1 parcial y 38 no tienen nada**; ninguna tiene la IS completa
-cubierta (8 la tienen parcial en su tramo final, 33 ninguna). El modelo
+días). **No hay funding OKX antes del 2026-08-31** (tampoco en enero–agosto de
+2026); Gate sí tiene BTC desde junio. De las 41 ventanas OOS, **2 lo tienen
+completo, 1 parcial y 38 no tienen nada**; ninguna tiene la IS completa cubierta
+(2 la tienen parcial en su tramo final, 39 ninguna). El modelo
 conservador aditivo es la única opción para casi todo el backtest; la columna
 realizada existe solo en el tramo final y el proxy de Gate solo para BTC.
 
@@ -344,9 +354,11 @@ de git, hash de config, hash de datos, parámetros, universo y timestamp; extend
 el timer nocturno para correr `screen` sobre la ventana más reciente y archivar;
 un índice de reportes.
 
-**Por qué.** Reproducibilidad y archivo rodante. El reporte de calidad ya tiene
-`run_id`; el de screening no. Sin esto, comparar dos corridas es adivinar qué
-cambió, y la persistencia de #5 no se puede auditar.
+**Por qué.** Reproducibilidad y archivo rodante. El reporte de calidad, el screen,
+la estabilidad y el walk-forward ya escriben `meta.evidence.run_id`, hashes y una
+entrada en `docs/evidence/runs.jsonl`; falta el índice de reportes y el timer
+nocturno. Sin ese archivo rodante, comparar dos corridas sigue siendo más manual
+de lo necesario.
 
 **Criterio de aceptación.** Dos corridas con los mismos insumos producen el mismo
 hash de config y de datos y el mismo resultado (el `run_id` es distinto por
@@ -377,8 +389,30 @@ factor común que hoy domina la correlación. El basis/carry es otra línea de e
 con datos que ya están en el lake. Cross-venue mejora la calidad de datos y abre
 una pregunta distinta. Alto riesgo de que no haya edge; por eso va al final.
 
-**Criterio de aceptación.** Una nota de investigación con IS y OOS, no una feature
-de producción.
+**Criterio de aceptación.** Una nota descriptiva con cobertura y límites, más un
+pre-registro prospectivo; no exige IS/OOS histórico porque no hay funding
+suficiente, y no es una feature de producción.
+
+**Decisión 2026-11-29.** La regla incondicional de basis no cubre los costes y
+la cobertura de funding es corta, así que no hay backtest histórico defendible.
+Queda **solo** la línea de carry, prospectiva, paper, pre-registrada y no
+activa, separada del walk-forward de pares, con
+[pre-registro propio](preregistration-basis-carry.md); el carry reciente no
+muestra edge neto. Ver [la evaluación](decisions/basis-carry-2026-11-29.md).
+Las colas diarias y las dislocaciones horarias con salida fija no dieron una
+regla robusta que pague los costes; una salida por banda deja mediana agregada
+positiva en el holdout, pero el contraste pareado no muestra mejora típica, se
+apoya en muy pocos eventos del lado alto (la fija 50/8 tiene los mismos con
+mejor mediana) y no es confirmatoria.
+La revisión de ejecución no confirma el floor de 4 pb: la pata spot es más
+fina, el tick supera el floor en parte de los eventos y el modelo con ADV por
+pata empeora con el tamaño; con el proxy trailing, la mayoría no habría pasado
+el filtro de ADV (detalle en el estudio). **No se pre-registra: la línea
+se cierra como hipótesis operable y queda como evidencia negativa; 75/8 queda
+como referencia de reapertura condicionada a datos de ejecución**:
+[estudio](studies/basis-tails-2026-11-29.md). El experimento forward que define
+esos datos y la condición de reapertura está en el
+[pre-registro](preregistration-forward-execution.md).
 
 ---
 
