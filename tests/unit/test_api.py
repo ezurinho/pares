@@ -66,7 +66,7 @@ def test_index_has_the_selection_panel() -> None:
     screen = client.get("/static/screen.js").text
     assert 'id="screen-panel"' in text
     assert 'id="screen-window"' in text
-    assert "Selección de pares" in text
+    assert "Pair screening" in text
     assert "/api/screen" in app
     assert "window.ParesScreen.create" in app
     assert "window.ParesScreen = { create }" in screen

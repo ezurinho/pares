@@ -9,11 +9,11 @@
  */
 (() => {
   const STAGES = [
-    ["Símbolos", "symbols"],
-    ["Pares", "pairs_total"],
-    ["ρ ≥ 0,50", "pairs_corr"],
-    ["EG p ≤ 0,05", "eg_pass"],
-    ["BH q ≤ 0,10", "fdr_pass"],
+    ["Symbols", "symbols"],
+    ["Pairs", "pairs_total"],
+    ["ρ ≥ 0.50", "pairs_corr"],
+    ["EG p ≤ 0.05", "eg_pass"],
+    ["BH q ≤ 0.10", "fdr_pass"],
     ["OU", "ou_pass"],
     ["ADF/KPSS", "stationarity_pass"],
     ["Shortlist", "passed"],
@@ -66,14 +66,14 @@
       const betaPairs = pairs.filter((pair) => pair.flagged_for_beta === true).length;
       const dirPairs = pairs.filter((pair) => pair.direction_dependent === true).length;
       const bits = [];
-      if (!universe) bits.push("universo <b>no registrado</b>");
-      else if (universe.enabled === false) bits.push("universo <b>sin filtro</b>");
-      bits.push(`β flag etapa <b>${stages.beta_flagged ?? "—"}</b>`);
-      bits.push(`dir en shortlist <b>${stages.direction_dependent_passed ?? "—"}</b>`);
-      if (pairs.length === 0) bits.push("sin pares testeados");
+      if (!universe) bits.push("universe <b>not recorded</b>");
+      else if (universe.enabled === false) bits.push("universe <b>unfiltered</b>");
+      bits.push(`β flag stage <b>${stages.beta_flagged ?? "—"}</b>`);
+      bits.push(`dir in shortlist <b>${stages.direction_dependent_passed ?? "—"}</b>`);
+      if (pairs.length === 0) bits.push("no pairs tested");
       else if (pairFlagsRecorded) {
-        bits.push(`flags por par <b>${betaPairs} β / ${dirPairs} dir</b>`);
-      } else bits.push("β/dir por par <b>no registrados</b>");
+        bits.push(`flags per pair <b>${betaPairs} β / ${dirPairs} dir</b>`);
+      } else bits.push("β/dir per pair <b>not recorded</b>");
       meta.innerHTML = bits.map((bit) => `<span>${bit}</span>`).join("");
     }
 
@@ -89,7 +89,7 @@
           }
           if (pair.direction_dependent) {
             flags.push(
-              `<span class="tag dir" title="p(EG) reverso ${fmtP(pair.reverse_eg_p)}">dir</span>`,
+              `<span class="tag dir" title="reverse p(EG) ${fmtP(pair.reverse_eg_p)}">dir</span>`,
             );
           }
           const flagCell = flags.length ? flags.join("") : '<span class="muted">—</span>';
@@ -108,7 +108,7 @@
         })
         .join("");
       tbody.innerHTML =
-        rows || '<tr><td colspan="8" class="muted">Sin pares testeados en esta ventana.</td></tr>';
+        rows || '<tr><td colspan="8" class="muted">No pairs tested in this window.</td></tr>';
       scroll.scrollTop = previous;
     }
 
@@ -126,10 +126,10 @@
         body.hidden = true;
         empty.hidden = false;
         empty.textContent =
-          "No hay corridas de screening guardadas. Genera una con `pares screen --from … --save`.";
-        chip.textContent = "sin reporte";
+          "No saved screening runs. Generate one with `pares screen --from … --save`.";
+        chip.textContent = "no report";
         chip.className = "chip";
-        sub.textContent = "Sin JSON de screening en data/reports";
+        sub.textContent = "No screening JSON in data/reports";
         return null;
       }
 
@@ -138,9 +138,9 @@
       const stages = report.stages || {};
       const win = report.window || {};
       const chosenWindow = windows.find((item) => item.id === chosen);
-      const label = chosenWindow?.label || `${win.venue ?? ""} ${win.market ?? ""}`.trim() || "reporte";
-      sub.textContent = `${label} · guardado ${fmtDateTime(payload.saved_at)}`;
-      chip.textContent = stages.passed == null ? "shortlist —" : `${stages.passed} en shortlist`;
+      const label = chosenWindow?.label || `${win.venue ?? ""} ${win.market ?? ""}`.trim() || "report";
+      sub.textContent = `${label} · saved ${fmtDateTime(payload.saved_at)}`;
+      chip.textContent = stages.passed == null ? "shortlist —" : `${stages.passed} in shortlist`;
       chip.className = stages.passed ? "chip ok" : "chip";
 
       const pairs = [...(Array.isArray(report.pairs) ? report.pairs : [])]
@@ -156,12 +156,12 @@
     }
 
     function setLoading() {
-      chip.textContent = "cargando…";
+      chip.textContent = "loading…";
       chip.className = "chip";
     }
 
     function showError(message) {
-      chip.textContent = "sin datos";
+      chip.textContent = "no data";
       chip.className = "chip bad";
       empty.hidden = false;
       empty.textContent = message;

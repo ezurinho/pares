@@ -1,82 +1,85 @@
 # Pares
 
-Arbitraje estadístico sobre pares de cripto. Solo `paper`: no hay ninguna ruta de
-ejecución real en este repositorio, y `live_enabled` no puede activarse sin una
-aprobación explícita fuera de banda.
+Statistical arbitrage on crypto pairs. Paper only: there is no real execution
+path in this repository, and `live_enabled` cannot be turned on without explicit
+out-of-band approval.
 
-El proyecto está en construcción. Hoy existen la **Fase 1** (datos), el tablero de
-lectura, la **selección de pares por ventana** y un primer **walk-forward OOS**
-con costes, funding y benchmark nulo. La corrida inicial no muestra edge; el
-detalle está en [docs/studies/walkforward_okx_perp_2023-01-01_41w.md](docs/studies/walkforward_okx_perp_2023-01-01_41w.md).
+The project is under construction. Today it has **Phase 1** (data), the read-only
+dashboard, **window-based pair selection** and a first **OOS walk-forward** with
+costs, funding and a null benchmark. The initial run shows no edge; the details
+are in [docs/studies/walkforward_okx_perp_2023-01-01_41w.md](docs/studies/walkforward_okx_perp_2023-01-01_41w.md).
 
-## Qué hace hoy
+## What it does today
 
-- Descarga velas de 1 h de spot y perp en OKX, y una segunda fuente (Gate) para
-  BTC como control cruzado de precios, con reanudación idempotente.
-- Guarda todo en un lake Parquet inmutable (`data/lake/...`) con escritura atómica
-  y deduplicado por `open_ts`.
-- Pasa un gate de calidad: cobertura, huecos, duplicados, barras planas,
-  alineación a la grilla, *funding* (tolera una liquidación perdida) y divergencia
-  entre venues. Los outliers se miden y se reportan, pero no bloquean la admisión.
-- Sirve un tablero local en `127.0.0.1:8088` con precios, funding, base entre
-  venues y el estado de cada serie.
-- Dibuja la **red de pares**: correlación de retornos diarios entre los 23
-  símbolos, calculada del lake, con el ranking de los pares más acoplados.
-- Sirve el panel de **selección de pares**: embudo, tabla con β, β_TLS, q,
-  half-life, ADF/KPSS y flags, y selector de reporte por ventana. Lee el JSON
-  de screening vía `/api/screen`; si no hay corrida guardada, lo dice.
-- Selecciona pares por ventana con el pipeline de la Fase 2: pre-filtro de
-  correlación diaria, Engle-Granger, ajuste OU con half-life, confirmación
-  ADF/KPSS del spread, chequeo de `β_OLS` contra `β_TLS` y corrección de
-  Benjamini-Hochberg sobre todos los pares evaluados. Deja un JSON con cada par
-  y cada etapa en `data/reports/`.
-- Filtra el universo de cada ventana con la regla del diseño: snapshot de
-  `instruments` de OKX (`listTime`, tick, lot, `ctVal`), listado ≥365 d, ADV
-  30 d del perp ≥25 M USD y spot+perp disponibles. El reporte incluye el
-  universo usado y el motivo de cada exclusión.
+- Downloads 1 h spot and perp candles from OKX, plus a second source (Gate) for
+  BTC as a cross-venue price control, with idempotent resume.
+- Stores everything in an immutable Parquet lake (`data/lake/...`) with atomic
+  writes and deduplication by `open_ts`.
+- Runs a quality gate: coverage, gaps, duplicates, flat bars, grid alignment,
+  *funding* (one missed settlement is tolerated) and cross-venue divergence.
+  Outliers are measured and reported, but they do not block admission.
+- Serves a local dashboard at `127.0.0.1:8088` with prices, funding, cross-venue
+  basis and the state of every series.
+- Draws the **pair network**: daily-return correlation across the 23 symbols,
+  computed from the lake, with a ranking of the most coupled pairs.
+- Serves the **pair selection** panel: funnel, table with β, β_TLS, q,
+  half-life, ADF/KPSS and flags, and a report selector by window. It reads the
+  screening JSON through `/api/screen`; if no run is stored, it says so.
+- Selects pairs per window with the Phase 2 pipeline: daily-correlation
+  pre-filter, Engle-Granger, OU fit with half-life, ADF/KPSS confirmation of the
+  spread, a check of `β_OLS` against `β_TLS` and Benjamini-Hochberg correction
+  across every pair evaluated. It writes a JSON with every pair and every stage
+  to `data/reports/`.
+- Filters each window's universe with the design rule: OKX `instruments`
+  snapshot (`listTime`, tick, lot, `ctVal`), listing ≥365 d, 30 d perp ADV
+  ≥25M USD and spot+perp available. The report includes the universe used and
+  the reason for every exclusion.
 
-Sin datos inventados: si una serie no existe, el tablero lo dice.
+No invented data: if a series does not exist, the dashboard says so.
 
-![Red de pares del tablero](docs/network.png)
+![Pair network from the dashboard](docs/network.png)
 
-*23 símbolos y 54 enlaces a 90 días, con el ranking de los pares más acoplados.*
+*23 symbols and 54 links over 90 days, with the ranking of the most coupled
+pairs.*
 
-La captura se regenera con `make screenshot`, con el tablero corriendo; la
-primera vez descarga un Chromium headless (~280 MB) fuera del proyecto.
+The screenshot is regenerated with `make screenshot`, with the dashboard
+running; the first run downloads a headless Chromium (~280 MB) outside the
+project.
 
-## Arranque
+## Getting started
 
-Requiere Python 3.12 y [uv](https://docs.astral.sh/uv/):
+Requires Python 3.12 and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 ```bash
-uv sync --extra dev                 # dependencias
+uv sync --extra dev                 # dependencies
 uv run pares backfill --from 2023-01-01 --timeframe 1h
 uv run pares verify-data
-uv run pares instruments            # snapshot de instruments para el filtro
+uv run pares instruments            # instruments snapshot for the filter
 uv run pares screen --from 2023-01-01 --days 180
 uv run pares serve                  # http://127.0.0.1:8088
 uv run pytest
 ```
 
-`screen` aplica el filtro de universo por defecto; `--no-universe-filter` corre
-sin él para diagnóstico y `--snapshot` elige un snapshot concreto. `pares
-instruments --venue gate` guarda el segundo snapshot (Gate no publica `listTime`;
-sirve para tick/lot/ctVal).
+`screen` applies the universe filter by default; `--no-universe-filter` runs
+without it for diagnosis and `--snapshot` picks a specific snapshot. `pares
+instruments --venue gate` stores the second snapshot (Gate does not publish
+`listTime`; it is used for tick/lot/ctVal).
 
-`make test`, `make verify`, `make screen` y `make serve` hacen lo mismo. Si `uv`
-no está en el `PATH`, el Makefile usa `./.tools/uv` cuando existe.
+`make test`, `make verify`, `make screen` and `make serve` do the same. If `uv`
+is not on `PATH`, the Makefile uses `./.tools/uv` when it exists.
 
-`backfill` es reanudable: se puede cortar y relanzar sin duplicar ni perder lo
-descargado. `--symbols BTC,ETH` limita el universo; `--venue gate` cambia la fuente.
+`backfill` is resumable: it can be stopped and restarted without duplicating or
+losing downloaded data. `--symbols BTC,ETH` limits the universe; `--venue gate`
+changes the source.
 
-### Corrida nocturna
+### Nightly run
 
-`deploy/systemd/` trae un timer de usuario que actualiza el lake y vuelve a pasar
-el gate cada noche. Es lo que mantiene el tablero al día sin intervención:
+`deploy/systemd/` ships a user timer that refreshes the lake and runs the gate
+again every night. It is what keeps the dashboard current without intervention:
 
 ```bash
 mkdir -p ~/.config/systemd/user
@@ -86,199 +89,201 @@ systemctl --user enable --now pares-nightly.timer
 systemctl --user list-timers pares-nightly.timer
 ```
 
-El lake y los reportes viven en `data/`, fuera de git: un clon limpio arranca con
-el lake vacío y lo llena con `backfill`.
+The lake and reports live in `data/`, outside git: a clean clone starts with an
+empty lake and fills it with `backfill`.
 
-## Diseño
+## Design
 
 ```
-config/         settings, universe (23 símbolos), costs, strategy
+config/         settings, universe (23 symbols), costs, strategy
 src/pares/
-  venues/       OKX y Gate: límites, paginación, parseo
-  lake/         writer atómico, reader por rango
-  quality/      gate de admisión y reporte
-  api/          API de solo lectura para el tablero
-  evidence.py   inventario, freeze, hashes y registro de corridas
-  shadow.py     cohortes prospectivas y liquidación paper
-  backtest/positive_control.py  control sintético del motor
-web/            tablero sin build: HTML, CSS y JS nativo + uPlot
-docs/evidence/  freeze activo, archivo histórico y runs.jsonl
-data/           lake, reportes y ledger (fuera de git)
+  venues/       OKX and Gate: limits, pagination, parsing
+  lake/         atomic writer, range reader
+  quality/      admission gate and report
+  api/          read-only API for the dashboard
+  evidence.py   inventory, freeze, hashes and run registry
+  shadow.py     prospective cohorts and paper settlement
+  backtest/positive_control.py  synthetic engine control
+web/            build-free dashboard: HTML, CSS and native JS + uPlot
+docs/evidence/  active freeze, historical archive and runs.jsonl
+data/           lake, reports and ledger (outside git)
 ```
 
-Reglas del sistema, fijadas en `config/strategy.yaml`:
+System rules, fixed in `config/strategy.yaml`:
 
-| Regla | Valor |
+| Rule | Value |
 | --- | --- |
-| Entrada | `\|z\| ≥ 2,0` |
-| Salida | `\|z\| ≤ 0,5` |
-| Stop | `\|z\| ≥ 3,5` |
-| Time-stop | 7 días |
-| Pares simultáneos | 5 |
-| Kill por drawdown | 1.000 USD (5 % de 20.000) |
-| Gate estadístico | Hurst off · HL ≤ 5 d (techo 8 d) · EG A→B · β divergente excluida ([detalle](docs/decisions/gate-2026-11-28.md)) |
-| Universo | listado ≥365 d · ADV 30 d ≥25 M USD · spot+perp ([detalle](docs/roadmap.md#3-universo-por-liquidez-y-listado)) |
+| Entry | `\|z\| ≥ 2.0` |
+| Exit | `\|z\| ≤ 0.5` |
+| Stop | `\|z\| ≥ 3.5` |
+| Time-stop | 7 days |
+| Simultaneous pairs | 5 |
+| Drawdown kill | 1,000 USD (5 % of 20,000) |
+| Statistical gate | Hurst off · HL ≤ 5 d (cap 8 d) · EG A→B · divergent β excluded ([detail](docs/decisions/gate-2026-11-28.md)) |
+| Universe | listing ≥365 d · 30 d ADV ≥25M USD · spot+perp ([detail](docs/roadmap.md#3-universo-por-liquidez-y-listado)) |
 
-La neutralidad es dollar-neutral; el beta se estima en la ventana IS y se congela
-para el OOS. Los costes incluyen fees maker/taker, slippage, funding y borrow
+Neutrality is dollar-neutral; beta is estimated on the IS window and frozen for
+the OOS. Costs include maker/taker fees, slippage, funding and borrow
 (`config/costs.yaml`).
 
-## Hoja de ruta
+## Roadmap
 
-Las ideas de seguimiento, ordenadas por valor —del walk-forward con costes al
-panel de selección en el tablero— están en [docs/roadmap.md](docs/roadmap.md).
-El resto de la lista sigue siendo propuesta; #1, #4 y #5 ya tienen una primera
-corrida y #12 está cerrada.
+The follow-up ideas, ordered by value—from the walk-forward with costs to the
+selection panel on the dashboard—are in [docs/roadmap.md](docs/roadmap.md). The
+rest of the list is still a proposal; #1, #4 and #5 already have a first run and
+#12 is closed.
 
-## Estudios
+## Studies
 
-- [Estabilidad 2026-11-29 (gate 5 d y universo actual)](docs/studies/stability-2026-11-29.md):
-  41 ventanas IS con el filtro de listado/ADV por ventana, persistencia,
-  Jaccard, sensibilidad, nulo con factor común y potencia. La corrida vigente
-  deja 54 pares distintos, ninguno en ≥30 % de las ventanas, 29/41 vacías y
-  148/202 pares testeados que nunca pasaron; el JSON está en
+- [Stability 2026-11-29 (5 d gate and current universe)](docs/studies/stability-2026-11-29.md):
+  41 IS windows with the listing/ADV filter per window, persistence, Jaccard,
+  sensitivity, a common-factor null and power. The current run leaves 54
+  distinct pairs, none in ≥30 % of the windows, 29/41 empty and 148/202 tested
+  pairs that never passed; the JSON is in
   `data/reports/stability_okx_perp_2023-01-01_41w_universe.json`.
-- [Estudio previo de estabilidad (pre-universo, con errata)](docs/studies/stability-2026-11-28-errata.md):
-  corrida histórica de 15 símbolos fijos y HL ≤30 d; el original se conserva
-  para el pre-registro y la errata explica por qué no decide la persistencia.
-- [Repetición de estabilidad 2026-11-29](docs/decisions/stability-rerun-2026-11-29.md):
-  alcance de la corrida con gate de 5 d, resultado negativo y relación con el
-  pre-registro de autopsia.
-- [Basis y funding carry 2026-11-29](docs/decisions/basis-carry-2026-11-29.md):
-  evaluación separada; la regla incondicional y las colas diarias no cubren los
-  costes y la cobertura de funding es corta, así que la línea de carry queda
-  prospectiva, paper, pre-registrada y no activa con
-  [pre-registro propio](docs/preregistration-basis-carry.md).
-- [Basis en colas y dislocaciones 2026-11-29](docs/studies/basis-tails-2026-11-29.md):
-  diagnóstico separado; las colas diarias no pagan 34 pb y las dislocaciones
-  horarias con salida fija no son una regla robusta. Una salida por banda deja
-  mediana agregada positiva en el holdout, pero el contraste pareado por entrada
-  no muestra mejora típica, se apoya en muy pocos eventos del lado alto (la
-  fija 50/8 tiene los mismos con mejor mediana) y el lado bajo no tiene colchón;
-  sigue siendo post-hoc y no es confirmación. La revisión de ejecución no confirma el
-  floor de 4 pb: la pata spot es mucho más fina que la del perp, una parte
-  grande de los eventos tiene tick mayor que un fill y el slippage con ADV por
-  pata crece con el tamaño; con el proxy trailing, la mayoría de los eventos no
-  habría pasado el filtro de ADV. Los números están en el estudio. **No se
-  pre-registra: la línea se cierra como hipótesis operable y queda como
-  evidencia negativa; 75/8 queda como referencia de reapertura condicionada a
-  datos de ejecución.** No se mezcla con el carry.
-- [Pre-registro cerrado de la autopsia del walk-forward](docs/preregistration-autopsy.md):
-  cinco diagnósticos de lectura sobre la evidencia existente, reglas de decisión
-  y regla de archivo. No autoriza variantes nuevas.
+- [Earlier stability study (pre-universe, with errata)](docs/studies/stability-2026-11-28-errata.md):
+  a historical run with 15 fixed symbols and HL ≤30 d; the original is kept for
+  the pre-registration and the errata explains why it does not decide
+  persistence.
+- [Stability rerun 2026-11-29](docs/decisions/stability-rerun-2026-11-29.md):
+  scope of the run with the 5 d gate, the negative result and its relation to
+  the autopsy pre-registration.
+- [Basis and funding carry 2026-11-29](docs/decisions/basis-carry-2026-11-29.md):
+  a separate evaluation; the unconditional rule and daily tails do not cover
+  costs and funding coverage is short, so the carry line remains prospective,
+  paper, pre-registered and inactive with its
+  [own pre-registration](docs/preregistration-basis-carry.md).
+- [Basis in tails and dislocations 2026-11-29](docs/studies/basis-tails-2026-11-29.md):
+  a separate diagnosis; daily tails do not pay 34 bp and hourly dislocations
+  with a fixed exit are not a robust rule. A band exit leaves a positive
+  aggregate median in the holdout, but the paired per-entry contrast shows no
+  typical improvement, relies on very few high-side events (the fixed 50/8 has
+  the same with a better median) and the low side has no cushion; it remains
+  post-hoc and is not confirmation. The execution review does not confirm the
+  4 bp floor: the spot leg is much thinner than the perp leg, a large share of
+  events has a tick larger than a fill, and slippage with per-leg ADV grows with
+  size; with the trailing proxy, most events would not have passed the ADV
+  filter. The numbers are in the study. **It is not pre-registered: the line is
+  closed as an operable hypothesis and remains negative evidence; 75/8 remains
+  a re-opening reference conditional on execution data.** It is not mixed with
+  carry.
+- [Closed pre-registration of the walk-forward autopsy](docs/preregistration-autopsy.md):
+  five read-only diagnostics on existing evidence, decision rules and an
+  archive rule. It does not authorize new variants.
 
-## Control positivo del motor
+## Engine positive control
 
-Antes de interpretar el walk-forward real, el motor debe recuperar un edge que
-sabemos que está ahí. El control genera un panel sintético determinista con un
-par A–B cointegrado (β=1, half-life 2 d), lo pasa por el **mismo screen** y lo
-simula con el **mismo motor y costes**:
+Before interpreting the real walk-forward, the engine must recover an edge we
+know is there. The control builds a deterministic synthetic panel with a
+cointegrated A–B pair (β=1, half-life 2 d), sends it through the **same screen**
+and simulates it with the **same engine and costs**:
 
 ```bash
 pares positive-control
 ```
 
-El panel cruza el pipeline real, no una copia: snapshot de instruments, reglas
-de universo, `prepare_windows`, `daily_closes`, screen, `load_market` y el mismo
-engine con kill activo. Usa por defecto el plan real de 41 ventanas × 30 d OOS,
-con 180 d IS y paso de 30 d; `pares walkforward` le pasa además su plan efectivo,
-su mercado y su estado de `--kill/--no-kill`, y el control ejecuta `run_study`
-con base, estrés, delay y bootstrap. `--seed` permite repetirlo con otra semilla
-y `--no-save` evita escribir el JSON. El comando independiente usa el plan
-completo por defecto.
+The panel crosses the real pipeline, not a copy: instruments snapshot, universe
+rules, `prepare_windows`, `daily_closes`, screen, `load_market` and the same
+engine with kill enabled. By default it uses the real plan of 41 windows × 30 d
+OOS, with 180 d IS and a 30 d step; `pares walkforward` also passes its effective
+plan, its market and its `--kill/--no-kill` state, and the control runs
+`run_study` with base, stress, delay and bootstrap. `--seed` repeats it with
+another seed and `--no-save` avoids writing the JSON. The standalone command
+uses the full plan by default.
 
-El control exige que A–B pase el gate en la mayoría de las ventanas (y que no
-aparezcan pares ajenos en ningún shortlist), que β y la half-life se recuperen,
-que haya al menos 10 trades, que el neto supere costes, que el kill no se
-dispare y que el resultado siga positivo con slippage estresado. Comprueba que
-cada fill sea el open de su propia barra (no el close de la señal) y muta todas
-las barras desde la última entrada exigiendo que **ninguna** entrada cambie de
-timestamp ni de z. El panel sin el edge plantado no debe seleccionar A–B ni
-producir operaciones. El JSON queda en `data/reports/controls/` y no entra en
-el inventario de trials. Los planes que no son la referencia 41×30 perp se
-marcan como **diagnóstico** y no se presentan como autopsia certificada.
+The control requires A–B to pass the gate in most windows (and no foreign pair
+to appear in any shortlist), β and the half-life to be recovered, at least 10
+trades, net above costs, the kill not to fire and the result to remain positive
+under stressed slippage. It checks that every fill is the open of its own bar
+(not the close of the signal) and mutates every bar after the last entry,
+requiring that **no** entry changes timestamp or z. The panel without the
+planted edge must not select A–B or produce trades. The JSON is written to
+`data/reports/controls/` and does not enter the trial inventory. Plans that are
+not the 41×30 perp reference are marked as **diagnostic** and are not presented
+as a certified autopsy.
 
-Si el control falla, `pares walkforward` se detiene antes de leer el lake y la
-autopsia real **no se interpreta**. Cuando pasa, el resultado del control se
-guarda dentro del payload del walk-forward (`positive_control`) y se imprime en
-la sección «Control positivo sintético» del Markdown, para que el reporte real
-sea auditable junto con el OOS. El control no lee el lake, no toca el registro
-de evidencia y no envía órdenes.
+If the control fails, `pares walkforward` stops before reading the lake and the
+real autopsy **is not interpreted**. When it passes, the control result is
+stored inside the walk-forward payload (`positive_control`) and printed in the
+“Synthetic positive control” section of the Markdown, so the real report is
+auditable together with the OOS. The control does not read the lake, does not
+touch the evidence registry and does not send orders.
 
-## Evidencia limpia (paper)
+## Clean evidence (paper)
 
-El paquete de evidencia no cambia el gate, el universo ni la estrategia:
+The evidence package does not change the gate, the universe or the strategy:
 
 ```bash
-pares evidence freeze          # fija YAML, código y docs/preregistration.md
-pares evidence verify          # detecta cambios de configuración o código
-pares evidence inventory       # cuenta trials y procedencia en data/reports/
+pares evidence freeze          # pins YAML, code and docs/preregistration.md
+pares evidence verify          # detects configuration or code changes
+pares evidence inventory       # counts trials and provenance in data/reports/
 
-# abrir una cohorte nueva en la frontera, antes del primer cierre OOS
-pares evidence shadow open --start "<fecha-de-corte>"
-pares evidence shadow settle   # solo liquida cuando la ventana ya cerró
-pares evidence shadow book     # prospectivas y ensayos, separados
+# open a new cohort at the frontier, before the first OOS close
+pares evidence shadow open --start "<cutoff-date>"
+pares evidence shadow settle   # settles only after the window has closed
+pares evidence shadow book     # prospective runs and rehearsals, separated
 ```
 
-`freeze` escribe `docs/evidence/freeze.json` y un archivo histórico en
-`docs/evidence/freezes/`. El shadow exige que el freeze sea anterior al inicio
-OOS y que no exista ninguna barra OOS observada al abrir; una ventana pasada
-solo se puede ensayar con `--allow-complete`, queda marcada como `rehearsal` y
-no entra en los totales prospectivos. Cada reporte nuevo guarda hashes de
-configuración, código, archivos del lake y pre-registro, y se anota en el
-registro append-only `docs/evidence/runs.jsonl`. Los reportes viejos sin esos
-hashes se muestran como sin procedencia, no se completan retroactivamente. Todo
-sigue en `paper`: no hay ruta de órdenes reales.
+`freeze` writes `docs/evidence/freeze.json` and a historical file in
+`docs/evidence/freezes/`. Shadow requires the freeze to predate the OOS start
+and no observed OOS bar at open; a past window can only be rehearsed with
+`--allow-complete`, is marked as `rehearsal` and does not enter prospective
+totals. Every new report stores hashes of the configuration, code, lake files
+and pre-registration, and is recorded in the append-only
+`docs/evidence/runs.jsonl` registry. Old reports without those hashes are shown
+as having no provenance and are not filled in retroactively. Everything remains
+in `paper`: there is no real order path.
 
-## Carry paper (pre-registrado)
+## Carry paper (pre-registered)
 
-La línea de carry spot/perp tiene su propio pre-registro y no comparte el
-walk-forward de pares. El colector es de bajo costo: lee solo el lake local, no
-descarga datos, no abre posiciones y no envía órdenes.
+The spot/perp carry line has its own pre-registration and does not share the
+pair walk-forward. The collector is low-cost: it reads only the local lake, does
+not download data, does not open positions and does not send orders.
 
 ```bash
 pares carry status
-pares carry collect --dry-run          # calcula sin escribir
-pares carry collect                    # preflight si no hay activación
+pares carry collect --dry-run          # computes without writing
+pares carry collect                    # preflight when there is no activation
 ```
 
-Mientras no exista `docs/evidence/carry-activation.json`, las marcas van a
-`data/carry/preflight/marks.jsonl` y son diagnóstico, no observaciones de la
-cohorte. La activación se escribe solo con un comando explícito y `--confirm`:
+While `docs/evidence/carry-activation.json` does not exist, marks go to
+`data/carry/preflight/marks.jsonl` and are diagnostic, not cohort observations.
+Activation is written only by an explicit command with `--confirm`:
 
 ```bash
 pares carry activate --first-data-ts 2026-12-07T00:00:00Z --confirm
 ```
 
-Ese comando no se ejecutó: la cohorte sigue `preregistered`. La activación exige
-un lunes 00:00 UTC, checkout limpio, pre-registro con hash estable y al menos una
-serie con cobertura de funding ≥95 %. Con activación, las marcas oficiales van a
-`data/carry/cohort/marks.jsonl`; una marca anterior a `first_data_ts` se rechaza.
-Cada marca guarda `funding_expected` y `funding_actual` como conteos de pagos en
-la ventana diaria; la tasa realizada se conserva aparte en `funding_rate_sum`.
-Además incluye `run_id`, `commit` y hashes de la configuración y de los archivos
-del lake usados. Cada corrida deja un manifiesto en `data/carry/<fase>/runs/` y
-una entrada en `docs/evidence/runs.jsonl`; las de preflight se marcan como no
-pre-registradas. Como la activación exige un checkout limpio, ese registro debe
-estar commiteado antes de activar. Si una corrida encontró un
-`coverage_gap` porque el lake aún no tenía un precio, una corrida posterior con
-el dato real lo completa y anota `revision`; una marca completa no se sobrescribe.
+That command has not been run: the cohort remains `preregistered`. Activation
+requires a Monday 00:00 UTC, a clean checkout, a pre-registration with a stable
+hash and at least one series with funding coverage ≥95 %. With activation,
+official marks go to `data/carry/cohort/marks.jsonl`; a mark before
+`first_data_ts` is rejected. Every mark stores `funding_expected` and
+`funding_actual` as payment counts in the daily window; the realized rate is
+kept separately in `funding_rate_sum`. It also includes `run_id`, `commit` and
+hashes of the configuration and lake files used. Every run leaves a manifest in
+`data/carry/<phase>/runs/` and an entry in `docs/evidence/runs.jsonl`; preflight
+runs are marked as not pre-registered. Because activation requires a clean
+checkout, that registry must be committed before activating. If a run found a
+`coverage_gap` because the lake did not yet have a price, a later run with the
+real data completes it and records a `revision`; a complete mark is not
+overwritten.
 
-## Límites verificados de las fuentes
+## Verified source limits
 
-Comprobados contra la API en vivo, no contra la documentación:
+Checked against the live API, not against the documentation:
 
-- OKX: 300 velas por request, 20 req/2 s, *funding* de 3 meses.
-- Gate: 999 puntos por request en spot, *funding* de 180 días (limita la
-  antigüedad de `from`, no el ancho del rango), 2.000 puntos en futuros.
-- El intervalo de *funding* no es fijo: hay contratos de 4 h y de 8 h, así que se
-  infiere de los datos.
+- OKX: 300 candles per request, 20 req/2 s, *funding* for 3 months.
+- Gate: 999 points per request on spot, *funding* for 180 days (it limits the
+  age of `from`, not the width of the range), 2,000 points on futures.
+- The *funding* interval is not fixed: there are 4 h and 8 h contracts, so it is
+  inferred from the data.
 
-## Alcance
+## Scope
 
-Esto es investigación, no una recomendación de inversión. El sistema se detiene en
-`paper` hasta que el OOS y una corrida en vivo sobre el VPS lo validen.
+This is research, not an investment recommendation. The system stops at
+`paper` until the OOS and a live run on the VPS validate it.
 
-## Licencia
+## License
 
-MIT. Ver [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
