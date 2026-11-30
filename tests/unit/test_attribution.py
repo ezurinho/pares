@@ -4,6 +4,9 @@ from pathlib import Path
 import pytest
 
 AUTHOR = "co-authored-by: ezurinho <300234059+ezurinho@users.noreply.github.com>"
+IDENTITIES = {
+    "ezurinho <300234059+ezurinho@users.noreply.github.com>",
+}
 
 
 def test_history_has_no_external_attribution() -> None:
@@ -15,6 +18,16 @@ def test_history_has_no_external_attribution() -> None:
         capture_output=True,
         text=True,
     ).stdout
+    identities = subprocess.run(
+        ["git", "log", "--all", "--format=%an <%ae>%n%cn <%ce>"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    for identity in identities.splitlines():
+        if identity.strip() and identity.strip().lower() not in IDENTITIES:
+            pytest.fail(f"unexpected commit identity: {identity.strip()}")
+
     for message in log.split("\x00"):
         for line in message.splitlines():
             text = line.strip().lower()
