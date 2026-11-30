@@ -8,7 +8,7 @@ import pytest
 
 from pares.backtest.costs import CostModel
 from pares.backtest.metrics import annualized_sharpe, daily_returns, trade_stats
-from pares.backtest.runner import run_null, run_study, study_payload
+from pares.backtest.runner import render_markdown, run_null, run_study, study_payload
 from pares.backtest.walkforward import (
     EngineParams,
     Trade,
@@ -250,6 +250,57 @@ def test_future_prices_do_not_change_the_entry_decision() -> None:
     assert first.trades >= 1 and second.trades >= 1
     assert first.trade_list[0].entry_ts == second.trade_list[0].entry_ts
     assert first.trade_list[0].entry_z == second.trade_list[0].entry_z
+
+
+def test_entry_fill_uses_next_bar_open_when_open_differs_from_close() -> None:
+    rows = [
+        (100.0, 100.0, 100.0, 100.0),
+        (100.0, 112.0, 100.0, 100.0),
+        (110.0, 112.0, 100.0, 100.0),
+        (112.0, 100.0, 100.0, 100.0),
+        (100.0, 100.0, 100.0, 100.0),
+        (100.0, 100.0, 100.0, 100.0),
+    ]
+    frame = pd.DataFrame(
+        [
+            {
+                "open_ts": BASE + index * HOUR,
+                "open_a": open_a,
+                "close_a": close_a,
+                "open_b": open_b,
+                "close_b": close_b,
+                "open": open_a,
+                "close": close_a,
+            }
+            for index, (open_a, close_a, open_b, close_b) in enumerate(rows)
+        ]
+    )
+    pair = SimPair(
+        a="A",
+        b="B",
+        beta=1.0,
+        q=0.05,
+        half_life_is_days=3.0,
+        mu=0.0,
+        sigma=0.05,
+        frame=frame,
+        adv_a=25_000_000.0,
+        adv_b=25_000_000.0,
+    )
+    result = simulate_window(
+        _window(frame),
+        (pair,),
+        engine=_engine(),
+        costs=_costs(),
+        funding=FundingTable({}),
+        start_equity_micro=20_000_000_000,
+        mode="strategy",
+        rng=np.random.default_rng(1),
+    )
+    assert result.trades == 1
+    trade = result.trade_list[0]
+    assert trade.entry_open_a == pytest.approx(110.0)
+    assert trade.entry_open_b == pytest.approx(100.0)
 
 
 def test_funding_coverage_rejects_a_gap_between_settlements() -> None:
@@ -515,6 +566,56 @@ def test_study_payload_contains_base_stress_null_and_bootstrap() -> None:
     assert "benchmark" in payload
     assert all("selected" not in window for window in payload["windows"])
     assert any("gate y el universo" in limit for limit in payload["limits"])
+    with_control = study_payload(
+        study,
+        costs=_costs(),
+        engine=_engine(),
+        positive_control={"kind": "positive_control", "passed": True},
+    )
+    assert with_control["positive_control"] == {
+        "kind": "positive_control",
+        "passed": True,
+    }
+
+
+def test_render_markdown_includes_the_positive_control() -> None:
+    window, market = _study_inputs()
+    plan = WalkForwardPlan(
+        start_ms=BASE, windows=1, is_days=30, oos_days=1, step_days=1
+    )
+    study = run_study(
+        [window],
+        market,
+        plan=plan,
+        engine=_engine(),
+        costs=_costs(),
+        funding=FundingTable({}),
+        null_reps=0,
+        bootstrap_reps=20,
+        bootstrap_block_days=1,
+        seed=5,
+    )
+    payload = study_payload(study, costs=_costs(), engine=_engine())
+    payload["positive_control"] = {
+        "passed": True,
+        "real_autopsy_interpretable": True,
+        "synthetic": {"windows": 1, "oos_days": 30, "is_days": 180, "seed": 7},
+        "selection": {"selected_windows": [0]},
+        "engine": {
+            "net_usd": 100.0,
+            "trades": 10,
+            "sharpe": 1.5,
+            "stress_net_usd": 90.0,
+            "kill_passed": True,
+        },
+        "checks": [
+            {"label": "control", "passed": True, "detail": "ok"}
+        ],
+    }
+    text = render_markdown(payload)
+    assert "## Control positivo sintético" in text
+    assert "autopsia real interpretable" in text
+    assert "| control | pasa | ok |" in text
 
 
 def test_daily_returns_are_finite_and_bootstrap_is_stable() -> None:

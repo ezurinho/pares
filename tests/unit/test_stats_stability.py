@@ -14,6 +14,7 @@ from pares.stats.screen import (
 from pares.stats.stability import (
     _screen_panel,
     adjacent_jaccard,
+    default_report_filename,
     fit_factor_model,
     independent_walk_placebo,
     jaccard,
@@ -23,6 +24,7 @@ from pares.stats.stability import (
     persistence,
     power_curve,
     render_markdown,
+    run_selections,
     sensitivity_grid,
     simulate_factor_panel,
     walkforward_power,
@@ -71,6 +73,58 @@ def test_window_specs_reject_short_windows() -> None:
         window_specs(0, windows=1, is_days=10, step_days=30)
 
 
+def test_default_report_filename_separates_universe_run() -> None:
+    assert default_report_filename(
+        "okx", "perp", "2023-01-01", 41, universe_filter=False
+    ) == "stability_okx_perp_2023-01-01_41w.json"
+    assert default_report_filename(
+        "okx", "perp", "2023-01-01", 41, universe_filter=True
+    ) == "stability_okx_perp_2023-01-01_41w_universe.json"
+
+
+def test_run_selections_accepts_one_universe_per_window() -> None:
+    params = ScreenParams(
+        min_corr=0.3,
+        min_obs=150,
+        min_half_life_days=0.5,
+        max_half_life_days=90,
+        adf_kpss_ceiling_days=90,
+    )
+    levels = _levels(n=240, symbols=("AAA", "BBB", "CCC", "DDD"))
+    start_ms = int(levels.index[0].timestamp() * 1000)
+    specs = window_specs(start_ms, windows=2, is_days=180, step_days=30)
+    selections, pools = run_selections(
+        levels,
+        params,
+        specs,
+        universe=("AAA", "BBB", "CCC", "DDD"),
+        universes=[("AAA", "BBB"), ("AAA", "CCC")],
+    )
+    assert [selection.universe for selection in selections] == [
+        ("AAA", "BBB"),
+        ("AAA", "CCC"),
+    ]
+    assert [selection.result.symbols for selection in selections] == [
+        ("AAA", "BBB"),
+        ("AAA", "CCC"),
+    ]
+    assert len(pools) == 2
+
+
+def test_run_selections_rejects_universe_count_mismatch() -> None:
+    params = ScreenParams(min_corr=0.3, min_obs=150)
+    levels = _levels(n=240)
+    specs = window_specs(0, windows=2, is_days=180, step_days=30)
+    with pytest.raises(ValueError, match="one entry per window"):
+        run_selections(
+            levels,
+            params,
+            specs,
+            universe=("AAA", "BBB", "CCC"),
+            universes=[("AAA", "BBB")],
+        )
+
+
 def test_persistence_counts_windows_and_keeps_direction() -> None:
     selections = [
         _selection(0, ["SOL-ADA", "ETH-XRP"]),
@@ -83,6 +137,7 @@ def test_persistence_counts_windows_and_keeps_direction() -> None:
     assert top.windows_passed == 2
     assert top.windows_total == 3
     assert top.fraction == pytest.approx(2 / 3)
+    assert top.fraction_tested == pytest.approx(1.0)
     assert top.first_window == 0 and top.last_window == 1
     assert [row.windows_passed for row in rows] == [2, 1]
 
@@ -249,6 +304,10 @@ def _render_payload() -> dict:
             "placebo_reps": 0,
             "block": 10,
             "grid": False,
+            "evidence": {
+                "run_id": "run-test",
+                "git": {"dirty": True},
+            },
         },
         "params": {
             "min_corr": 0.5,
@@ -279,7 +338,13 @@ def _render_payload() -> dict:
             }
         ],
         "persistence": [],
-        "persistence_summary": {"possible": 1, "passed": 0, "never": 1},
+        "persistence_summary": {
+            "possible": 1,
+            "passed": 0,
+            "never": 1,
+            "union_pairs": 1,
+            "untested": 0,
+        },
         "jaccard": {
             "adjacent": [],
             "mean": 0.0,
@@ -316,7 +381,9 @@ def test_render_markdown_smoke() -> None:
     assert "## Veredicto" in text
     assert "## Reproducción" in text
     assert "pares stability --windows 1" in text
-    assert "1 nunca pasaron" in text
+    assert "1 no pasaron" in text
+    assert "+ cambios locales" in text
+    assert "run `run-test`" in text
 
 
 def test_render_markdown_marks_ineffective_power() -> None:

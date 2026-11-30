@@ -330,6 +330,36 @@ def load_market(
     return MarketData(frames=frames)
 
 
+def screen_params_from_config(
+    cfg: AppConfig,
+    *,
+    is_days: int,
+    min_obs: int | None = None,
+    min_corr: float | None = None,
+    fdr_q: float | None = None,
+) -> ScreenParams:
+    """Build the gate params from one source for screen, walk-forward and shadow."""
+    selection = cfg.strategy.selection
+    return ScreenParams(
+        min_corr=selection.min_daily_corr if min_corr is None else min_corr,
+        min_obs=min(150, is_days) if min_obs is None else min_obs,
+        eg_alpha=selection.eg_alpha,
+        fdr_q=selection.fdr_q if fdr_q is None else fdr_q,
+        min_half_life_days=selection.min_half_life_hours / 24.0,
+        max_half_life_days=selection.max_half_life_days,
+        adf_kpss_ceiling_days=selection.adf_kpss_ceiling_days,
+        adf_alpha=selection.adf_alpha,
+        kpss_alpha=selection.kpss_alpha,
+        min_phi_tstat=selection.min_phi_tstat,
+        hurst_filter=selection.hurst_filter,
+        eg_direction=selection.eg_direction,
+        require_bidirectional=selection.require_bidirectional,
+        reverse_eg_alpha=selection.reverse_eg_alpha,
+        max_beta_divergence=selection.beta_divergence_flag,
+        beta_divergence_action=selection.beta_divergence_action,
+    )
+
+
 def load_funding(
     reader: LakeReader, *, venue: str, symbols: Sequence[str]
 ) -> FundingTable:
@@ -609,6 +639,8 @@ class Trade:
     holding_days: float
     half_life_is_days: float = float("nan")
     half_life_oos_days: float = float("nan")
+    entry_open_a: float = float("nan")
+    entry_open_b: float = float("nan")
 
 
 @dataclass(frozen=True, slots=True)
@@ -844,6 +876,8 @@ def _close_position(
         holding_days=(ts - position.entry_ts) / DAY_MS,
         half_life_is_days=position.pair.half_life_is_days,
         half_life_oos_days=position.pair.half_life_oos_days,
+        entry_open_a=position.legs[0].raw_entry_price,
+        entry_open_b=position.legs[1].raw_entry_price,
     )
     return realized_equity_micro, trade
 

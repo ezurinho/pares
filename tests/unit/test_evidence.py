@@ -1,0 +1,285 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from pares.evidence import (
+    EvidenceError,
+    collect_config_hashes,
+    freeze_config,
+    inventory_reports,
+    record_run,
+    report_meta,
+    verify_freeze,
+    write_inventory,
+)
+
+
+def _write(path: Path, payload: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _walkforward(performance: dict[str, object], *, preregistration: bool = True) -> dict:
+    meta = {"generated": "2026-11-28", "commit": "abc123"}
+    if preregistration:
+        meta["preregistration"] = "docs/preregistration.md"
+    return {
+        "meta": meta,
+        "performance": performance,
+        "summary": {
+            "net_usd": -977.18,
+            "net_return": -0.0489,
+            "trades": 195,
+            "max_drawdown": 1000.8,
+            "active_windows": 1,
+            "verdict": "no concluyente",
+        },
+    }
+
+
+def test_inventory_separates_oos_from_is_diagnostics(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    main_report = _walkforward(
+        {"base": {}, "stress": {}, "delay_2_bars": {}, "realized": {}}
+    )
+    main_report["windows"] = [{"max_drawdown_usd": 1004.02}]
+    _write(reports / "walkforward_okx_perp_2023-01-01_41w.json", main_report)
+    _write(
+        reports / "walkforward_okx_perp_2023-01-01_41w_nokill.json",
+        _walkforward({"base": {}, "stress": {}, "delay_2_bars": {}, "realized": {}}),
+    )
+    _write(
+        reports / "stability_okx_perp.json",
+        {
+            "meta": {"generated": "2026-11-28", "commit": "def456"},
+            "windows": [{"index": 0}],
+            "sensitivity": [{"label": "a"}, {"label": "b"}],
+            "power": [{"half_life": 1.0}],
+            "verdict": "sin persistencia",
+        },
+    )
+    _write(
+        reports / "screen_okx_perp.json",
+        {"window": {"days": 180, "symbols": 13}, "stages": {"pairs_total": 78, "passed": 2}},
+    )
+    (reports / "broken.json").write_text("{no es json", encoding="utf-8")
+    (reports / "walkforward_run.log").write_text("failed before JSON\n", encoding="utf-8")
+
+    payload = inventory_reports(reports)
+    summary = payload["summary"]
+
+    assert summary["run_logs"] == 1
+    assert summary["logs_without_manifest"] == 1
+    assert summary["reports"] == 5
+    assert summary["unreadable_reports"] == 1
+    assert summary["oos_performance_trials"] == 8
+    assert summary["pre_registered_oos_trials"] == 4
+    assert summary["exploratory_oos_trials"] == 4
+    assert summary["is_selection_trials"] == 1
+    assert summary["is_sensitivity_trials"] == 4
+    assert summary["trials_total"] == 13
+
+    by_path = {report["path"]: report for report in payload["reports"]}
+    main = by_path["walkforward_okx_perp_2023-01-01_41w.json"]
+    assert main["pre_registered"] is True
+    assert main["metrics"]["max_drawdown_usd"] == 1004.02
+    assert main["metrics"]["max_drawdown_source"] == "windows"
+    assert by_path["walkforward_okx_perp_2023-01-01_41w_nokill.json"]["pre_registered"] is False
+    assert by_path["broken.json"]["error"] is not None
+
+
+def test_screen_provenance_is_recorded_in_the_nested_shape(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.mkdir()
+    for name in ("settings.yaml", "universe.yaml", "costs.yaml", "strategy.yaml"):
+        (config / name).write_text(f"# {name}\nvalue: 1\n", encoding="utf-8")
+    source = tmp_path / "src" / "pares"
+    source.mkdir(parents=True)
+    (source / "strategy.py").write_text("VALUE = 1\n", encoding="utf-8")
+    lake = tmp_path / "lake" / "okx" / "perp" / "BTC-USDT"
+    lake.mkdir(parents=True)
+    (lake / "1h.parquet").write_bytes(b"bars")
+    data_files = {"okx/perp/BTC-USDT/1h.parquet": "abc123"}
+    meta = report_meta(
+        config, tmp_path, command="pares screen", data_files=data_files
+    )
+    assert meta["data_sha256"]
+    assert meta["data_files"] == data_files
+    reports = tmp_path / "reports"
+    report = reports / "screen_one.json"
+    _write(
+        report,
+        {
+            "meta": {
+                "generated": meta["generated"],
+                "commit": meta["git"]["commit"],
+                "command": meta["command"],
+                "evidence": meta,
+            },
+            "window": {"days": 180},
+            "stages": {"passed": 1},
+        },
+    )
+    payload = inventory_reports(reports)
+    item = payload["reports"][0]
+    assert item["metrics"]["provenance"] == "recorded"
+    assert item["metrics"]["config_sha256"] == meta["config_sha256"]
+    assert item["metrics"]["data_sha256"] == meta["data_sha256"]
+
+
+def test_inventory_is_written_as_json_and_markdown(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "screen_one.json").write_text(
+        json.dumps({"window": {"days": 180}, "stages": {"passed": 0}}), encoding="utf-8"
+    )
+    json_path, markdown_path, payload = write_inventory(reports, tmp_path / "evidence")
+
+    assert json.loads(json_path.read_text(encoding="utf-8"))["summary"]["trials_total"] == 1
+    markdown = markdown_path.read_text(encoding="utf-8")
+    assert "# Inventario de trials" in markdown
+    assert "screen_one.json" in markdown
+    assert payload["summary"]["is_selection_trials"] == 1
+
+
+def test_registry_survives_overwrites_and_detects_stale_reports(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    report = reports / "screen_one.json"
+    report.write_text(json.dumps({"window": {"days": 180}}), encoding="utf-8")
+    evidence = tmp_path / "evidence"
+    meta = {"run_id": "run-test", "command": "pares screen"}
+    registry = record_run(
+        meta,
+        report,
+        kind="screen",
+        evidence_dir=evidence,
+        trial_count=1,
+        bucket="is_selection",
+    )
+    assert registry is not None and registry.is_file()
+    assert (
+        record_run(
+            meta,
+            report,
+            kind="screen",
+            evidence_dir=evidence,
+            trial_count=1,
+            bucket="is_selection",
+        )
+        is None
+    )
+
+    payload = inventory_reports(reports, registry_path=registry)
+    assert payload["summary"]["registered_reports"] == 1
+    assert payload["summary"]["unregistered_reports"] == 0
+    assert payload["summary"]["trials_total"] == 1
+    assert payload["reports"][0]["run_id"] == "run-test"
+
+    report.write_text(json.dumps({"window": {"days": 181}}), encoding="utf-8")
+    payload = inventory_reports(reports, registry_path=registry)
+    assert payload["summary"]["stale_registry_reports"] == 1
+    assert payload["summary"]["trials_total"] == 2
+    assert payload["stale_registry"][0]["run_id"] == "run-test"
+
+    report.unlink()
+    payload = inventory_reports(reports, registry_path=registry)
+    assert payload["summary"]["registry_only"] == 1
+    assert payload["summary"]["trials_total"] == 1
+
+
+def test_freeze_detects_a_changed_config(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.mkdir()
+    for name in ("settings.yaml", "universe.yaml", "costs.yaml", "strategy.yaml"):
+        (config / name).write_text(f"# {name}\nvalue: 1\n", encoding="utf-8")
+    evidence = tmp_path / "evidence"
+
+    active, archive, payload = freeze_config(config, evidence)
+    assert active.is_file()
+    assert archive.is_file()
+    assert verify_freeze(active, config) == []
+    assert set(payload["files"]) == {
+        "settings.yaml",
+        "universe.yaml",
+        "costs.yaml",
+        "strategy.yaml",
+    }
+
+    before = collect_config_hashes(config)
+    (config / "strategy.yaml").write_text("# changed\nvalue: 2\n", encoding="utf-8")
+    assert collect_config_hashes(config)["strategy.yaml"] != before["strategy.yaml"]
+    mismatches = verify_freeze(active, config)
+    assert any("strategy.yaml" in mismatch for mismatch in mismatches)
+
+
+def test_a_freeze_without_code_hashes_is_rejected(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.mkdir()
+    for name in ("settings.yaml", "universe.yaml", "costs.yaml", "strategy.yaml"):
+        (config / name).write_text(f"# {name}\nvalue: 1\n", encoding="utf-8")
+    active, _, _ = freeze_config(config, tmp_path / "evidence")
+    payload = json.loads(active.read_text(encoding="utf-8"))
+    del payload["source"]
+    active.write_text(json.dumps(payload), encoding="utf-8")
+    mismatches = verify_freeze(active, config)
+    assert any("legacy" in mismatch for mismatch in mismatches)
+
+
+def test_freeze_rotation_requires_force_and_keeps_the_archive(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.mkdir()
+    for name in ("settings.yaml", "universe.yaml", "costs.yaml", "strategy.yaml"):
+        (config / name).write_text(f"# {name}\nvalue: 1\n", encoding="utf-8")
+    evidence = tmp_path / "evidence"
+    _, first_archive, first = freeze_config(config, evidence)
+
+    (config / "strategy.yaml").write_text("# changed\nvalue: 2\n", encoding="utf-8")
+    with pytest.raises(EvidenceError, match="force"):
+        freeze_config(config, evidence)
+
+    active, second_archive, second = freeze_config(config, evidence, force=True)
+    assert first["freeze_id"] != second["freeze_id"]
+    assert first_archive.is_file()
+    assert second_archive.is_file()
+    assert verify_freeze(active, config) == []
+
+
+def test_freeze_is_idempotent_for_the_same_config(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.mkdir()
+    for name in ("settings.yaml", "universe.yaml", "costs.yaml", "strategy.yaml"):
+        (config / name).write_text(f"# {name}\nvalue: 1\n", encoding="utf-8")
+    evidence = tmp_path / "evidence"
+    active, _, first = freeze_config(config, evidence)
+    _, _, second = freeze_config(config, evidence)
+    assert first["freeze_id"] == second["freeze_id"]
+    assert verify_freeze(active, config) == []
+
+
+def test_freeze_hashes_source_and_detects_code_edits(tmp_path: Path) -> None:
+    project = tmp_path
+    config = project / "config"
+    config.mkdir()
+    for name in ("settings.yaml", "universe.yaml", "costs.yaml", "strategy.yaml"):
+        (config / name).write_text(f"# {name}\nvalue: 1\n", encoding="utf-8")
+    source = project / "src" / "pares"
+    source.mkdir(parents=True)
+    module = source / "strategy.py"
+    module.write_text("VALUE = 1\n", encoding="utf-8")
+    (project / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
+
+    active, _, payload = freeze_config(config, project / "evidence", root=project)
+    assert "src/pares/strategy.py" in payload["source"]
+    assert verify_freeze(active, config) == []
+
+    module.write_text("VALUE = 2\n", encoding="utf-8")
+    mismatches = verify_freeze(active, config)
+    assert any("src/pares/strategy.py" in mismatch for mismatch in mismatches)
+
+    (source / "new_module.py").write_text("VALUE = 3\n", encoding="utf-8")
+    mismatches = verify_freeze(active, config)
+    assert any("new_module.py" in mismatch for mismatch in mismatches)

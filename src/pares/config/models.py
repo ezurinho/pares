@@ -36,6 +36,7 @@ class Settings(BaseModel):
     quality_dir: str = "data/quality"
     reports_dir: str = "data/reports"
     universe_dir: str = "data/universe"
+    evidence_dir: str = "docs/evidence"
 
     app_port: int = Field(default=8088, ge=1024, le=65535)
 

@@ -38,6 +38,10 @@ class AppConfig:
     def universe_dir(self) -> Path:
         return self.root / self.settings.universe_dir
 
+    @property
+    def evidence_dir(self) -> Path:
+        return self.root / self.settings.evidence_dir
+
 
 def _read_yaml(path: Path) -> dict:
     if not path.is_file():

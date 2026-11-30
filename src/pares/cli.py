@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import shlex
@@ -16,6 +17,7 @@ from rich.table import Table
 
 from pares.config.loaders import AppConfig, ConfigError, load_config
 from pares.config.models import SymbolSpec
+from pares.backtest.positive_control import SyntheticSpec as SyntheticControlSpec
 from pares.domain.money import from_micro
 from pares.domain.types import Market, timeframe_ms
 from pares.lake.reader import LakeReader
@@ -48,6 +50,8 @@ from pares.venues.base import VenueError
 app = typer.Typer(add_completion=False, help="Statistical arbitrage research system (paper only).")
 console = Console()
 
+_CONTROL_DEFAULTS = SyntheticControlSpec()
+
 def _parse_day(value: str) -> int:
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -56,6 +60,46 @@ def _parse_day(value: str) -> int:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return int(parsed.timestamp() * 1000)
+
+
+def _print_positive_control(result) -> None:
+    """Print one control result without mixing it with the real study."""
+    table = Table(title="Control positivo sintético", header_style="bold")
+    table.add_column("Chequeo")
+    table.add_column("Estado")
+    table.add_column("Detalle")
+    for check in result.checks:
+        table.add_row(
+            check.label,
+            "pasa" if check.passed else "falla",
+            check.detail,
+        )
+    console.print(table)
+    if result.planted_pair is not None:
+        pair = result.planted_pair
+        console.print(
+            f"Par plantado: {pair.a}–{pair.b} · β {pair.beta:.3f} · "
+            f"HL {pair.half_life_days:.2f} d · q {pair.q:.3f}"
+        )
+    if result.base is not None:
+        console.print(
+            f"Motor: neto {result.base.net_usd:,.2f} USD · "
+            f"{result.base.trades_count} trades · Sharpe {result.base_sharpe:.2f} · "
+            f"estrés {result.stress.net_usd:,.2f} USD"
+            if result.stress is not None
+            else f"Motor: neto {result.base.net_usd:,.2f} USD · "
+            f"{result.base.trades_count} trades"
+        )
+    if result.error:
+        console.print(f"[red]Error: {result.error}[/red]")
+    if result.passed:
+        console.print(
+            "[green]Control positivo: PASA[/green] · autopsia real interpretable"
+        )
+    else:
+        console.print(
+            "[red]Control positivo: FALLA[/red] · autopsia real NO interpretable"
+        )
 
 
 def _load(config_dir: Path) -> AppConfig:
@@ -475,7 +519,6 @@ def screen(
     # statsmodels/scipy (several seconds) on every invocation.
     from pares.stats.screen import (
         DAY_MS,
-        ScreenParams,
         as_dict,
         daily_closes,
         screen_levels,
@@ -485,30 +528,20 @@ def screen(
     if market not in {"spot", "perp"}:
         raise typer.BadParameter("market must be spot or perp")
 
-    selection = cfg.strategy.selection
     window_days = days or cfg.strategy.walkforward.is_days
     if window_days < 30:
         raise typer.BadParameter("--days must be at least 30")
     if min_obs > window_days:
         raise typer.BadParameter("--min-obs cannot exceed the window length")
 
-    params = ScreenParams(
-        min_corr=selection.min_daily_corr if min_corr is None else min_corr,
+    from pares.backtest.walkforward import screen_params_from_config
+
+    params = screen_params_from_config(
+        cfg,
+        is_days=window_days,
         min_obs=min_obs,
-        eg_alpha=selection.eg_alpha,
-        fdr_q=selection.fdr_q if fdr_q is None else fdr_q,
-        min_half_life_days=selection.min_half_life_hours / 24.0,
-        max_half_life_days=selection.max_half_life_days,
-        adf_kpss_ceiling_days=selection.adf_kpss_ceiling_days,
-        adf_alpha=selection.adf_alpha,
-        kpss_alpha=selection.kpss_alpha,
-        min_phi_tstat=selection.min_phi_tstat,
-        hurst_filter=selection.hurst_filter,
-        eg_direction=selection.eg_direction,
-        require_bidirectional=selection.require_bidirectional,
-        reverse_eg_alpha=selection.reverse_eg_alpha,
-        max_beta_divergence=selection.beta_divergence_flag,
-        beta_divergence_action=selection.beta_divergence_action,
+        min_corr=min_corr,
+        fdr_q=fdr_q,
     )
 
     venue_name = venue or cfg.settings.primary_venue
@@ -745,10 +778,26 @@ def screen(
     )
 
     if save:
+        from pares.evidence import lake_file_hashes, report_meta
+
         reports = Path(cfg.settings.reports_dir)
         reports.mkdir(parents=True, exist_ok=True)
         path = reports / f"screen_{venue_name}_{market}_{start}_{window_days}d.json"
         payload = as_dict(result, params)
+        screen_meta = report_meta(
+            config_dir,
+            cfg.root,
+            command="pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
+            data_files=lake_file_hashes(
+                cfg.lake_dir, venue=venue_name, market=market, symbols=symbols
+            ),
+        )
+        payload["meta"] = {
+            "generated": screen_meta["generated"],
+            "commit": (screen_meta.get("git") or {}).get("commit"),
+            "command": screen_meta["command"],
+            "evidence": screen_meta,
+        }
         payload["universe"] = build_universe_report(
             universe_selection,
             declared=declared,
@@ -759,6 +808,14 @@ def screen(
         path.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
+        )
+        _record_trial(
+            payload["meta"]["evidence"],
+            path,
+            kind="screen",
+            cfg=cfg,
+            trial_count=1,
+            bucket="is_selection",
         )
         console.print(f"Reporte: [bold]{path}[/bold]")
 
@@ -778,6 +835,34 @@ def _git_commit() -> str:
         return "unknown"
 
 
+def _record_trial(
+    meta: dict,
+    path: Path,
+    *,
+    kind: str,
+    cfg: AppConfig,
+    trial_count: int,
+    bucket: str,
+    pre_registered: bool = False,
+) -> None:
+    """Append the run to the registry; a failure must not pass silently."""
+    from pares.evidence import EvidenceError, record_run
+
+    try:
+        record_run(
+            meta,
+            path,
+            kind=kind,
+            evidence_dir=cfg.evidence_dir,
+            trial_count=trial_count,
+            bucket=bucket,
+            pre_registered=pre_registered,
+        )
+    except (EvidenceError, OSError) as exc:
+        console.print(f"[red]No se pudo registrar el trial: {exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+
 @app.command()
 def stability(
     start: str = typer.Option("2023-01-01", "--from", help="UTC start of the first IS window."),
@@ -788,6 +873,12 @@ def stability(
     venue: str | None = typer.Option(None, "--venue", help="Override the primary venue."),
     symbols: str | None = typer.Option(None, "--symbols", help="Comma separated subset."),
     exclude: str | None = typer.Option(None, "--exclude", help="Comma separated symbols to leave out."),
+    snapshot: Path | None = typer.Option(None, "--snapshot", help="Instrument snapshot; defaults to the latest for the venue."),
+    universe_filter: bool = typer.Option(
+        True,
+        "--universe-filter/--no-universe-filter",
+        help="Apply listTime >= 365 d, ADV 30 d >= 25M and spot+perp per window.",
+    ),
     grid: bool = typer.Option(True, "--grid/--no-grid", help="Run the threshold sensitivity grid."),
     null_reps: int = typer.Option(0, "--null-reps", help="Synthetic factor panels for the null; 0 skips."),
     power_reps: int = typer.Option(0, "--power-reps", help="Reps per planted half-life; 0 skips."),
@@ -795,6 +886,9 @@ def stability(
     power_pair: str = typer.Option("SOL,ADA", "--power-pair", help="Two symbols to plant a pair in."),
     seed: int = typer.Option(7, "--seed", help="Seed for the synthetic panels."),
     save: bool = typer.Option(True, "--save/--no-save", help="Write the JSON report."),
+    output: Path | None = typer.Option(
+        None, "--output", help="JSON path; defaults to the stability report name."
+    ),
     report: Path | None = typer.Option(None, "--report", help="Write a Markdown report here."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
@@ -807,9 +901,10 @@ def stability(
     from dataclasses import asdict
     from itertools import combinations
 
-    from pares.stats.screen import DAY_MS, ScreenParams, daily_closes
+    from pares.stats.screen import DAY_MS, daily_closes
     from pares.stats.stability import (
         adjacent_jaccard,
+        default_report_filename,
         fit_factor_model,
         independent_walk_placebo,
         jaccard_by_lag,
@@ -834,30 +929,14 @@ def stability(
     if null_reps < 0 or power_reps < 0 or placebo_reps < 0:
         raise typer.BadParameter("repetitions cannot be negative")
 
-    selection = cfg.strategy.selection
     window_days = days or cfg.strategy.walkforward.is_days
     step_days = step or cfg.strategy.walkforward.step_days
     if window_days < 30:
         raise typer.BadParameter("--days must be at least 30")
 
-    params = ScreenParams(
-        min_corr=selection.min_daily_corr,
-        min_obs=min(150, window_days),
-        eg_alpha=selection.eg_alpha,
-        fdr_q=selection.fdr_q,
-        min_half_life_days=selection.min_half_life_hours / 24.0,
-        max_half_life_days=selection.max_half_life_days,
-        adf_kpss_ceiling_days=selection.adf_kpss_ceiling_days,
-        adf_alpha=selection.adf_alpha,
-        kpss_alpha=selection.kpss_alpha,
-        min_phi_tstat=selection.min_phi_tstat,
-        hurst_filter=selection.hurst_filter,
-        eg_direction=selection.eg_direction,
-        require_bidirectional=selection.require_bidirectional,
-        reverse_eg_alpha=selection.reverse_eg_alpha,
-        max_beta_divergence=selection.beta_divergence_flag,
-        beta_divergence_action=selection.beta_divergence_action,
-    )
+    from pares.backtest.walkforward import screen_params_from_config
+
+    params = screen_params_from_config(cfg, is_days=window_days)
 
     universe = [spec.symbol for spec in cfg.universe.symbols]
     selected = _names(symbols)
@@ -877,12 +956,62 @@ def stability(
 
     console.print(
         f"\n[bold]Estabilidad[/bold] {start} · {windows} ventanas IS de {window_days} d · "
-        f"paso {step_days} d · {venue_name}/{market} · {len(chosen)} símbolos"
+        f"paso {step_days} d · {venue_name}/{market} · {len(chosen)} símbolos declarados"
     )
-    console.print(
-        "[yellow]Universo fijo: este estudio no aplica la regla de listado/ADV "
-        "(#3); sus conteos son pre-universo.[/yellow]"
+    specs = window_specs(
+        start_ms, windows=windows, is_days=window_days, step_days=step_days
     )
+    universes: list[list[str]] | None = None
+    if universe_filter:
+        try:
+            snapshot_obj = (
+                load_snapshot(snapshot)
+                if snapshot is not None
+                else load_latest_snapshot(cfg.universe_dir, venue_name)
+            )
+        except (ValueError, KeyError, TypeError) as exc:
+            console.print(f"[red]Snapshot de instruments inválido: {exc}[/red]")
+            raise typer.Exit(code=1) from exc
+        if snapshot_obj is None:
+            console.print(
+                f"[red]No hay snapshot de instruments para {venue_name}.[/red] "
+                f"Corré `pares instruments --venue {venue_name}` primero, o usá "
+                "--no-universe-filter para una corrida diagnóstica."
+            )
+            raise typer.Exit(code=1)
+        declared_specs = [spec for spec in cfg.universe.symbols if spec.symbol in chosen]
+        universes = []
+        for spec in specs:
+            try:
+                selection = select_universe(
+                    reader,
+                    declared_specs,
+                    snapshot_obj,
+                    as_of_ms=spec.start_ms,
+                    filters=cfg.universe.universe_filters,
+                    venue=venue_name,
+                    market=market,
+                )
+            except ValueError as exc:
+                console.print(f"[red]Universo de la ventana {spec.index}: {exc}[/red]")
+                raise typer.Exit(code=1) from exc
+            if len(selection.symbols) < 2:
+                console.print(
+                    f"[red]La ventana {spec.index} ({spec.start}) deja menos de dos "
+                    "símbolos tras el filtro de universo.[/red]"
+                )
+                raise typer.Exit(code=1)
+            universes.append(list(selection.symbols))
+        union = sorted({symbol for window_symbols in universes for symbol in window_symbols})
+        console.print(
+            f"[green]Filtro de universo por ventana activo[/green] · unión "
+            f"{len(union)} símbolos · primera ventana {len(universes[0])} símbolos"
+        )
+    else:
+        console.print(
+            "[yellow]Universo fijo: sin filtro de listado/ADV por ventana; "
+            "los conteos no son los del universo actual.[/yellow]"
+        )
     levels = daily_closes(
         reader,
         venue=venue_name,
@@ -895,12 +1024,15 @@ def stability(
         console.print("[yellow]No hay velas en el rango pedido.[/yellow]")
         raise typer.Exit(code=1)
 
-    specs = window_specs(
-        start_ms, windows=windows, is_days=window_days, step_days=step_days
-    )
     try:
         selections, pools = run_selections(
-            levels, params, specs, universe=chosen, venue=venue_name, market=market
+            levels,
+            params,
+            specs,
+            universe=chosen,
+            universes=universes,
+            venue=venue_name,
+            market=market,
         )
     except ValueError as exc:
         console.print(
@@ -980,11 +1112,17 @@ def stability(
         ("NEAR", "UNI"),
         ("ETH", "XRP"),
     ]
-    available = set(chosen)
+    available = {
+        symbol for selection in selections for symbol in (selection.universe or selection.result.symbols)
+    }
     targets = [pair for pair in baseline_pairs if pair[0] in available and pair[1] in available]
     target_labels = [f"{a}–{b}" for a, b in targets]
     sensitivity = (
-        sensitivity_grid(pools, specs, params, targets=targets) if grid else []
+        sensitivity_grid(
+            pools, specs, params, targets=targets, max_half_lives=(3.0, 5.0, 8.0)
+        )
+        if grid
+        else []
     )
     if sensitivity:
         console.print("\n[bold]Sensibilidad[/bold] (ventanas en que aparece cada par, sobre 27 grillas)")
@@ -1007,7 +1145,11 @@ def stability(
     null = placebo = None
     powers = []
     if null_reps or power_reps or placebo_reps:
-        complete = [column for column in levels.columns if levels[column].notna().all()]
+        complete = [
+            column
+            for column in levels.columns
+            if column in available and levels[column].notna().all()
+        ]
         if len(complete) < 2:
             console.print("[yellow]No hay suficientes símbolos completos para simular.[/yellow]")
         else:
@@ -1122,15 +1264,19 @@ def stability(
 
     stable = [row for row in rows if row.fraction >= 0.3]
     empty_windows = sum(1 for value in counts if value == 0)
-    possible_names = {
+    union_names = {
         f"{left}–{right}"
-        for left, right in combinations(sorted(selections[0].result.symbols), 2)
+        for left, right in combinations(sorted(available), 2)
+    }
+    tested_names = {
+        f"{left}–{right}" for selection in selections for left, right in selection.tested
     }
     passed_names = {
         f"{min(row.a, row.b)}–{max(row.a, row.b)}" for row in rows
     }
-    never_pairs = sorted(possible_names - passed_names)
-    possible_pairs = len(possible_names)
+    never_pairs = sorted(tested_names - passed_names)
+    untested_pairs = sorted(union_names - tested_names)
+    possible_pairs = len(tested_names)
     never_passed = len(never_pairs)
     baseline_rows = {
         f"{row.a}–{row.b}": row for row in rows
@@ -1141,7 +1287,8 @@ def stability(
             f"{len(rows)} pares distintos pasaron al menos una vez; "
             f"{len(stable)} aparecen en ≥30 % de las {len(selections)} ventanas; "
             f"{empty_windows}/{len(selections)} ventanas vacías y {never_passed}/"
-            f"{possible_pairs} pares posibles nunca pasaron."
+            f"{possible_pairs} pares testeados nunca pasaron; "
+            f"{len(untested_pairs)} combinaciones de la unión no se testearon."
         )
     else:
         parts.append(f"Ningún par pasó el embudo en las {len(selections)} ventanas.")
@@ -1218,6 +1365,16 @@ def stability(
             "venue": venue_name,
             "market": market,
             "symbols": chosen,
+            "universe_filter": universe_filter,
+            "universe_union": sorted(available),
+            "universes": [
+                {
+                    "index": selection.spec.index,
+                    "start": selection.spec.start,
+                    "symbols": list(selection.universe or selection.result.symbols),
+                }
+                for selection in selections
+            ],
             "excluded": excluded,
             "command": "pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
             "seed": seed,
@@ -1236,6 +1393,7 @@ def stability(
                 "start": selection.spec.start,
                 "end": selection.spec.end,
                 "symbols": len(selection.result.symbols),
+                "universe": list(selection.universe or selection.result.symbols),
                 "pairs_corr": selection.result.pairs_corr,
                 "pairs_tested": selection.result.pairs_tested,
                 "eg_pass": selection.result.eg_pass,
@@ -1260,6 +1418,7 @@ def stability(
                 "pair": f"{row.a}–{row.b}",
                 "windows": row.windows_passed,
                 "fraction": row.fraction,
+                "fraction_tested": row.fraction_tested,
                 "tested": row.windows_tested,
                 "median_hl": row.median_half_life_days,
                 "median_q": row.median_q,
@@ -1273,8 +1432,11 @@ def stability(
             "possible": possible_pairs,
             "passed": len(rows),
             "never": never_passed,
+            "union_pairs": len(union_names),
+            "untested": len(untested_pairs),
         },
         "never_pairs": never_pairs,
+        "untested_pairs": untested_pairs,
         "jaccard": {
             "adjacent": [
                 {
@@ -1388,11 +1550,33 @@ def stability(
     console.print(f"\n[bold]Veredicto[/bold] {verdict}")
 
     if save:
+        from pares.evidence import lake_file_hashes, report_meta
+
         reports = Path(cfg.settings.reports_dir)
-        reports.mkdir(parents=True, exist_ok=True)
-        path = reports / f"stability_{venue_name}_{market}_{start}_{windows}w.json"
+        path = output or reports / default_report_filename(
+            venue_name, market, start, windows, universe_filter=universe_filter
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload["meta"]["evidence"] = report_meta(
+            config_dir,
+            cfg.root,
+            command="pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
+            data_files=lake_file_hashes(
+                cfg.lake_dir, venue=venue_name, market=market, symbols=chosen
+            ),
+        )
         path.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        _record_trial(
+            payload["meta"]["evidence"],
+            path,
+            kind="stability",
+            cfg=cfg,
+            trial_count=1
+            + len(payload.get("sensitivity", []))
+            + len(payload.get("power", [])),
+            bucket="is_sensitivity",
         )
         console.print(f"Reporte: [bold]{path}[/bold]")
     if report is not None:
@@ -1427,6 +1611,11 @@ def walkforward(
     from dataclasses import asdict, replace
 
     from pares.backtest.costs import CostModel
+    from pares.backtest.positive_control import (
+        SyntheticSpec,
+        positive_control_payload,
+        run_positive_control,
+    )
     from pares.backtest.runner import render_markdown, run_study, study_payload
     from pares.backtest.walkforward import (
         EngineParams,
@@ -1435,8 +1624,6 @@ def walkforward(
         load_market,
         prepare_windows,
     )
-    from pares.stats.screen import ScreenParams
-
     cfg = _load(config_dir)
     if market not in {"spot", "perp"}:
         raise typer.BadParameter("market must be spot or perp")
@@ -1452,34 +1639,67 @@ def walkforward(
     if step_days < oos_days:
         raise typer.BadParameter("--step-days must be >= --oos-days")
 
-    selection = cfg.strategy.selection
-    params = ScreenParams(
-        min_corr=selection.min_daily_corr,
-        min_obs=min(150, is_days),
-        eg_alpha=selection.eg_alpha,
-        fdr_q=selection.fdr_q,
-        min_half_life_days=selection.min_half_life_hours / 24.0,
-        max_half_life_days=selection.max_half_life_days,
-        adf_kpss_ceiling_days=selection.adf_kpss_ceiling_days,
-        adf_alpha=selection.adf_alpha,
-        kpss_alpha=selection.kpss_alpha,
-        min_phi_tstat=selection.min_phi_tstat,
-        hurst_filter=selection.hurst_filter,
-        eg_direction=selection.eg_direction,
-        require_bidirectional=selection.require_bidirectional,
-        reverse_eg_alpha=selection.reverse_eg_alpha,
-        max_beta_divergence=selection.beta_divergence_flag,
-        beta_divergence_action=selection.beta_divergence_action,
-    )
-    venue_name = venue or cfg.settings.primary_venue
-    start_ms = _parse_day(start)
     plan = WalkForwardPlan(
-        start_ms=start_ms,
+        start_ms=_parse_day(start),
         windows=windows,
         is_days=is_days,
         oos_days=oos_days,
         step_days=step_days,
     )
+
+    # A real OOS autopsy is interpretable only when the same engine recovers a
+    # known synthetic edge. Mirror the requested real plan in the synthetic
+    # control, including the kill switch; a failure stops the real run instead
+    # of producing a misleading report from a broken engine.
+    try:
+        control_spec = SyntheticSpec(
+            seed=seed,
+            windows=windows,
+            is_days=is_days,
+            oos_days=oos_days,
+            step_days=step_days,
+            kill_enabled=kill,
+            market=market,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    control = run_positive_control(cfg, spec=control_spec)
+    reference_shape = (
+        windows == SyntheticSpec().windows
+        and is_days == wf.is_days
+        and oos_days == wf.oos_days
+        and step_days == wf.step_days
+        and market == "perp"
+    )
+    if not control.passed:
+        if reference_shape:
+            _print_positive_control(control)
+            console.print(
+                "[red]Walk-forward bloqueado: el control positivo sintético falló; "
+                "no interpretes la autopsia real hasta corregir el motor.[/red]"
+            )
+            raise typer.Exit(code=1)
+        console.print(
+            "[yellow]Control sintético no aplicable al plan diagnóstico; "
+            "la corrida se marca como no interpretable.[/yellow]"
+        )
+    if control.passed:
+        console.print(
+            f"[dim]Control positivo sintético: "
+            f"PASA{' (diagnóstico)' if not reference_shape else ''} · "
+            f"{control.base.trades_count if control.base is not None else 0} trades · "
+            f"neto {control.base.net_usd if control.base is not None else 0:,.2f} USD[/dim]"
+        )
+    else:
+        console.print(
+            "[yellow]Control positivo sintético: FALLA en plan diagnóstico; "
+            "el reporte queda marcado como no interpretable.[/yellow]"
+        )
+
+    from pares.backtest.walkforward import screen_params_from_config
+
+    params = screen_params_from_config(cfg, is_days=is_days)
+    venue_name = venue or cfg.settings.primary_venue
     try:
         snapshot = load_latest_snapshot(cfg.universe_dir, venue_name)
     except (ValueError, KeyError, TypeError) as exc:
@@ -1582,14 +1802,37 @@ def walkforward(
         progress=_study_progress,
     )
 
+    from pares.evidence import lake_file_hashes, report_meta
+
     payload = study_payload(
         study,
         costs=costs,
         engine=engine,
         commit=_git_commit(),
         command="pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
+        positive_control=positive_control_payload(control),
+    )
+    payload["meta"]["evidence"] = report_meta(
+        config_dir,
+        cfg.root,
+        command="pares " + " ".join(shlex.quote(arg) for arg in sys.argv[1:]),
+        data_files=lake_file_hashes(
+            cfg.lake_dir,
+            venue=venue_name,
+            market=market,
+            symbols=list(market_data.frames),
+        ),
     )
     payload["params"] = asdict(params)
+    # The real autopsy is only interpretable when the same engine recovered
+    # the planted edge. `study_payload` keeps that evidence next to the OOS
+    # result instead of relying on a separate console line.
+    if not reference_shape:
+        payload["meta"]["diagnostic"] = True
+        payload["limits"].append(
+            "Corrida diagnóstica: el plan/mercado no coincide con la autopsia "
+            "de referencia 41×30 perp; el control sintético no la certifica."
+        )
 
     first = study.base.windows[0]
     first_selection = study.windows[0]
@@ -1708,6 +1951,16 @@ def walkforward(
             json.dumps(_json_safe(payload), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
+        _record_trial(
+            payload["meta"]["evidence"],
+            path,
+            kind="walkforward",
+            cfg=cfg,
+            trial_count=len(payload.get("performance", {})),
+            bucket="oos_performance",
+            pre_registered="_nokill" not in path.stem
+            and bool(payload["meta"].get("preregistration")),
+        )
         console.print(f"Reporte: [bold]{path}[/bold]")
         markdown_path = report or Path(
             "docs/studies"
@@ -1715,6 +1968,565 @@ def walkforward(
         markdown_path.parent.mkdir(parents=True, exist_ok=True)
         markdown_path.write_text(render_markdown(payload), encoding="utf-8")
         console.print(f"Markdown: [bold]{markdown_path}[/bold]")
+
+
+@app.command("positive-control")
+def positive_control(
+    seed: int = typer.Option(_CONTROL_DEFAULTS.seed, "--seed", help="Semilla determinista del panel sintético."),
+    windows: int = typer.Option(_CONTROL_DEFAULTS.windows, "--windows", help="Ventanas del plan real (41×30 por defecto)."),
+    is_days: int = typer.Option(_CONTROL_DEFAULTS.is_days, "--is-days", help="Días IS del panel sintético."),
+    oos_days: int = typer.Option(_CONTROL_DEFAULTS.oos_days, "--oos-days", help="Días OOS del panel sintético."),
+    step_days: int = typer.Option(_CONTROL_DEFAULTS.step_days, "--step-days", help="Días entre ventanas del plan."),
+    market: str = typer.Option(_CONTROL_DEFAULTS.market, "--market", help="spot o perp del panel sintético."),
+    half_life_days: float = typer.Option(_CONTROL_DEFAULTS.half_life_days, "--half-life", help="Half-life plantada del par A–B."),
+    spread_sd: float = typer.Option(_CONTROL_DEFAULTS.spread_sd, "--spread-sd", help="Desvío del spread plantado."),
+    beta: float = typer.Option(_CONTROL_DEFAULTS.beta, "--beta", help="β plantada del par A–B."),
+    kill: bool = typer.Option(_CONTROL_DEFAULTS.kill_enabled, "--kill/--no-kill", help="Probar el kill configurado."),
+    save: bool = typer.Option(True, "--save/--no-save", help="Guardar el JSON del control."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Control positivo sintético: selección y motor deben recuperar el edge.
+
+    Si falla, el walk-forward real no debe interpretarse. Este comando no lee
+    el lake ni escribe el registro de trials; solo prueba la maquinaria.
+    """
+    from pares.backtest.positive_control import (
+        SyntheticSpec,
+        positive_control_payload,
+        run_positive_control,
+    )
+
+    cfg = _load(config_dir)
+    try:
+        spec = SyntheticSpec(
+            seed=seed,
+            windows=windows,
+            is_days=is_days,
+            oos_days=oos_days,
+            step_days=step_days,
+            half_life_days=half_life_days,
+            spread_sd=spread_sd,
+            beta=beta,
+            kill_enabled=kill,
+            market=market,
+        )
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    result = run_positive_control(cfg, spec=spec)
+    _print_positive_control(result)
+    if save:
+        controls = cfg.reports_dir / "controls"
+        controls.mkdir(parents=True, exist_ok=True)
+        fingerprint = hashlib.sha256(repr(spec).encode("utf-8")).hexdigest()[:10]
+        path = controls / (
+            f"positive_control_{seed}_{windows}x{is_days}_{oos_days}_{step_days}_"
+            f"{fingerprint}.json"
+        )
+        path.write_text(
+            json.dumps(
+                _json_safe(positive_control_payload(result)),
+                indent=2,
+                ensure_ascii=False,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        console.print(f"Control JSON: [bold]{_shown(path)}[/bold]")
+    if not result.passed:
+        raise typer.Exit(code=1)
+
+
+evidence_app = typer.Typer(add_completion=False, help="Trial inventory, config freeze and shadow book.")
+shadow_app = typer.Typer(add_completion=False, help="Prospective paper cohorts (no orders).")
+carry_app = typer.Typer(add_completion=False, help="Paper carry marks and explicit activation (no orders).")
+evidence_app.add_typer(shadow_app, name="shadow")
+app.add_typer(evidence_app, name="evidence")
+app.add_typer(carry_app, name="carry")
+
+
+def _evidence_dir(cfg: AppConfig, override: Path | None) -> Path:
+    return override if override is not None else cfg.evidence_dir
+
+
+@evidence_app.command("inventory")
+def evidence_inventory(
+    reports_dir: Path | None = typer.Option(
+        None, "--reports-dir", help="Directorio de reportes; por defecto, el de settings."
+    ),
+    out_dir: Path | None = typer.Option(
+        None, "--out-dir", help="Directorio de evidencia; por defecto, docs/evidence."
+    ),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Inventariar los trials guardados y separar OOS de diagnósticos IS."""
+    from pares.evidence import EvidenceError, write_inventory
+
+    cfg = _load(config_dir)
+    reports = reports_dir if reports_dir is not None else cfg.reports_dir
+    output = _evidence_dir(cfg, out_dir)
+    try:
+        json_path, markdown_path, payload = write_inventory(reports, output)
+    except EvidenceError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    summary = payload["summary"]
+    table = Table(title="Inventario de trials", header_style="bold")
+    table.add_column("Grupo")
+    table.add_column("Trials", justify="right")
+    table.add_row("OOS performance", str(summary["oos_performance_trials"]))
+    table.add_row("  pre-registrados", str(summary["pre_registered_oos_trials"]))
+    table.add_row("  exploratorios", str(summary["exploratory_oos_trials"]))
+    table.add_row("Screen IS", str(summary["is_selection_trials"]))
+    table.add_row("Sensibilidad/potencia IS", str(summary["is_sensitivity_trials"]))
+    table.add_row("Otros", str(summary["other_trials"]))
+    table.add_row("Total", str(summary["trials_total"]))
+    console.print(table)
+    console.print(
+        f"Reportes: {summary['reports']} · ilegibles: {summary['unreadable_reports']}"
+        f" · procedencia {summary['reports_with_provenance']}"
+        f" · datos {summary['reports_with_data_hash']}"
+        f" · pre-registro {summary['reports_with_preregistration_hash']}"
+    )
+    console.print(
+        f"Registro: {summary['registry_entries']} corridas · reportes registrados "
+        f"{summary['registered_reports']} · sin registro {summary['unregistered_reports']} · "
+        f"obsoletos {summary['stale_registry_reports']} · solo registro "
+        f"{summary['registry_only']}"
+    )
+    console.print(
+        f"Logs de corrida sin manifiesto: {summary['logs_without_manifest']} "
+        "(no cuentan como trials)"
+    )
+    if summary["unreadable_reports"]:
+        console.print("[yellow]Hay reportes ilegibles; revisa `error` en el JSON.[/yellow]")
+    console.print(f"JSON: [bold]{_shown(json_path)}[/bold]")
+    console.print(f"Markdown: [bold]{_shown(markdown_path)}[/bold]")
+
+
+@evidence_app.command("freeze")
+def evidence_freeze(
+    evidence_dir: Path | None = typer.Option(
+        None, "--evidence-dir", help="Directorio de evidencia; por defecto, docs/evidence."
+    ),
+    force: bool = typer.Option(False, "--force", help="Rotar un freeze activo distinto."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Congelar las hashes de configuración y el commit de git."""
+    from pares.evidence import EvidenceError, freeze_config
+
+    cfg = _load(config_dir)
+    output = _evidence_dir(cfg, evidence_dir)
+    try:
+        active, archive, payload = freeze_config(
+            config_dir, output, root=cfg.root, force=force
+        )
+    except EvidenceError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    table = Table(title="Freeze de configuración", header_style="bold")
+    table.add_column("Archivo")
+    table.add_column("SHA-256")
+    for name, digest in payload["files"].items():
+        table.add_row(name, digest[:16] + "…")
+    console.print(table)
+    console.print(f"Freeze: [bold]{payload['freeze_id']}[/bold]")
+    console.print(f"Config combinada: {payload['combined_sha256']}")
+    console.print(
+        f"Código: {len(payload.get('source') or {})} archivos · "
+        f"{str(payload.get('source_combined_sha256') or '—')[:16]}…"
+    )
+    git = payload.get("git") or {}
+    dirty = git.get("dirty")
+    console.print(
+        f"Git: {git.get('commit') or 'sin repo'} · rama {git.get('branch') or '—'}"
+    )
+    if dirty:
+        console.print(
+            "[yellow]El checkout tiene cambios sin commitear; el freeze los registra "
+            "como tales.[/yellow]"
+        )
+    console.print(f"Activo: [bold]{_shown(active)}[/bold]")
+    console.print(f"Archivado: [bold]{_shown(archive)}[/bold]")
+
+
+@evidence_app.command("verify")
+def evidence_verify(
+    freeze: Path | None = typer.Option(
+        None, "--freeze", help="Manifiesto; por defecto, docs/evidence/freeze.json."
+    ),
+    evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Comprobar que la configuración actual sigue siendo la congelada."""
+    from pares.evidence import EvidenceError, verify_freeze, verify_freeze_git
+
+    cfg = _load(config_dir)
+    path = freeze if freeze is not None else _evidence_dir(cfg, evidence_dir) / "freeze.json"
+    if not path.is_file():
+        console.print(f"[red]No existe el freeze: {path}[/red]")
+        raise typer.Exit(code=1)
+    try:
+        mismatches = verify_freeze(path, config_dir)
+        mismatches.extend(verify_freeze_git(path, cfg.root))
+    except EvidenceError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if mismatches:
+        console.print("[red]La configuración o el código cambiaron desde el freeze:[/red]")
+        for mismatch in mismatches:
+            console.print(f"  - {mismatch}")
+        raise typer.Exit(code=1)
+    console.print(f"[green]Freeze válido:[/green] {_shown(path)}")
+
+
+@shadow_app.command("open")
+def shadow_open(
+    start: str = typer.Option(..., "--from", help="Inicio UTC de la IS."),
+    days: int | None = typer.Option(None, "--days", help="IS en días; por defecto, la config."),
+    oos_days: int | None = typer.Option(None, "--oos-days", help="OOS en días; por defecto, la config."),
+    note: str | None = typer.Option(None, "--note", help="Nota de la cohorte."),
+    allow_complete: bool = typer.Option(
+        False, "--allow-complete", help="Ensayo explícito sobre una ventana ya cerrada."
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir la cohorte."),
+    freeze: Path | None = typer.Option(None, "--freeze"),
+    book: Path | None = typer.Option(None, "--book"),
+    evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Abrir una cohorte shadow antes de conocer su OOS."""
+    from pares.shadow import ShadowError, open_shadow
+
+    cfg = _load(config_dir)
+    base = _evidence_dir(cfg, evidence_dir)
+    freeze_path = freeze if freeze is not None else base / "freeze.json"
+    book_path = book if book is not None else base / "shadow_book.jsonl"
+    try:
+        entry = open_shadow(
+            cfg,
+            config_dir=config_dir,
+            start_ms=_parse_day(start),
+            days=days,
+            oos_days=oos_days,
+            freeze_path=freeze_path,
+            book_path=book_path,
+            allow_complete=allow_complete,
+            dry_run=dry_run,
+            note=note,
+        )
+    except (ShadowError, ValueError, KeyError, TypeError, OSError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    plan = entry["plan"]
+    console.print(
+        f"[bold]Shadow {entry['id']}[/bold] · {plan['is_start']} → {plan['oos_end']} · "
+        f"IS {plan['is_days']} d · OOS {plan['oos_days']} d"
+    )
+    console.print(
+        f"Universo {len(entry['universe'])} · shortlist {len(entry['selection'])} · "
+        f"freeze {entry['freeze_id']} · prospectivo {'sí' if entry['prospective'] else 'no'}"
+    )
+    if entry["selection"]:
+        table = Table(title="Selección congelada", header_style="bold")
+        table.add_column("Par")
+        table.add_column("β", justify="right")
+        table.add_column("q", justify="right")
+        table.add_column("HL IS", justify="right")
+        for pair in entry["selection"]:
+            table.add_row(
+                f"{pair['a']}–{pair['b']}",
+                f"{pair['beta']:.2f}" if pair["beta"] is not None else "—",
+                f"{pair['q']:.3f}" if pair["q"] is not None else "—",
+                f"{pair['half_life_is_days']:.1f} d"
+                if pair["half_life_is_days"] is not None
+                else "—",
+            )
+        console.print(table)
+    else:
+        console.print("[yellow]La cohorte se abrió sin pares; se liquida como no_trades.[/yellow]")
+    if dry_run:
+        console.print("[yellow]Dry run: no se escribió el shadow book.[/yellow]")
+    elif entry["prospective"]:
+        console.print(
+            "Cohorte prospectiva registrada antes del primer cierre OOS; no se envió "
+            "ninguna orden."
+        )
+        console.print(f"Libro: [bold]{_shown(book_path)}[/bold]")
+    else:
+        console.print(
+            "[yellow]Ensayo retrospectivo: queda cuarentenado y no entra en los "
+            "totales prospectivos.[/yellow]"
+        )
+        console.print(f"Libro: [bold]{_shown(book_path)}[/bold]")
+
+
+@shadow_app.command("settle")
+def shadow_settle(
+    shadow_id: str | None = typer.Option(None, "--id", help="Liquidar una cohorte concreta."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir la liquidación."),
+    book: Path | None = typer.Option(None, "--book"),
+    evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Liquidar cohortes pendientes cuando su OOS ya está completo."""
+    from pares.shadow import ShadowError, settle_shadow
+
+    cfg = _load(config_dir)
+    base = _evidence_dir(cfg, evidence_dir)
+    book_path = book if book is not None else base / "shadow_book.jsonl"
+    try:
+        result = settle_shadow(
+            cfg,
+            config_dir=config_dir,
+            book_path=book_path,
+            shadow_id=shadow_id,
+            dry_run=dry_run,
+        )
+    except ShadowError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    for settlement in result["settled"]:
+        status = settlement["status"]
+        result_payload = settlement.get("result") or {}
+        console.print(
+            f"{settlement['id']} · {status} · "
+            f"trades {result_payload.get('trades', '—')} · "
+            f"neto {result_payload.get('net_usd', '—')}"
+        )
+        if settlement.get("error"):
+            console.print(f"  [red]{settlement['error']}[/red]")
+    for pending in result["pending"]:
+        console.print(f"[yellow]{pending['id']} pendiente: {pending['reason']}[/yellow]")
+    if not result["settled"] and not result["pending"]:
+        console.print("No hay cohortes pendientes.")
+    if dry_run:
+        console.print("[yellow]Dry run: no se escribieron liquidaciones.[/yellow]")
+    bad = [s for s in result["settled"] if s["status"] not in {"closed", "no_trades"}]
+    if bad:
+        raise typer.Exit(code=1)
+
+
+@shadow_app.command("book")
+def shadow_book(
+    as_json: bool = typer.Option(False, "--json", help="Imprimir el libro completo como JSON."),
+    book: Path | None = typer.Option(None, "--book"),
+    evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Ver el shadow book y sus totales."""
+    from pares.shadow import ShadowError, shadow_book_payload
+
+    cfg = _load(config_dir)
+    base = _evidence_dir(cfg, evidence_dir)
+    book_path = book if book is not None else base / "shadow_book.jsonl"
+    try:
+        payload = shadow_book_payload(book_path)
+    except ShadowError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if as_json:
+        console.print_json(json.dumps(payload, ensure_ascii=False))
+        return
+    summary = payload["summary"]
+    console.print(
+        f"Cohortes {summary['entries']} · prospectivas {summary['prospective_entries']} · "
+        f"ensayos {summary['rehearsal_entries']} · pendientes {summary['pending']} · "
+        f"prospectivas liquidadas {summary['settled']} · ensayos liquidados "
+        f"{summary['rehearsal_settled']}"
+    )
+    console.print(
+        f"Prospectivo: trades {summary['trades']} · neto {summary['net_usd']:.2f} USD · "
+        f"costes {summary['costs_usd']:.2f} USD"
+    )
+    if summary["rehearsal_entries"]:
+        console.print(
+            f"[yellow]Ensayos (fuera de totales): trades {summary['rehearsal_trades']} · "
+            f"neto {summary['rehearsal_net_usd']:.2f} USD[/yellow]"
+        )
+    if not payload["entries"]:
+        console.print("El shadow book está vacío.")
+        return
+    table = Table(title="Shadow book", header_style="bold")
+    table.add_column("ID")
+    table.add_column("Apertura")
+    table.add_column("Ventana OOS")
+    table.add_column("Clase")
+    table.add_column("Estado")
+    table.add_column("Trades", justify="right")
+    table.add_column("Neto USD", justify="right")
+    for record in payload["entries"]:
+        opened = record["opened"]
+        settled = record.get("settled") or {}
+        result = settled.get("result") or {}
+        plan = opened.get("plan") or {}
+        table.add_row(
+            record["id"],
+            opened.get("created_at", "—")[:10],
+            f"{plan.get('oos_start', '—')} → {plan.get('oos_end', '—')}",
+            "ensayo"
+            if opened.get("prospective") is not True
+            or opened.get("evidence_class") == "rehearsal"
+            else "prospectiva",
+            record["status"],
+            str(result.get("trades", "—")),
+            f"{result.get('net_usd', 0.0):,.2f}" if result else "—",
+        )
+    console.print(table)
+
+
+@carry_app.command("status")
+def carry_status(
+    as_json: bool = typer.Option(False, "--json", help="Imprimir el estado como JSON."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Mostrar si la cohorte de carry está activa."""
+    from pares.carry import CarryError, CarryPaths, status_payload
+
+    cfg = _load(config_dir)
+    try:
+        payload = status_payload(CarryPaths.from_config(cfg))
+    except CarryError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if as_json:
+        console.print_json(json.dumps(payload, ensure_ascii=False))
+        return
+    console.print(
+        f"[bold]Carry[/bold] · {payload['state']} · "
+        f"activa {'sí' if payload['active'] else 'no'} · "
+        f"observaciones {payload['observations']} · "
+        f"preflight {payload.get('preflight_marks', 0)}"
+    )
+    console.print(f"Activación: {payload['activation']}")
+    if payload.get("first_data"):
+        console.print(f"Primera marca: {payload['first_data']}")
+
+
+@carry_app.command("collect")
+def carry_collect(
+    as_of: str | None = typer.Option(None, "--as-of", help="Fecha o ISO UTC; por defecto, ahora."),
+    phase: str = typer.Option(
+        "auto",
+        "--phase",
+        help="auto, preflight o cohort; auto usa cohorte solo con activación.",
+    ),
+    symbols: str | None = typer.Option(None, "--symbols", help="Subconjunto separado por comas."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir marcas."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Escribir una marca diaria desde el lake local; no descarga ni opera."""
+    from pares.carry import CarryError, CarryPaths, collect, parse_ts
+
+    cfg = _load(config_dir)
+    if phase not in {"auto", "preflight", "cohort"}:
+        raise typer.BadParameter("phase debe ser auto, preflight o cohort")
+    declared = [spec.symbol for spec in cfg.universe.symbols]
+    selected = _names(symbols) or declared
+    unknown = set(selected) - set(declared)
+    if unknown:
+        raise typer.BadParameter(f"símbolos fuera del universo: {', '.join(sorted(unknown))}")
+    timestamp = parse_ts(as_of) if as_of else int(datetime.now(timezone.utc).timestamp() * 1000)
+    try:
+        result = collect(
+            CarryPaths.from_config(cfg),
+            selected,
+            as_of_ms=timestamp,
+            phase=phase,
+            dry_run=dry_run,
+        )
+    except CarryError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    table = Table(title=f"Carry {result['phase']} · {result['mark']}", header_style="bold")
+    table.add_column("Símbolo")
+    table.add_column("Spot", justify="right")
+    table.add_column("Perp", justify="right")
+    table.add_column("Basis pb", justify="right")
+    table.add_column("Funding", justify="right")
+    table.add_column("Cobertura", justify="right")
+    table.add_column("Evento")
+    for mark in result["marks"]:
+        spot = f"{mark['spot_close']:,.4f}" if mark["spot_close"] is not None else "—"
+        perp = f"{mark['perp_close']:,.4f}" if mark["perp_close"] is not None else "—"
+        basis = f"{mark['basis_bp']:,.2f}" if mark["basis_bp"] is not None else "—"
+        funding = f"{mark['funding_actual']}/{mark['funding_expected']}"
+        coverage = f"{mark['coverage_30d']:.1%}" if mark["coverage_30d"] is not None else "—"
+        table.add_row(mark["symbol"], spot, perp, basis, funding, coverage, mark["event"])
+    console.print(table)
+    console.print(
+        f"Marcas nuevas {result['added']} · total {result['total']} · "
+        f"{'dry run' if dry_run else _shown(Path(result['path']))}"
+    )
+    if result["phase"] == "preflight":
+        console.print(
+            "[yellow]Preflight: no son observaciones de la cohorte y no se creó "
+            "ninguna activación.[/yellow]"
+        )
+
+
+@carry_app.command("activate")
+def carry_activate(
+    first_data_ts: str = typer.Option(..., "--first-data-ts", help="Primer lunes 00:00 UTC de la cohorte."),
+    confirm: bool = typer.Option(False, "--confirm", help="Requerido para escribir la activación."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir la activación."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Crear la activación explícita; no ejecuta la cohorte ni envía órdenes."""
+    from pares.carry import (
+        CarryError,
+        CarryPaths,
+        git_state,
+        parse_ts,
+        write_activation,
+    )
+
+    cfg = _load(config_dir)
+    if not confirm:
+        console.print("[red]Falta --confirm: no se escribe la activación.[/red]")
+        raise typer.Exit(code=1)
+    git = git_state(cfg.root)
+    commit = str(git.get("commit") or "")
+    if not commit:
+        console.print("[red]No se pudo leer el commit de git.[/red]")
+        raise typer.Exit(code=1)
+    if git.get("dirty"):
+        console.print("[red]El checkout tiene cambios sin commitear; no se activa.[/red]")
+        raise typer.Exit(code=1)
+
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    first = parse_ts(first_data_ts)
+    paths = CarryPaths.from_config(cfg)
+    try:
+        payload = write_activation(
+            paths,
+            first_data_ts=first,
+            commit=commit,
+            reader=LakeReader(cfg.lake_dir),
+            symbols=[spec.symbol for spec in cfg.universe.symbols],
+            now_ms=now_ms,
+            dry_run=dry_run,
+        )
+    except CarryError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    console.print(
+        f"[bold]Carry activation[/bold] · {payload['first_data']} · "
+        f"{sum(1 for row in payload['series'] if row['eligible'])} series elegibles · "
+        f"commit {payload['commit']}"
+    )
+    if dry_run:
+        console.print("[yellow]Dry run: no se escribió la activación.[/yellow]")
+    else:
+        console.print(f"Activación: [bold]{_shown(paths.activation_path)}[/bold]")
+        console.print(
+            "[yellow]La cohorte queda activa; el colector no envió ninguna orden.[/yellow]"
+        )
 
 
 @app.command()
