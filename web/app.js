@@ -1,12 +1,12 @@
 "use strict";
 
 const $ = (sel) => document.querySelector(sel);
-const money = new Intl.NumberFormat("es-AR", {
+const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   maximumFractionDigits: 0,
 });
-const int = new Intl.NumberFormat("es-AR");
+const int = new Intl.NumberFormat("en-US");
 
 const state = { symbol: "BTC", market: "spot", days: 90, overview: null, screenWindow: null };
 const charts = { price: null, funding: null, basis: null };
@@ -39,7 +39,7 @@ const screenView = window.ParesScreen.create({
 function fmtPrice(value) {
   if (!Number.isFinite(value)) return "—";
   const digits = value >= 1000 ? 2 : value >= 1 ? 3 : 5;
-  return value.toLocaleString("es-AR", {
+  return value.toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
@@ -64,11 +64,11 @@ function quantile(sorted, q) {
   return sorted[base] + rest * (next - sorted[base]);
 }
 
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function dayLabel(seconds) {
   const d = new Date(seconds * 1000);
-  return `${String(d.getUTCDate()).padStart(2, "0")} ${MONTHS[d.getUTCMonth()]}`;
+  return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
 // uPlot calls `values` with a splits array, but also with a bare number while
@@ -131,7 +131,7 @@ function ensureChart(kind) {
     price: {
       height: 300,
       yLabel: "USD",
-      label: "cierre",
+      label: "close",
       stroke: "#b9a2ff",
       width: 1.4,
       fill: (u) => {
@@ -144,12 +144,12 @@ function ensureChart(kind) {
     funding: {
       height: 150,
       yLabel: "%",
-      label: "tasa",
+      label: "rate",
       stroke: "#74dcb8",
       fill: "rgba(116,220,184,0.22)",
       bars: true,
     },
-    basis: { height: 150, yLabel: "pb", label: "base", stroke: "#f0c983" },
+    basis: { height: 150, yLabel: "bp", label: "basis", stroke: "#f0c983" },
   };
   charts[kind] = makeChart(`${kind}-chart`, specs[kind]);
   return charts[kind];
@@ -177,18 +177,18 @@ async function getJSON(url) {
 function renderFacts(ov) {
   const facts = [
     ["capital", money.format(ov.capital_usd)],
-    ["universo", `${ov.universe_size} símbolos`],
+    ["universe", `${ov.universe_size} symbols`],
     ["venues", `${ov.venues.primary} + ${ov.venues.secondary}`],
-    ["última vela", fmtDay(ov.last_bar_ts)],
+    ["last candle", fmtDay(ov.last_bar_ts)],
   ];
   $("#facts").innerHTML = facts
     .map(([k, v]) => `<div class="fact"><span class="k">${k}</span><span class="v">${v}</span></div>`)
     .join("");
   $("#mode").textContent = ov.mode;
   $("#rules").textContent =
-    `entrada |z| ≥ ${ov.strategy.entry_z.toFixed(1)} · salida |z| ≤ ${ov.strategy.exit_z.toFixed(1)}` +
+    `entry |z| ≥ ${ov.strategy.entry_z.toFixed(1)} · exit |z| ≤ ${ov.strategy.exit_z.toFixed(1)}` +
     ` · stop |z| ≥ ${ov.strategy.stop_z.toFixed(1)} · time-stop ${ov.strategy.time_stop_days} d` +
-    ` · ${ov.strategy.max_pairs} pares máx · kill a ${money.format(ov.strategy.max_drawdown_usd)}`;
+    ` · ${ov.strategy.max_pairs} max pairs · kill at ${money.format(ov.strategy.max_drawdown_usd)}`;
 }
 
 function renderSymbols(ov) {
@@ -217,7 +217,7 @@ function renderSymbols(ov) {
       return `<div class="group-label">${group}</div>${items}`;
     })
     .join("");
-  $("#rail-foot").textContent = `${ov.universe_size} símbolos · ${ov.venues.primary.toUpperCase()}`;
+  $("#rail-foot").textContent = `${ov.universe_size} symbols · ${ov.venues.primary.toUpperCase()}`;
 }
 
 function renderTable(ov) {
@@ -230,7 +230,7 @@ function renderTable(ov) {
         ? `${int.format(fund.rows)} · ${fund.interval_h} h`
         : `<span class="muted">—</span>`;
       let status;
-      if (row.rows === 0) status = '<span class="tag muted">sin datos</span>';
+      if (row.rows === 0) status = '<span class="tag muted">no data</span>';
       else if (row.passed) status = '<span class="tag ok">pass</span>';
       else
         status = `<span class="tag bad" title="${(row.failures || []).join("; ")}">fail</span>`;
@@ -254,21 +254,21 @@ function renderTable(ov) {
   const quality = ov.quality;
   const asOf = quality?.generated_at ? quality.generated_at.slice(0, 10) : null;
   const sources = {
-    report: asOf ? `del gate de calidad del ${asOf}` : "del gate de calidad",
-    live: "recalculado sobre el lake",
-    mixed: "mixto: reporte y lake",
+    report: asOf ? `from the quality gate on ${asOf}` : "from the quality gate",
+    live: "recomputed from the lake",
+    mixed: "mixed: report and lake",
   };
   $("#coverage-sub").textContent =
     `${ov.series.length} series · 1 h · ${sources[ov.series_source] ?? sources.live}`;
 
   const chip = $("#quality-chip");
   if (!quality) {
-    chip.textContent = "sin reporte";
+    chip.textContent = "no report";
     chip.className = "chip";
   } else {
     chip.textContent = quality.passed
-      ? `calidad ok · ${quality.checks} chequeos`
-      : `calidad fail · ${quality.failed}`;
+      ? `quality ok · ${quality.checks} checks`
+      : `quality fail · ${quality.failed}`;
     chip.className = `chip ${quality.passed ? "ok" : "bad"}`;
   }
 }
@@ -293,7 +293,7 @@ async function loadScreen(showLoading = false) {
       return loadScreen(showLoading);
     }
     console.warn("screen unavailable", error);
-    screenView.showError("No se pudo leer el reporte de screening.");
+    screenView.showError("Could not read the screening report.");
   }
 }
 
@@ -310,14 +310,14 @@ async function loadSymbol() {
   const hasPrice = series.t.length > 0;
   mount("price", hasPrice, [series.t, series.c]);
   $("#chart-sub").textContent = hasPrice
-    ? `Cierre de 1 h en UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} días`
-    : "Sin velas de 1 h en el rango";
+    ? `1 h close in UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} days`
+    : "No 1 h candles in range";
 
   const hasFunding = funding.t.length > 0;
   mount("funding", hasFunding, [funding.t, funding.rate]);
   $("#funding-sub").textContent = hasFunding
-    ? `OKX · última ${funding.rate[funding.rate.length - 1].toFixed(4)}% · ${funding.t.length} liquidaciones`
-    : "OKX · sin liquidaciones en el rango";
+    ? `OKX · latest ${funding.rate[funding.rate.length - 1].toFixed(4)}% · ${funding.t.length} settlements`
+    : "OKX · no settlements in range";
 
   const hasBasis = basis.available && basis.t.length > 0;
   mount("basis", hasBasis, [basis.t, basis.bps]);
@@ -325,20 +325,20 @@ async function loadSymbol() {
     const absc = basis.bps.map(Math.abs).sort((a, b) => a - b);
     $("#basis-sub").textContent =
       `|${basis.venue.toUpperCase()}−${basis.reference.toUpperCase()}| ` +
-      `mediana ${quantile(absc, 0.5).toFixed(1)} pb · p95 ${quantile(absc, 0.95).toFixed(1)} pb`;
+      `median ${quantile(absc, 0.5).toFixed(1)} bp · p95 ${quantile(absc, 0.95).toFixed(1)} bp`;
   } else {
-    $("#basis-sub").textContent = `${basis.reference.toUpperCase()} no cubre este símbolo`;
+    $("#basis-sub").textContent = `${basis.reference.toUpperCase()} does not cover this symbol`;
   }
 }
 
 async function loadGraph(showLoading = false) {
-  if (showLoading) $("#graph-chip").textContent = "calculando…";
+  if (showLoading) $("#graph-chip").textContent = "computing…";
   try {
     graphView.setData(await getJSON(`/api/graph?days=${state.days}`));
   } catch (error) {
     // The graph is informational: a failure must not blank the dashboard.
     console.warn("graph unavailable", error);
-    $("#graph-chip").textContent = "sin datos";
+    $("#graph-chip").textContent = "no data";
   }
 }
 
@@ -420,12 +420,12 @@ function tickClock() {
   const last = state.overview?.last_bar_ts;
   if (!last) {
     $("#status").className = "status";
-    $("#status-text").textContent = "sin datos";
+    $("#status-text").textContent = "no data";
     return;
   }
   const stale = (Date.now() - last) / 3_600_000 > 3;
   $("#status").className = `status ${stale ? "" : "ok"}`;
-  $("#status-text").textContent = stale ? "datos atrasados" : "datos al día";
+  $("#status-text").textContent = stale ? "stale data" : "up to date";
 }
 
 /* ---------- events ---------- */
@@ -463,7 +463,7 @@ let retryTimer = null;
 function reportError(error) {
   console.error(error);
   $("#status").className = "status bad";
-  $("#status-text").textContent = "error de datos";
+  $("#status-text").textContent = "data error";
   // A restart of the server should not leave the board dead for a full minute.
   clearTimeout(retryTimer);
   retryTimer = setTimeout(() => {

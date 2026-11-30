@@ -301,11 +301,11 @@
         )
         .join("");
       const adv = origin.adv_usd
-        ? ` · ${new Intl.NumberFormat("es-AR", { notation: "compact", maximumFractionDigits: 1 }).format(origin.adv_usd)} USD/día`
+        ? ` · ${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(origin.adv_usd)} USD/day`
         : "";
       tip.innerHTML =
         `<div class="tip-head">${node.symbol}<span>${node.group}${adv}</span></div>` +
-        (rows || '<div class="tip-row muted">sin correlaciones sobre el umbral</div>');
+        (rows || '<div class="tip-row muted">no correlations above threshold</div>');
       const box = canvas.getBoundingClientRect();
       const x = pointer.x - box.left;
       const y = pointer.y - box.top;
@@ -346,17 +346,17 @@
       });
       top.innerHTML = rows.length
         ? rows.join("")
-        : '<li><span class="rank">·</span><span class="pair muted">sin enlaces sobre el umbral</span></li>';
+        : '<li><span class="rank">·</span><span class="pair muted">no links above threshold</span></li>';
     }
 
     function updateChip(payload) {
       if (!chip) return;
-      chip.textContent = `${payload.nodes.length} símbolos · ${payload.edges.length} enlaces`;
+      chip.textContent = `${payload.nodes.length} symbols · ${payload.edges.length} links`;
       if (sub) {
-        const threshold = (payload.min_rho ?? 0.45).toFixed(2).replace(".", ",");
+        const threshold = (payload.min_rho ?? 0.45).toFixed(2);
         sub.textContent =
-          `Retornos diarios · ${payload.window_days} d · |ρ| ≥ ${threshold} · ` +
-          `${payload.top ?? 3} aristas por símbolo`;
+          `Daily returns · ${payload.window_days} d · |ρ| ≥ ${threshold} · ` +
+          `${payload.top ?? 3} edges per symbol`;
       }
     }
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -17,7 +17,7 @@
       <div class="facts" id="facts"></div>
       <div class="status" id="status" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
-        <span id="status-text">cargando</span>
+        <span id="status-text">loading</span>
       </div>
     </header>
 
@@ -28,14 +28,14 @@
             <input
               id="filter"
               type="search"
-              placeholder="Filtrar símbolo"
-              aria-label="Filtrar símbolo"
+              placeholder="Filter symbol"
+              aria-label="Filter symbol"
               autocomplete="off"
               spellcheck="false"
             />
           </label>
         </div>
-        <nav class="symbols" id="symbols" aria-label="Símbolos"></nav>
+        <nav class="symbols" id="symbols" aria-label="Symbols"></nav>
         <div class="rail-foot" id="rail-foot"></div>
       </aside>
 
@@ -44,17 +44,17 @@
           <div class="panel-head">
             <div>
               <h1 id="chart-title">—</h1>
-              <p class="sub" id="chart-sub">Cierres de 1 h en UTC</p>
+              <p class="sub" id="chart-sub">1 h closes in UTC</p>
             </div>
             <div class="controls">
-              <div class="seg" id="market-seg" role="group" aria-label="Mercado">
+              <div class="seg" id="market-seg" role="group" aria-label="Market">
                 <button data-market="spot" class="on">spot</button>
                 <button data-market="perp">perp</button>
               </div>
-              <div class="seg" id="range-seg" role="group" aria-label="Rango">
+              <div class="seg" id="range-seg" role="group" aria-label="Range">
                 <button data-days="30">30 d</button>
                 <button data-days="90" class="on">90 d</button>
-                <button data-days="365">1 a</button>
+                <button data-days="365">1 y</button>
               </div>
             </div>
           </div>
@@ -66,7 +66,7 @@
             <div class="panel-head">
               <div>
                 <h2>Funding</h2>
-                <p class="sub" id="funding-sub">Liquidaciones de OKX</p>
+                <p class="sub" id="funding-sub">OKX settlements</p>
               </div>
             </div>
             <div class="chart chart-sm" id="funding-chart"></div>
@@ -75,8 +75,8 @@
           <section class="panel">
             <div class="panel-head">
               <div>
-                <h2>Base OKX – Gate</h2>
-                <p class="sub" id="basis-sub">Diferencia de cierre, puntos base</p>
+                <h2>OKX – Gate basis</h2>
+                <p class="sub" id="basis-sub">Close difference, basis points</p>
               </div>
             </div>
             <div class="chart chart-sm" id="basis-chart"></div>
@@ -86,14 +86,14 @@
         <section class="panel panel-graph">
           <div class="panel-head">
             <div>
-              <h2>Red de pares</h2>
-              <p class="sub" id="graph-sub">Correlación de retornos diarios</p>
+              <h2>Pair network</h2>
+              <p class="sub" id="graph-sub">Daily return correlation</p>
             </div>
             <span class="chip" id="graph-chip">—</span>
           </div>
           <div class="graph-body">
             <div class="graph-wrap">
-              <canvas id="graph" aria-label="Grafo de correlaciones entre símbolos"></canvas>
+              <canvas id="graph" aria-label="Correlation graph across symbols"></canvas>
               <div class="tip" id="graph-tip" hidden></div>
             </div>
             <ol class="graph-top" id="graph-top"></ol>
@@ -103,32 +103,32 @@
         <section class="panel panel-screen" id="screen-panel">
           <div class="panel-head">
             <div>
-              <h2>Selección de pares</h2>
-              <p class="sub" id="screen-sub">Reporte de screening</p>
+              <h2>Pair screening</h2>
+              <p class="sub" id="screen-sub">Screening report</p>
             </div>
             <div class="controls screen-controls">
               <label class="select-wrap" for="screen-window">
-                <span class="select-label">Reporte</span>
-                <select id="screen-window" aria-label="Reporte de screening"></select>
+                <span class="select-label">Report</span>
+                <select id="screen-window" aria-label="Screening report"></select>
               </label>
               <span class="chip" id="screen-chip">—</span>
             </div>
           </div>
           <p class="screen-empty" id="screen-empty" hidden></p>
           <div id="screen-body" hidden>
-            <ol class="funnel" id="screen-funnel" aria-label="Embudo de selección"></ol>
+            <ol class="funnel" id="screen-funnel" aria-label="Screening funnel"></ol>
             <div class="screen-meta" id="screen-meta"></div>
             <div
               class="table-scroll screen-table-scroll"
               id="screen-table-scroll"
               tabindex="0"
               role="region"
-              aria-label="Tabla de pares; desplazable horizontalmente"
+              aria-label="Pair table; horizontally scrollable"
             >
-              <table id="screen-pairs" aria-label="Pares evaluados en la ventana">
+              <table id="screen-pairs" aria-label="Pairs evaluated in this window">
                 <thead>
                   <tr>
-                    <th scope="col">Par</th>
+                    <th scope="col">Pair</th>
                     <th scope="col" class="num">β</th>
                     <th scope="col" class="num">β_TLS</th>
                     <th scope="col" class="num">q(BH)</th>
@@ -147,7 +147,7 @@
         <section class="panel panel-table">
           <div class="panel-head">
             <div>
-              <h2>Cobertura del lake</h2>
+              <h2>Lake coverage</h2>
               <p class="sub" id="coverage-sub">—</p>
             </div>
             <span class="chip" id="quality-chip">—</span>
@@ -156,13 +156,13 @@
             <table id="coverage">
               <thead>
                 <tr>
-                  <th>Serie</th>
-                  <th class="num">Velas</th>
-                  <th class="num">Cobertura</th>
-                  <th class="num">Huecos</th>
+                  <th>Series</th>
+                  <th class="num">Candles</th>
+                  <th class="num">Coverage</th>
+                  <th class="num">Gaps</th>
                   <th class="num">Funding</th>
-                  <th>Última vela</th>
-                  <th>Estado</th>
+                  <th>Last candle</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody></tbody>
