@@ -141,8 +141,8 @@ rest of the list is still a proposal; #1, #4 and #5 already have a first run and
 > roadmap, dashboard and repository metadata are in English.
 >
 > Commit identifiers cited inside these records are pre-rewrite identifiers.
-> They do not resolve in the published history; the frozen files and their
-> trees are unchanged.
+> They are not part of any current branch; the frozen files and their trees are
+> unchanged.
 
 - [Stability 2026-11-29 (5 d gate and current universe)](docs/studies/stability-2026-11-29.md):
   41 IS windows with the listing/ADV filter per window, persistence, Jaccard,
