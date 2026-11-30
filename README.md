@@ -140,10 +140,9 @@ rest of the list is still a proposal; #1, #4 and #5 already have a first run and
 > because their content hashes are part of the audit trail. The public README,
 > roadmap, dashboard and repository metadata are in English.
 >
-> Pre-rewrite commits cited by these records, including `HEAD 0f78bca` in the
-> autopsy pre-registration, remain on the public
-> [`old-origin`](https://github.com/eyescobar95/pares) remote; the rewritten
-> `master` keeps the same file trees.
+> Commit identifiers cited inside these records are pre-rewrite identifiers.
+> They do not resolve in the published history; the frozen files and their
+> trees are unchanged.
 
 - [Stability 2026-11-29 (5 d gate and current universe)](docs/studies/stability-2026-11-29.md):
   41 IS windows with the listing/ADV filter per window, persistence, Jaccard,
