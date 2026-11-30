@@ -6,6 +6,8 @@ import pytest
 AUTHOR = "co-authored-by: ezurinho <300234059+ezurinho@users.noreply.github.com>"
 IDENTITIES = {
     "ezurinho <300234059+ezurinho@users.noreply.github.com>",
+    # GitHub's synthetic pull-request merge commit.
+    "github <noreply@github.com>",
 }
 
 
