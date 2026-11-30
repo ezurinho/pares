@@ -47,7 +47,7 @@ class Settings(BaseModel):
     def _paper_guard(self) -> "Settings":
         if self.live_enabled and os.environ.get("ALLOW_LIVE") != "1":
             raise ValueError(
-                "live_enabled=true requires ALLOW_LIVE=1 and a signed OOS approval file"
+                "live_enabled=true requires ALLOW_LIVE=1; this repository has no live execution path"
             )
         if self.mode != "paper" and not self.live_enabled:
             raise ValueError("mode must be 'paper' while live_enabled is false")
