@@ -1,3 +1,8 @@
+# Entornos locales: nunca publicar credenciales.
+.env
+.env.*
+!.env.example
+
 .venv/
 .tools/
 data/
