@@ -265,9 +265,15 @@ def test_open_timing_marks_a_rehearsal_without_timing_checks() -> None:
     )
 
 
-def test_open_shadow_rejects_a_window_with_observed_oos(tmp_path: Path) -> None:
+def test_open_shadow_rejects_a_window_with_observed_oos(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     cfg = load_config(Path("config"))
     freeze_config(Path("config"), tmp_path, root=cfg.root)
+    # The real lake is outside the repository. Pin the latest close one bar into
+    # the OOS so the test exercises the timing gate without local data.
+    latest = BASE + 180 * 24 * HOUR + HOUR
+    monkeypatch.setattr("pares.shadow._latest_close", lambda *args, **kwargs: latest)
     with pytest.raises(ShadowError, match="barras OOS"):
         open_shadow(
             cfg,
