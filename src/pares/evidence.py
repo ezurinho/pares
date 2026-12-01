@@ -828,6 +828,26 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def inventory_issues(payload: dict[str, Any]) -> list[str]:
+    """Hard integrity problems; an empty list means the registry and reports agree.
+
+    A report that was never registered is not listed here: the archive keeps
+    historical reports that predate the registry on purpose. What must fail is a
+    registry entry whose report disappeared or changed after it was recorded.
+    """
+    summary = payload["summary"]
+    issues: list[str] = []
+    if summary["registry_only"]:
+        issues.append(f"{summary['registry_only']} entrada(s) del registro sin reporte")
+    if summary["stale_registry_reports"]:
+        issues.append(
+            f"{summary['stale_registry_reports']} reporte(s) cambiaron después de registrarse"
+        )
+    if summary["unreadable_reports"]:
+        issues.append(f"{summary['unreadable_reports']} reporte(s) ilegibles")
+    return issues
+
+
 def write_inventory(
     reports_dir: Path | str, evidence_dir: Path | str
 ) -> tuple[Path, Path, dict[str, Any]]:

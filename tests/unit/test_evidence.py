@@ -9,6 +9,7 @@ from pares.evidence import (
     EvidenceError,
     collect_config_hashes,
     freeze_config,
+    inventory_issues,
     inventory_reports,
     record_run,
     report_meta,
@@ -38,6 +39,42 @@ def _walkforward(performance: dict[str, object], *, preregistration: bool = True
             "verdict": "no concluyente",
         },
     }
+
+
+def test_inventory_check_flags_a_registry_entry_without_report(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    _write(
+        reports / "walkforward_okx_perp_2023-01-01_41w.json",
+        _walkforward({"base": {}}),
+    )
+    registry = tmp_path / "runs.jsonl"
+    registry.write_text(
+        json.dumps(
+            {
+                "run_id": "run-missing",
+                "report": "deleted.json",
+                "report_sha256": "0" * 64,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    payload = inventory_reports(reports, registry_path=registry)
+
+    assert payload["summary"]["registry_only"] == 1
+    assert inventory_issues(payload) == [
+        "1 entrada(s) del registro sin reporte"
+    ]
+
+
+def test_inventory_check_accepts_an_empty_registry(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    _write(reports / "screen_okx_perp.json", {"window": {"days": 180}})
+
+    payload = inventory_reports(reports)
+
+    assert inventory_issues(payload) == []
 
 
 def test_inventory_separates_oos_from_is_diagnostics(tmp_path: Path) -> None:
