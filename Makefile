@@ -25,7 +25,7 @@ screen:
 serve:
 	$(UV) run pares serve
 
-# Regenera la captura del README; necesita el tablero corriendo.
+# Regenerate the README screenshot; the dashboard must be running.
 screenshot:
 	$(UV) run --with playwright python tools/screenshot.py
 
