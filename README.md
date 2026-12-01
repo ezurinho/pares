@@ -226,12 +226,17 @@ The evidence package does not change the gate, the universe or the strategy:
 pares evidence freeze          # pins YAML, code and docs/preregistration.md
 pares evidence verify          # detects configuration or code changes
 pares evidence inventory       # counts trials and provenance in data/reports/
+pares evidence inventory --check  # read-only drift gate; exits 1 on disagreement
 
 # open a new cohort at the frontier, before the first OOS close
 pares evidence shadow open --from "<cutoff-date>"
 pares evidence shadow settle   # settles only after the window has closed
 pares evidence shadow book     # prospective runs and rehearsals, separated
 ```
+
+`inventory --check` computes the same inventory without writing `trials.json`
+or `trials.md`, so it can run on a clean tree; it exits 1 when the registry and
+the reports disagree.
 
 `freeze` writes `docs/evidence/freeze.json` and a historical file in
 `docs/evidence/freezes/`. Shadow requires the freeze to predate the OOS start
