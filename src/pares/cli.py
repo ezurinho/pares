@@ -2062,13 +2062,24 @@ def evidence_inventory(
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
     """Inventariar los trials guardados y separar OOS de diagnósticos IS."""
-    from pares.evidence import EvidenceError, inventory_issues, write_inventory
+    from pares.evidence import (
+        REGISTRY_NAME,
+        EvidenceError,
+        inventory_issues,
+        inventory_reports,
+        write_inventory,
+    )
 
     cfg = _load(config_dir)
     reports = reports_dir if reports_dir is not None else cfg.reports_dir
     output = _evidence_dir(cfg, out_dir)
     try:
-        json_path, markdown_path, payload = write_inventory(reports, output)
+        if check:
+            # A gate must not mutate the archive it is checking.
+            payload = inventory_reports(reports, registry_path=output / REGISTRY_NAME)
+            json_path = markdown_path = None
+        else:
+            json_path, markdown_path, payload = write_inventory(reports, output)
     except EvidenceError as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
@@ -2103,8 +2114,9 @@ def evidence_inventory(
     )
     if summary["unreadable_reports"]:
         console.print("[yellow]Hay reportes ilegibles; revisa `error` en el JSON.[/yellow]")
-    console.print(f"JSON: [bold]{_shown(json_path)}[/bold]")
-    console.print(f"Markdown: [bold]{_shown(markdown_path)}[/bold]")
+    if json_path is not None and markdown_path is not None:
+        console.print(f"JSON: [bold]{_shown(json_path)}[/bold]")
+        console.print(f"Markdown: [bold]{_shown(markdown_path)}[/bold]")
     issues = inventory_issues(payload)
     if check and issues:
         for issue in issues:
@@ -2113,7 +2125,7 @@ def evidence_inventory(
     if check:
         unregistered = summary["unregistered_reports"]
         suffix = (
-            f"; {unregistered} historical report(s) are not registered"
+            f"; {unregistered} report(s) are not registered"
             if unregistered
             else ""
         )

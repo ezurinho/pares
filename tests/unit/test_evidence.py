@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
+from typer.testing import CliRunner
 
+from pares.cli import app
 from pares.evidence import (
     EvidenceError,
     collect_config_hashes,
@@ -75,6 +78,42 @@ def test_inventory_check_accepts_an_empty_registry(tmp_path: Path) -> None:
     payload = inventory_reports(reports)
 
     assert inventory_issues(payload) == []
+
+
+def test_inventory_check_is_read_only_and_fails_on_drift(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    shutil.copytree(Path("config"), config)
+    reports = tmp_path / "reports"
+    _write(reports / "screen_okx_perp.json", {"window": {"days": 180}})
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    (evidence / "runs.jsonl").write_text(
+        json.dumps(
+            {"run_id": "run-missing", "report": "gone.json", "report_sha256": "0" * 64}
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "evidence",
+            "inventory",
+            "--check",
+            "--reports-dir",
+            str(reports),
+            "--out-dir",
+            str(evidence),
+            "--config-dir",
+            str(config),
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert not (evidence / "trials.json").exists()
+    assert not (evidence / "trials.md").exists()
+    assert "registry entries without a report: 1" in result.stdout
 
 
 def test_inventory_separates_oos_from_is_diagnostics(tmp_path: Path) -> None:
