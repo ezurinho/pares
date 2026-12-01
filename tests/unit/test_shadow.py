@@ -25,7 +25,7 @@ from pares.shadow import (
 )
 from pares.config.loaders import load_config
 from pares.evidence import freeze_config
-from pares.shadow import open_shadow
+from pares.shadow import open_shadow, settle_shadow
 from pares.stats.screen import PairResult
 
 HOUR = 3_600_000
@@ -336,6 +336,81 @@ def test_open_shadow_records_a_clean_cohort_at_the_boundary(
     payload = shadow_book_payload(tmp_path / "shadow_book.jsonl")
     assert payload["summary"]["prospective_entries"] == 1
     assert payload["summary"]["rehearsal_entries"] == 0
+
+
+def test_settle_rejects_an_unknown_cohort(tmp_path: Path) -> None:
+    cfg = load_config(Path("config"))
+    with pytest.raises(ShadowError, match="no encontrado"):
+        settle_shadow(
+            cfg,
+            config_dir=Path("config"),
+            book_path=tmp_path / "missing.jsonl",
+            shadow_id="sh-missing",
+        )
+
+
+def test_settle_keeps_a_cohort_pending_until_its_oos_closes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = load_config(Path("config"))
+    book = tmp_path / "shadow_book.jsonl"
+    _write_event(book, _opened())
+    monkeypatch.setattr(
+        "pares.shadow._latest_close",
+        lambda *args, **kwargs: BASE + 48 * HOUR,
+    )
+    result = settle_shadow(cfg, config_dir=Path("config"), book_path=book)
+    assert result["settled"] == []
+    assert result["pending"][0]["id"] == "sh-1"
+    assert "no completo" in result["pending"][0]["reason"]
+    assert [event["event"] for event in read_shadow_events(book)] == ["opened"]
+
+
+def test_settle_records_a_changed_freeze_without_pnl(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = load_config(Path("config"))
+    book = tmp_path / "shadow_book.jsonl"
+    manifest = tmp_path / "freeze.json"
+    manifest.write_text("{}", encoding="utf-8")
+    _write_event(book, _opened())
+    monkeypatch.setattr(
+        "pares.shadow._latest_close",
+        lambda *args, **kwargs: BASE + 96 * HOUR,
+    )
+    monkeypatch.setattr(
+        "pares.shadow._verify_entry_freeze",
+        lambda *args, **kwargs: (manifest, ["config changed"]),
+    )
+    result = settle_shadow(cfg, config_dir=Path("config"), book_path=book)
+    settlement = result["settled"][0]
+    assert settlement["status"] == "config_changed"
+    assert settlement["error"] == "config changed"
+    assert settlement["freeze_manifest"] == "freeze.json"
+    assert "result" not in settlement
+    assert read_shadow_events(book)[-1]["event"] == "settled"
+
+
+def test_settle_records_a_freeze_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = load_config(Path("config"))
+    book = tmp_path / "shadow_book.jsonl"
+    _write_event(book, _opened())
+    monkeypatch.setattr(
+        "pares.shadow._latest_close",
+        lambda *args, **kwargs: BASE + 96 * HOUR,
+    )
+
+    def missing(*args, **kwargs):
+        raise ShadowError("freeze ausente")
+
+    monkeypatch.setattr("pares.shadow._verify_entry_freeze", missing)
+    result = settle_shadow(cfg, config_dir=Path("config"), book_path=book)
+    settlement = result["settled"][0]
+    assert settlement["status"] == "error"
+    assert settlement["error"] == "freeze ausente"
+    assert "freeze_manifest" not in settlement
 
 
 def test_result_payload_uses_micro_drawdown() -> None:
