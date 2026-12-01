@@ -228,7 +228,7 @@ pares evidence verify          # detects configuration or code changes
 pares evidence inventory       # counts trials and provenance in data/reports/
 
 # open a new cohort at the frontier, before the first OOS close
-pares evidence shadow open --start "<cutoff-date>"
+pares evidence shadow open --from "<cutoff-date>"
 pares evidence shadow settle   # settles only after the window has closed
 pares evidence shadow book     # prospective runs and rehearsals, separated
 ```
