@@ -838,13 +838,13 @@ def inventory_issues(payload: dict[str, Any]) -> list[str]:
     summary = payload["summary"]
     issues: list[str] = []
     if summary["registry_only"]:
-        issues.append(f"{summary['registry_only']} entrada(s) del registro sin reporte")
+        issues.append(f"registry entries without a report: {summary['registry_only']}")
     if summary["stale_registry_reports"]:
         issues.append(
-            f"{summary['stale_registry_reports']} reporte(s) cambiaron después de registrarse"
+            f"reports changed after being recorded: {summary['stale_registry_reports']}"
         )
     if summary["unreadable_reports"]:
-        issues.append(f"{summary['unreadable_reports']} reporte(s) ilegibles")
+        issues.append(f"unreadable reports: {summary['unreadable_reports']}")
     return issues
 
 

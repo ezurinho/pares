@@ -64,7 +64,7 @@ def test_inventory_check_flags_a_registry_entry_without_report(tmp_path: Path) -
 
     assert payload["summary"]["registry_only"] == 1
     assert inventory_issues(payload) == [
-        "1 entrada(s) del registro sin reporte"
+        "registry entries without a report: 1"
     ]
 
 

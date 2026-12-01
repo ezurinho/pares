@@ -2057,7 +2057,7 @@ def evidence_inventory(
         None, "--out-dir", help="Directorio de evidencia; por defecto, docs/evidence."
     ),
     check: bool = typer.Option(
-        False, "--check", help="Sale con error si el registro y los reportes no coinciden."
+        False, "--check", help="Exit with an error when the registry and reports disagree."
     ),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
@@ -2111,7 +2111,13 @@ def evidence_inventory(
             console.print(f"[red]check: {issue}[/red]")
         raise typer.Exit(code=1)
     if check:
-        console.print("[green]check: el registro y los reportes coinciden.[/green]")
+        unregistered = summary["unregistered_reports"]
+        suffix = (
+            f"; {unregistered} historical report(s) are not registered"
+            if unregistered
+            else ""
+        )
+        console.print(f"[green]check: no missing or stale registry entries{suffix}.[/green]")
 
 
 @evidence_app.command("freeze")
