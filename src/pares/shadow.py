@@ -435,6 +435,30 @@ def _book_ref(book_path: Path, path: Path) -> str:
         return str(path.resolve())
 
 
+def _settlement(
+    shadow_id: str,
+    status: str,
+    *,
+    error: str | None = None,
+    freeze_manifest: str | None = None,
+    result: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "version": SHADOW_VERSION,
+        "event": "settled",
+        "id": shadow_id,
+        "created_at": utc_now(),
+        "status": status,
+    }
+    if error is not None:
+        payload["error"] = error
+    if freeze_manifest is not None:
+        payload["freeze_manifest"] = freeze_manifest
+    if result is not None:
+        payload["result"] = result
+    return payload
+
+
 def _archive_ref(
     freeze_payload: dict[str, Any], freeze_path: Path, book_path: Path
 ) -> str:
@@ -827,29 +851,19 @@ def settle_shadow(
                 entry, book_path=book_path, config_dir=config_dir
             )
         except ShadowError as exc:
-            settlement = {
-                "version": SHADOW_VERSION,
-                "event": "settled",
-                "id": record["id"],
-                "created_at": utc_now(),
-                "status": "error",
-                "error": str(exc),
-            }
+            settlement = _settlement(record["id"], "error", error=str(exc))
             if not dry_run:
                 _write_event(book_path, settlement)
             settled.append(settlement)
             continue
 
         if mismatches:
-            settlement = {
-                "version": SHADOW_VERSION,
-                "event": "settled",
-                "id": record["id"],
-                "created_at": utc_now(),
-                "status": "config_changed",
-                "error": "; ".join(mismatches),
-                "freeze_manifest": _book_ref(book_path, manifest_path),
-            }
+            settlement = _settlement(
+                record["id"],
+                "config_changed",
+                error="; ".join(mismatches),
+                freeze_manifest=_book_ref(book_path, manifest_path),
+            )
             if not dry_run:
                 _write_event(book_path, settlement)
             settled.append(settlement)
@@ -886,18 +900,15 @@ def settle_shadow(
                 raise ShadowError(f"la ventana ya no se puede preparar: {window.error}")
             current_hash = _selection_hash(window.shortlist, window.symbols)
             if current_hash != entry.get("selection_hash"):
-                settlement = {
-                    "version": SHADOW_VERSION,
-                    "event": "settled",
-                    "id": record["id"],
-                    "created_at": utc_now(),
-                    "status": "selection_changed",
-                    "error": (
+                settlement = _settlement(
+                    record["id"],
+                    "selection_changed",
+                    error=(
                         "la selección o el universo cambiaron entre la apertura y la "
                         "liquidación; no se calcula PnL"
                     ),
-                    "freeze_manifest": _book_ref(book_path, manifest_path),
-                }
+                    freeze_manifest=_book_ref(book_path, manifest_path),
+                )
                 if not dry_run:
                     _write_event(book_path, settlement)
                 settled.append(settlement)
@@ -909,18 +920,15 @@ def settle_shadow(
                     window, reader, cfg, venue=venue, market=market
                 )
                 if _frozen_hash(current_frozen) != expected_frozen:
-                    settlement = {
-                        "version": SHADOW_VERSION,
-                        "event": "settled",
-                        "id": record["id"],
-                        "created_at": utc_now(),
-                        "status": "data_changed",
-                        "error": (
+                    settlement = _settlement(
+                        record["id"],
+                        "data_changed",
+                        error=(
                             "beta/mu/sigma o el ADV de la IS cambiaron entre la apertura "
                             "y la liquidación; no se calcula PnL"
                         ),
-                        "freeze_manifest": _book_ref(book_path, manifest_path),
-                    }
+                        freeze_manifest=_book_ref(book_path, manifest_path),
+                    )
                     if not dry_run:
                         _write_event(book_path, settlement)
                     settled.append(settlement)
@@ -936,33 +944,27 @@ def settle_shadow(
             )
             expected_is_data = entry.get("is_data_sha256")
             if expected_is_data and _market_digest(data, window) != expected_is_data:
-                settlement = {
-                    "version": SHADOW_VERSION,
-                    "event": "settled",
-                    "id": record["id"],
-                    "created_at": utc_now(),
-                    "status": "data_changed",
-                    "error": (
+                settlement = _settlement(
+                    record["id"],
+                    "data_changed",
+                    error=(
                         "las barras IS usadas para congelar la cohorte cambiaron "
                         "entre la apertura y la liquidación; no se calcula PnL"
                     ),
-                    "freeze_manifest": _book_ref(book_path, manifest_path),
-                }
+                    freeze_manifest=_book_ref(book_path, manifest_path),
+                )
                 if not dry_run:
                     _write_event(book_path, settlement)
                 settled.append(settlement)
                 continue
             pairs, pair_errors = _frozen_sim_pairs(entry, window, data)
             if pair_errors:
-                settlement = {
-                    "version": SHADOW_VERSION,
-                    "event": "settled",
-                    "id": record["id"],
-                    "created_at": utc_now(),
-                    "status": "data_gap",
-                    "error": "; ".join(pair_errors),
-                    "freeze_manifest": _book_ref(book_path, manifest_path),
-                }
+                settlement = _settlement(
+                    record["id"],
+                    "data_gap",
+                    error="; ".join(pair_errors),
+                    freeze_manifest=_book_ref(book_path, manifest_path),
+                )
                 if not dry_run:
                     _write_event(book_path, settlement)
                 settled.append(settlement)
@@ -983,28 +985,22 @@ def settle_shadow(
             status = "no_trades" if result.trades == 0 and result.error is None else "closed"
             if result.error is not None:
                 status = "error"
-            settlement = {
-                "version": SHADOW_VERSION,
-                "event": "settled",
-                "id": record["id"],
-                "created_at": utc_now(),
-                "status": status,
-                "freeze_manifest": _book_ref(book_path, manifest_path),
-                "result": _result_payload(window, result, pairs),
-            }
+            settlement = _settlement(
+                record["id"],
+                status,
+                freeze_manifest=_book_ref(book_path, manifest_path),
+                result=_result_payload(window, result, pairs),
+            )
             if not dry_run:
                 _write_event(book_path, settlement)
             settled.append(settlement)
         except (ShadowError, ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
-            settlement = {
-                "version": SHADOW_VERSION,
-                "event": "settled",
-                "id": record["id"],
-                "created_at": utc_now(),
-                "status": "error",
-                "error": str(exc),
-                "freeze_manifest": _book_ref(book_path, manifest_path),
-            }
+            settlement = _settlement(
+                record["id"],
+                "error",
+                error=str(exc),
+                freeze_manifest=_book_ref(book_path, manifest_path),
+            )
             if not dry_run:
                 _write_event(book_path, settlement)
             settled.append(settlement)
