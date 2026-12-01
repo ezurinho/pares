@@ -48,7 +48,7 @@ project.
 
 ## Getting started
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/):
+Requires Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/):
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
