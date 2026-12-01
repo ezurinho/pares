@@ -2056,10 +2056,13 @@ def evidence_inventory(
     out_dir: Path | None = typer.Option(
         None, "--out-dir", help="Directorio de evidencia; por defecto, docs/evidence."
     ),
+    check: bool = typer.Option(
+        False, "--check", help="Sale con error si el registro y los reportes no coinciden."
+    ),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
     """Inventariar los trials guardados y separar OOS de diagnósticos IS."""
-    from pares.evidence import EvidenceError, write_inventory
+    from pares.evidence import EvidenceError, inventory_issues, write_inventory
 
     cfg = _load(config_dir)
     reports = reports_dir if reports_dir is not None else cfg.reports_dir
@@ -2102,6 +2105,13 @@ def evidence_inventory(
         console.print("[yellow]Hay reportes ilegibles; revisa `error` en el JSON.[/yellow]")
     console.print(f"JSON: [bold]{_shown(json_path)}[/bold]")
     console.print(f"Markdown: [bold]{_shown(markdown_path)}[/bold]")
+    issues = inventory_issues(payload)
+    if check and issues:
+        for issue in issues:
+            console.print(f"[red]check: {issue}[/red]")
+        raise typer.Exit(code=1)
+    if check:
+        console.print("[green]check: el registro y los reportes coinciden.[/green]")
 
 
 @evidence_app.command("freeze")
