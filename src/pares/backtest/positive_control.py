@@ -385,7 +385,7 @@ def _lookahead_check(
     same_entries = same_count and all(
         left[0] == right[0]
         and math.isclose(left[1], right[1], rel_tol=0.0, abs_tol=1e-12)
-        for left, right in zip(actual, expected)
+        for left, right in zip(actual, expected, strict=True)
     )
     return (
         same_entries,

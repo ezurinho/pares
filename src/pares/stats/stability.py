@@ -254,7 +254,7 @@ class AdjacentJaccard:
 
 def adjacent_jaccard(selections: Sequence[WindowSelection]) -> list[AdjacentJaccard]:
     rows: list[AdjacentJaccard] = []
-    for left, right in zip(selections, selections[1:]):
+    for left, right in zip(selections, selections[1:], strict=False):
         a, b = set(left.passed), set(right.passed)
         rows.append(
             AdjacentJaccard(
@@ -776,7 +776,9 @@ def walkforward_power(
         points.append((float(sharpe), power))
 
     min_sharpe: float | None = None
-    for (left_sr, left_power), (right_sr, right_power) in zip(points, points[1:]):
+    for (left_sr, left_power), (right_sr, right_power) in zip(
+        points, points[1:], strict=False
+    ):
         if left_power < 0.8 <= right_power:
             span = right_power - left_power
             min_sharpe = left_sr + (0.8 - left_power) / span * (right_sr - left_sr)

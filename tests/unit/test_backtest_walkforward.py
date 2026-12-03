@@ -63,7 +63,7 @@ def _engine(**overrides) -> EngineParams:
 
 def _frame(values_a: list[float], values_b: list[float], *, start: int = BASE) -> pd.DataFrame:
     rows = []
-    for index, (a, b) in enumerate(zip(values_a, values_b)):
+    for index, (a, b) in enumerate(zip(values_a, values_b, strict=True)):
         rows.append(
             {
                 "open_ts": start + index * HOUR,
@@ -482,7 +482,7 @@ def test_plan_has_41_non_overlapping_oos_windows() -> None:
     assert len(windows) == 41
     assert windows[0].is_start_ms == BASE
     assert windows[0].oos_start_ms == BASE + 180 * 86_400_000
-    for left, right in zip(windows, windows[1:]):
+    for left, right in zip(windows, windows[1:], strict=False):
         assert right.oos_start_ms == left.oos_end_ms
 
 
