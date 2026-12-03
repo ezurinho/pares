@@ -87,12 +87,18 @@ class LakeWriter:
         rejected = 0
         fresh = pd.DataFrame(rows, columns=list(BAR_COLUMNS))
         if not fresh.empty:
+            # A bar whose close is above its high (or below its low) is corrupt
+            # data, not a price: the guarantee is that invalid prices never
+            # enter the lake. Only checking ``high >= low`` let it through.
+            top = fresh[["open", "close"]].max(axis=1)
+            bottom = fresh[["open", "close"]].min(axis=1)
             valid = (
                 (fresh["open"] > 0)
                 & (fresh["high"] > 0)
                 & (fresh["low"] > 0)
                 & (fresh["close"] > 0)
-                & (fresh["high"] >= fresh["low"])
+                & (fresh["high"] >= top)
+                & (fresh["low"] <= bottom)
             )
             rejected = int((~valid).sum())
             fresh = fresh[valid]

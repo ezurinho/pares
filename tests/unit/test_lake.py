@@ -73,6 +73,51 @@ def test_invalid_prices_are_rejected_not_stored(tmp_path: Path) -> None:
     assert result.total == 0
 
 
+def test_bars_whose_high_or_low_is_out_of_order_are_rejected(tmp_path: Path) -> None:
+    writer = LakeWriter(tmp_path)
+    good = _bar(0)
+    above_high = Bar(
+        symbol="BTC",
+        market=Market.SPOT,
+        open_ts=TF_MS,
+        open=100.0,
+        high=100.5,
+        low=99.0,
+        close=101.0,
+        volume_base=1.0,
+        volume_quote=100.0,
+        trades=None,
+        source="test",
+    )
+    below_low = Bar(
+        symbol="BTC",
+        market=Market.SPOT,
+        open_ts=2 * TF_MS,
+        open=100.0,
+        high=101.0,
+        low=99.5,
+        close=98.0,
+        volume_base=1.0,
+        volume_quote=100.0,
+        trades=None,
+        source="test",
+    )
+    result = writer.append_bars(
+        venue="okx",
+        market=Market.SPOT,
+        symbol="BTC",
+        timeframe="1h",
+        bars=[good, above_high, below_low],
+    )
+    assert result.rejected == 2
+    assert result.total == 1
+    reader = LakeReader(tmp_path)
+    frame = reader.read_bars(
+        venue="okx", market="spot", symbol="BTC", timeframe="1h"
+    )
+    assert frame["open_ts"].tolist() == [0]
+
+
 def test_range_read_and_last_timestamp(tmp_path: Path) -> None:
     writer = LakeWriter(tmp_path)
     bars = [_bar(i * TF_MS) for i in range(10)]
