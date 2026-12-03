@@ -734,7 +734,7 @@ def hourly_selection(
             for threshold in HOURLY_GRID_THRESHOLDS_BP
         ]
         if any(mean is None for mean in means) or any(
-            left >= right for left, right in zip(means, means[1:])
+            left >= right for left, right in zip(means, means[1:], strict=False)
         ):
             monotone = False
             break

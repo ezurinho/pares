@@ -62,6 +62,7 @@ uv run pares instruments            # instruments snapshot for the filter
 uv run pares screen --from 2023-01-01 --days 180
 uv run pares serve                  # http://127.0.0.1:8088
 uv run pytest
+uv run ruff check .                  # the lint gate
 ```
 
 `screen` applies the universe filter by default; `--no-universe-filter` runs
@@ -69,7 +70,9 @@ without it for diagnosis and `--snapshot` picks a specific snapshot. `pares
 instruments --venue gate` stores the second snapshot (Gate does not publish
 `listTime`; it is used for tick/lot/ctVal).
 
-`make test`, `make verify`, `make screen` and `make serve` do the same. If `uv`
+`make test`, `make lint`, `make verify`, `make screen` and `make serve` do the
+same. The lint gate (ruff) is bug-focused: syntax errors, undefined names,
+unused imports and bugbear patterns; formatting rules stay out on purpose. If `uv`
 is not on `PATH`, the Makefile uses `./.tools/uv` when it exists.
 
 `backfill` is resumable: it can be stopped and restarted without duplicating or

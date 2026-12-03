@@ -62,12 +62,10 @@ from typing import Any, BinaryIO, Iterable, Iterator
 import numpy as np
 import pandas as pd
 
-from pares.config.loaders import AppConfig, load_config
+from pares.config.loaders import load_config
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from basis_execution_data import (  # noqa: E402
-    MAX_ENTRY_BP,
-    MIN_ENTRY_BP,
     load_bars,
     load_events,
     utc_timestamp,

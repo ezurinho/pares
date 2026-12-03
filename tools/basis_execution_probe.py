@@ -239,7 +239,7 @@ def summarize_model(
     base_net = [row["gross_bp"] - fees_bp - floor_total_bp for row in measured]
     flips = sum(
         1
-        for base, model_net in zip(base_net, net)
+        for base, model_net in zip(base_net, net, strict=True)
         if base is not None and model_net is not None and base > 0 and model_net <= 0
     )
     positive_base = sum(1 for value in base_net if value > 0)

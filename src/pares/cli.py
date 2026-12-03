@@ -909,7 +909,6 @@ def stability(
         independent_walk_placebo,
         jaccard_by_lag,
         null_calibration,
-        pair_key,
         persistence,
         power_curve,
         render_markdown,
