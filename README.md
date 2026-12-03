@@ -251,6 +251,12 @@ and pre-registration, and is recorded in the append-only
 as having no provenance and are not filled in retroactively. Everything remains
 in `paper`: there is no real order path.
 
+Every walk-forward report also writes a manifest next to the JSON
+(`<report>.manifest.json`) with the git commit, the config and source hashes,
+the data fingerprints, the command line, the timestamp and the report hash. It
+is rebuilt from the run, never edited; a changed config or report changes the
+manifest.
+
 ## Carry paper (pre-registered)
 
 The spot/perp carry line has its own pre-registration and does not share the

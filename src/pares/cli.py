@@ -1950,6 +1950,20 @@ def walkforward(
             json.dumps(_json_safe(payload), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
+        # The manifest travels next to the JSON: it lets a reader verify the
+        # run without opening the report and without rerunning git or the lake.
+        from pares.manifest import ManifestError, build_manifest, write_manifest
+
+        try:
+            manifest = build_manifest(
+                payload["meta"]["evidence"],
+                kind="walkforward",
+                report_path=path,
+            )
+            manifest_path = write_manifest(path, manifest)
+        except (ManifestError, OSError) as exc:
+            console.print(f"[red]No se pudo escribir el manifiesto: {exc}[/red]")
+            raise typer.Exit(code=1) from exc
         _record_trial(
             payload["meta"]["evidence"],
             path,
@@ -1961,6 +1975,7 @@ def walkforward(
             and bool(payload["meta"].get("preregistration")),
         )
         console.print(f"Reporte: [bold]{path}[/bold]")
+        console.print(f"Manifest: [bold]{manifest_path}[/bold]")
         markdown_path = report or Path(
             "docs/studies"
         ) / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}.md"
