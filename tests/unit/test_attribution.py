@@ -1,48 +1,145 @@
+"""Attribution guard: only ezurinho may author or co-author a commit.
+
+The public contributors list must show only the account that owns this
+repository. The guard reads the full history (all refs), rejects any author,
+committer or co-author outside the accepted identities, and rejects a
+generated-with footer or any AI co-author trailer. It runs under pytest, which
+is the repository check, so CI enforces it without a second check system.
+"""
+
+from __future__ import annotations
+
 import subprocess
 from pathlib import Path
 
 import pytest
 
-AUTHOR = "co-authored-by: ezurinho <300234059+ezurinho@users.noreply.github.com>"
-IDENTITIES = {
-    "ezurinho <300234059+ezurinho@users.noreply.github.com>",
+OWNER = "ezurinho"
+AUTHOR_EMAILS = {
+    "300234059+ezurinho@users.noreply.github.com",
+    "ezurinho@users.noreply.github.com",
 }
 GITHUB_MERGE = "github <noreply@github.com>"
+FIELD = "\x01"
+RECORD = "\x00"
+LOG_FORMAT = "%H%x01%an <%ae>%x01%cn <%ce>%x01%P%x01%B%x00"
 
 
-def test_history_has_no_external_attribution() -> None:
-    if not Path(".git").exists():
+def _git(root: Path | str, *args: str) -> str:
+    completed = subprocess.run(
+        ["git", "-C", str(root), *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return completed.stdout
+
+
+def _is_owner(identity: str) -> bool:
+    name, _, email = identity.partition(" <")
+    return (
+        name.strip().lower() == OWNER
+        and email.rstrip(">").strip().lower() in AUTHOR_EMAILS
+    )
+
+
+def violations(root: Path | str) -> list[str]:
+    """Return every identity or footer that must not appear in the history."""
+    root = Path(root)
+    if not (root / ".git").exists():
         pytest.skip("git metadata is not available")
-    log = subprocess.run(
-        ["git", "log", "--all", "--format=%B%x00"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    records = subprocess.run(
-        ["git", "log", "--all", "--format=%H%x01%an <%ae>%x01%cn <%ce>%x01%P%x00"],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    for record in records.split("\x00"):
+    found: list[str] = []
+    log = _git(root, "log", "--all", f"--format={LOG_FORMAT}")
+    for record in log.split(RECORD):
         if not record.strip():
             continue
-        _, author, committer, parents = record.split("\x01")
-        is_merge = len(parents.split()) >= 2
-        for is_author, identity in ((True, author), (False, committer)):
-            text = identity.strip().lower()
-            # GitHub is a legitimate committer for web commits, and the author
-            # of a synthetic pull-request merge only.
-            if text == GITHUB_MERGE and (not is_author or is_merge):
-                continue
-            if text not in IDENTITIES:
-                pytest.fail(f"unexpected commit identity: {identity.strip()}")
-
-    for message in log.split("\x00"):
+        parts = record.split(FIELD)
+        if len(parts) != 5:
+            found.append("a commit record does not parse")
+            continue
+        commit, author, committer, parents, message = parts
+        short = commit.strip()[:8]
+        merge = len(parents.split()) >= 2
+        if author.strip().lower() == GITHUB_MERGE:
+            if not merge:
+                found.append(f"{short}: GitHub authored a non-merge commit")
+        elif not _is_owner(author):
+            found.append(f"{short}: unexpected author {author.strip()}")
+        if committer.strip().lower() != GITHUB_MERGE and not _is_owner(committer):
+            found.append(f"{short}: unexpected committer {committer.strip()}")
         for line in message.splitlines():
-            text = line.strip().lower()
-            if text.startswith("co-authored-by:") and text != AUTHOR:
-                pytest.fail(f"unexpected co-author trailer: {line.strip()}")
-            if text.startswith("generated with "):
-                pytest.fail(f"unexpected generated-with footer: {line.strip()}")
+            text = line.strip()
+            lower = text.lower()
+            if lower.startswith("co-authored-by:"):
+                value = text.partition(":")[2].strip()
+                if not _is_owner(value):
+                    found.append(f"{short}: unexpected co-author {text}")
+            footer = text.lstrip("\N{ROBOT FACE} ").strip().lower()
+            if footer.startswith("generated with "):
+                found.append(f"{short}: generated-with footer {text}")
+    return found
+
+
+def _init_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    return repo
+
+
+def _commit(
+    repo: Path,
+    message: str,
+    *,
+    name: str = OWNER,
+    email: str = "300234059+ezurinho@users.noreply.github.com",
+) -> None:
+    subprocess.run(
+        [
+            "git", "-C", str(repo),
+            "-c", f"user.name={name}",
+            "-c", f"user.email={email}",
+            "commit", "-q", "--allow-empty", "-m", message,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_history_has_only_ezurinho() -> None:
+    assert violations(Path(".")) == []
+
+
+def test_both_historical_emails_are_accepted(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, "first")
+    _commit(
+        repo,
+        "second\n\nCo-Authored-By: ezurinho <ezurinho@users.noreply.github.com>",
+    )
+    assert violations(repo) == []
+
+
+def test_a_foreign_coauthor_fails_the_guard(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, "first")
+    _commit(repo, "second\n\nCo-Authored-By: Someone <someone@example.com>")
+    assert any("co-author" in violation for violation in violations(repo))
+
+
+def test_a_foreign_author_fails_the_guard(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(
+        repo,
+        "first",
+        name="someone",
+        email="someone@example.com",
+    )
+    assert any("author" in violation for violation in violations(repo))
+
+
+def test_a_generated_with_footer_fails_the_guard(tmp_path: Path) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, "first\n\n\N{ROBOT FACE} Generated with Codebuff")
+    assert any("generated-with" in violation for violation in violations(repo))
