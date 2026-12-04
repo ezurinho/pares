@@ -706,7 +706,7 @@ def _inventory_manifests(
     sidecar or a report that declares provenance without a sidecar is an issue,
     not something a reader has to notice by hand.
     """
-    from pares.manifest import ManifestError, sidecar_path, verify_manifest
+    from pares.manifest import manifest_status
 
     checked = 0
     missing: list[str] = []
@@ -714,24 +714,61 @@ def _inventory_manifests(
     for report in reports:
         if report.error:
             continue
-        try:
-            payload = json.loads((directory / report.path).read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        status = manifest_status(directory / report.path, require=False)
+        if status["status"] == "missing":
+            missing.append(report.path)
             continue
-        evidence = None
-        if isinstance(payload, dict) and isinstance(payload.get("meta"), dict):
-            evidence = payload["meta"].get("evidence")
-        if not sidecar_path(directory / report.path).is_file():
-            if isinstance(evidence, dict):
-                missing.append(report.path)
+        if status["status"] == "invalid":
+            invalid.append({"path": report.path, "error": status["error"] or "invalid"})
             continue
-        try:
-            verify_manifest(directory / report.path, require=False)
-        except ManifestError as exc:
-            invalid.append({"path": report.path, "error": str(exc)})
+        if status["status"] != "ok":
             continue
         checked += 1
     return {"checked": checked, "missing": sorted(missing), "invalid": invalid}
+
+
+def write_missing_manifests(directory: Path | str) -> dict[str, Any]:
+    """Write the sidecars that saved reports are missing.
+
+    Reports that predate the manifest keep being readable; this is the one
+    supported way to give them the sidecar that ``inventory --check`` expects.
+    It only writes a report whose ``meta.evidence`` is present and whose
+    kind is known; everything else is left untouched and reported.
+    """
+    from pares.manifest import ManifestError, build_manifest, manifest_status, write_manifest
+
+    reports = Path(directory)
+    written: list[str] = []
+    failed: list[dict[str, str]] = []
+    if not reports.is_dir():
+        return {"written": written, "failed": failed}
+    kinds = {
+        "walkforward": "walkforward",
+        "stability": "stability",
+        "screen": "screen",
+    }
+    for path in sorted(reports.glob("*.json")):
+        if not path.is_file():
+            continue
+        status = manifest_status(path, require=False)
+        if status["status"] != "missing":
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            evidence = payload["meta"]["evidence"]
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError):
+            failed.append({"path": path.name, "error": "the report has no evidence"})
+            continue
+        kind = kinds.get(_kind_from_name(path), "other")
+        try:
+            write_manifest(
+                path, build_manifest(evidence, kind=kind, report_path=path)
+            )
+        except (ManifestError, OSError) as exc:
+            failed.append({"path": path.name, "error": str(exc)})
+            continue
+        written.append(path.name)
+    return {"written": sorted(written), "failed": failed}
 
 
 def render_inventory_markdown(payload: dict[str, Any]) -> str:

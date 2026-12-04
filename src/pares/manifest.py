@@ -113,21 +113,59 @@ def verify_manifest(
     provenance readable, but a report that carries ``meta.evidence`` still needs
     its sidecar, because that evidence is what the manifest verifies.
     """
+    status = manifest_status(report_path, require=require)
+    if status["status"] != "ok":
+        raise ManifestError(status["error"] or f"the report has no manifest: {report_path}")
+    return status["manifest"]
+
+
+def manifest_status(
+    report_path: Path | str, *, require: bool = True
+) -> dict[str, Any]:
+    """Return the one status a reader and the inventory both use.
+
+    ``ok`` has the manifest; ``missing`` means the report declares evidence
+    but has no sidecar (fix with ``pares evidence manifests --write``);
+    ``invalid`` means the sidecar exists but does not match the report;
+    ``absent`` is a legacy report without evidence and without a sidecar.
+    """
     report = Path(report_path)
     if not report.is_file():
-        raise ManifestError(f"the report does not exist: {report}")
+        return {
+            "status": "invalid",
+            "manifest": None,
+            "error": f"the report does not exist: {report}",
+        }
     try:
         payload = json.loads(report.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ManifestError(f"cannot read the report: {report}") from exc
+    except (OSError, json.JSONDecodeError):
+        return {
+            "status": "invalid",
+            "manifest": None,
+            "error": f"cannot read the report: {report}",
+        }
     evidence = None
     if isinstance(payload, dict) and isinstance(payload.get("meta"), dict):
         evidence = payload["meta"].get("evidence")
     path = sidecar_path(report)
     if not path.is_file():
         if require or isinstance(evidence, dict):
-            raise ManifestError(f"the report has no manifest: {report}")
-        return None
+            return {
+                "status": "missing",
+                "manifest": None,
+                "error": f"the report has no manifest: {report}",
+            }
+        return {"status": "absent", "manifest": None, "error": None}
+    try:
+        manifest = _verify_files(report, evidence, path)
+    except ManifestError as exc:
+        return {"status": "invalid", "manifest": None, "error": str(exc)}
+    return {"status": "ok", "manifest": manifest, "error": None}
+
+
+def _verify_files(
+    report: Path, evidence: dict[str, Any] | None, path: Path
+) -> dict[str, Any]:
     manifest = read_manifest(path)
     if manifest["report"] != report.name:
         raise ManifestError("the manifest names another report")
