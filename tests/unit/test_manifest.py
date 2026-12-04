@@ -10,6 +10,7 @@ from pares.evidence import report_meta
 from pares.manifest import (
     ManifestError,
     build_manifest,
+    manifest_status,
     read_manifest,
     sidecar_path,
     verify_manifest,
@@ -164,3 +165,24 @@ def test_verify_rejects_a_manifest_that_disagrees_with_the_report(
 
     with pytest.raises(ManifestError, match="disagrees"):
         verify_manifest(report)
+
+
+def test_status_distinguishes_ok_missing_invalid_and_absent(tmp_path: Path) -> None:
+    report, _ = _verified_report(tmp_path)
+    assert manifest_status(report)["status"] == "ok"
+
+    sidecar_path(report).unlink()
+    status = manifest_status(report)
+    assert status["status"] == "missing"
+    assert "has no manifest" in status["error"]
+
+    legacy = _report(tmp_path, body="legacy")
+    assert manifest_status(legacy, require=False)["status"] == "absent"
+
+    edited = _report(tmp_path, body="first editing")
+    write_manifest(edited, _manifest(tmp_path / "config", edited))
+    edited.write_text(json.dumps({"meta": {}, "body": "changed"}), encoding="utf-8")
+    status = manifest_status(edited)
+    assert status["status"] == "invalid"
+    assert "changed after" in status["error"]
+

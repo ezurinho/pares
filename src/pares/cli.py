@@ -2151,6 +2151,69 @@ def evidence_inventory(
         console.print(f"[green]check: no missing or stale registry entries{suffix}.[/green]")
 
 
+@evidence_app.command("manifests")
+def evidence_manifests(
+    reports_dir: Path | None = typer.Option(
+        None, "--reports-dir", help="Reports directory; defaults to settings."
+    ),
+    write: bool = typer.Option(
+        False, "--write", help="Write the missing sidecars, then verify."
+    ),
+    check: bool = typer.Option(
+        False, "--check", help="Report missing or mismatched sidecars; write nothing."
+    ),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Backfill and verify the manifests next to saved reports."""
+    from pares.evidence import (
+        EvidenceError,
+        inventory_issues,
+        inventory_reports,
+        write_missing_manifests,
+    )
+
+    if not write and not check:
+        check = True
+    cfg = _load(config_dir)
+    reports = reports_dir if reports_dir is not None else cfg.reports_dir
+    try:
+        written = (
+            write_missing_manifests(reports)
+            if write
+            else {"written": [], "failed": []}
+        )
+        payload = inventory_reports(reports)
+    except EvidenceError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=1) from exc
+
+    summary = payload["summary"]
+    for name in written["written"]:
+        console.print(f"[green]manifest written: {name}[/green]")
+    for failure in written["failed"]:
+        console.print(
+            f"[red]manifest not written: {failure['path']}: {failure['error']}[/red]"
+        )
+    console.print(
+        f"Manifests: {summary['manifests_checked']} verified"
+        f" · {summary['manifests_missing']} missing"
+        f" · {summary['manifests_invalid']} mismatched"
+    )
+    issues = inventory_issues(payload)
+    if issues or written["failed"]:
+        for issue in issues:
+            console.print(f"[red]check: {issue}[/red]")
+        if check and summary["manifests_missing"]:
+            console.print(
+                "[yellow]Run `pares evidence manifests --write` to write the "
+                "missing sidecars.[/yellow]"
+            )
+        raise typer.Exit(code=1)
+    console.print(
+        "[green]check: every report with evidence has a matching manifest.[/green]"
+    )
+
+
 @evidence_app.command("freeze")
 def evidence_freeze(
     evidence_dir: Path | None = typer.Option(

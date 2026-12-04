@@ -261,6 +261,12 @@ recomputes each report hash and compares the report's `meta.evidence` against
 its manifest, so an edited report, a stale sidecar, or a report that declares
 provenance without one fails the check instead of being trusted.
 
+Reports that predate the manifest are not left without a way out:
+`pares evidence manifests --check` lists them and exits 1, and
+`pares evidence manifests --write` writes the missing sidecars from each
+report's own `meta.evidence`, then verifies. A legacy report with neither
+evidence nor a sidecar is `absent`, not missing, and stays readable.
+
 ## Carry paper (pre-registered)
 
 The spot/perp carry line has its own pre-registration and does not share the

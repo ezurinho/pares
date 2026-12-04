@@ -19,7 +19,7 @@ from pares.evidence import (
     verify_freeze,
     write_inventory,
 )
-from pares.manifest import build_manifest, write_manifest
+from pares.manifest import build_manifest, sidecar_path, write_manifest
 
 
 def _write(path: Path, payload: object) -> None:
@@ -64,6 +64,59 @@ def test_inventory_flags_a_report_with_evidence_but_no_manifest(tmp_path: Path) 
 
     assert summary["manifests_missing"] == 1
     assert any("manifest" in issue for issue in inventory_issues(payload))
+
+
+def _manifests_args(tmp_path: Path) -> list[str]:
+    return [
+        "evidence",
+        "manifests",
+        "--reports-dir",
+        str(tmp_path / "reports"),
+        "--config-dir",
+        "config",
+    ]
+
+
+def test_manifests_check_fails_and_write_fixes_a_missing_sidecar(
+    tmp_path: Path,
+) -> None:
+    report = _report_with_manifest(tmp_path, manifest=False)
+    runner = CliRunner()
+
+    failed = runner.invoke(app, [*_manifests_args(tmp_path), "--check"])
+    assert failed.exit_code == 1
+    assert "1 missing" in failed.stdout
+    assert not sidecar_path(report).is_file()
+
+    fixed = runner.invoke(app, [*_manifests_args(tmp_path), "--write"])
+    assert fixed.exit_code == 0
+    assert sidecar_path(report).is_file()
+
+    clean = runner.invoke(app, [*_manifests_args(tmp_path), "--check"])
+    assert clean.exit_code == 0
+    assert "0 missing" in clean.stdout
+
+
+def test_manifests_on_an_empty_archive_passes(tmp_path: Path) -> None:
+    (tmp_path / "reports").mkdir()
+
+    result = CliRunner().invoke(app, [*_manifests_args(tmp_path), "--check"])
+
+    assert result.exit_code == 0
+    assert "0 missing" in result.stdout
+
+
+def test_manifests_do_not_hide_an_edited_report(tmp_path: Path) -> None:
+    report = _report_with_manifest(tmp_path)
+    payload = json.loads(report.read_text(encoding="utf-8"))
+    payload["performance"] = {"base": {}, "stress": {}}
+    report.write_text(json.dumps(payload), encoding="utf-8")
+
+    inventory = inventory_reports(tmp_path / "reports")
+
+    assert inventory["summary"]["manifests_invalid"] == 1
+    assert any("manifest" in issue for issue in inventory_issues(inventory))
+
 
 
 def _walkforward(performance: dict[str, object], *, preregistration: bool = True) -> dict:
