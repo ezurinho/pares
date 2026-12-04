@@ -795,9 +795,9 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
         f"Procedencia: config/código {summary['reports_with_provenance']}/{summary['reports']} "
         f"· datos {summary['reports_with_data_hash']}/{summary['reports']} "
         f"· pre-registro {summary['reports_with_preregistration_hash']}/{summary['reports']}.",
-        f"Manifiestos: {summary['manifests_checked']} verificados · "
-        f"{summary['manifests_missing']} faltan · "
-        f"{summary['manifests_invalid']} no coinciden.",
+        f"Manifests: {summary['manifests_checked']} verified / "
+        f"{summary['manifests_missing']} missing / "
+        f"{summary['manifests_invalid']} mismatched.",
         "",
         "## Reportes",
         "",
