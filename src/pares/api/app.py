@@ -83,6 +83,11 @@ def create_app(cfg: AppConfig) -> FastAPI:
         except ApiError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/api/reports")
+    def reports() -> JSONResponse:
+        """Manifest status of the saved reports, reused from the inventory."""
+        return JSONResponse(data.reports())
+
     if web_dir is None:
         log.warning("web/ not found: serving the API only")
     else:

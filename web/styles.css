@@ -359,6 +359,8 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .tag.dir { color: var(--warn); }
 
 .panel-table { padding-bottom: 12px; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 240px; }
+.panel-reports { min-height: 180px; }
+.reports-table-scroll { max-height: 340px; border-top: 1px solid var(--line); }
 .table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font: 12px/1 var(--mono); }
 th {

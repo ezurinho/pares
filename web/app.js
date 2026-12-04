@@ -33,6 +33,13 @@ const screenView = window.ParesScreen.create({
     loadScreen(true);
   },
 });
+const reportsView = {
+  chip: $("#reports-chip"),
+  sub: $("#reports-sub"),
+  empty: $("#reports-empty"),
+  scroll: $("#reports-table-scroll"),
+  rows: $("#reports-rows"),
+};
 
 /* ---------- formatting ---------- */
 
@@ -297,6 +304,72 @@ async function loadScreen(showLoading = false) {
   }
 }
 
+/* ---------- saved reports ---------- */
+
+const REPORT_STATUS = {
+  ok: { label: "verified", tone: "ok" },
+  missing: { label: "missing sidecar", tone: "bad" },
+  invalid: { label: "manifest mismatch", tone: "bad" },
+  absent: { label: "no manifest", tone: "muted" },
+};
+
+function renderReports(payload) {
+  const summary = payload.summary || {};
+  const rows = Array.isArray(payload.reports) ? payload.reports : [];
+  const available = payload.available !== false;
+  if (available) {
+    reportsView.chip.textContent =
+      `${summary.verified} verified | ${summary.missing} missing | ` +
+      `${summary.mismatched} mismatched | ${summary.absent} absent`;
+    reportsView.chip.className =
+      "chip " + (summary.missing || summary.mismatched ? "bad" : "ok");
+    reportsView.sub.textContent =
+      `${summary.reports} saved report(s), ${summary.with_provenance} declare provenance` +
+      (payload.truncated ? `, showing ${rows.length}` : "");
+  } else {
+    reportsView.chip.textContent = "not available";
+    reportsView.chip.className = "chip";
+    reportsView.sub.textContent = "Manifest status, from the inventory";
+  }
+  reportsView.empty.textContent = available
+    ? rows.length
+      ? ""
+      : "No saved reports yet."
+    : payload.reason || "The reports directory is missing.";
+  reportsView.empty.hidden = available && rows.length > 0;
+  reportsView.scroll.hidden = rows.length === 0;
+  reportsView.rows.replaceChildren();
+  for (const row of rows) {
+    const status = REPORT_STATUS[row.status] || REPORT_STATUS.invalid;
+    const tr = document.createElement("tr");
+    const report = document.createElement("td");
+    report.textContent = row.report;
+    const kind = document.createElement("td");
+    kind.textContent = row.kind;
+    const trials = document.createElement("td");
+    trials.className = "num";
+    trials.textContent = int.format(row.trials || 0);
+    const provenance = document.createElement("td");
+    provenance.textContent = row.provenance ? "recorded" : "missing";
+    const manifest = document.createElement("td");
+    const tag = document.createElement("span");
+    tag.className = `tag ${status.tone}`;
+    tag.textContent = status.label;
+    if (row.error) manifest.title = row.error;
+    manifest.append(tag);
+    tr.append(report, kind, trials, provenance, manifest);
+    reportsView.rows.append(tr);
+  }
+}
+
+async function loadReports() {
+  try {
+    renderReports(await getJSON("/api/reports"));
+  } catch (error) {
+    console.warn("reports unavailable", error);
+  }
+}
+
 async function loadSymbol() {
   const { symbol, market, days } = state;
   $("#chart-title").textContent = `${symbol} · ${market}`;
@@ -488,6 +561,7 @@ async function refresh() {
     tickClock();
     await loadSymbol();
     await loadScreen();
+    await loadReports();
     await loadGraph();
   } finally {
     refreshing = false;
