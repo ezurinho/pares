@@ -552,6 +552,7 @@ def inventory_reports(
         if path.is_file()
     ]
     logs = inventory_logs(directory)
+    manifests = _inventory_manifests(directory, reports)
     registry = read_registry(registry_path) if registry_path is not None else []
     registry_groups: dict[str, list[dict[str, Any]]] = {}
     for entry in registry:
@@ -649,6 +650,7 @@ def inventory_reports(
             ),
         },
         "reports": report_payloads,
+        "manifests": manifests,
         "run_logs": logs,
         "registry": registry,
         "registry_only": missing_reports,
@@ -675,6 +677,9 @@ def inventory_reports(
             "registry_only": len(missing_reports),
             "run_logs": len(logs),
             "logs_without_manifest": sum(1 for log in logs if not log["reported"]),
+            "manifests_checked": manifests["checked"],
+            "manifests_missing": len(manifests["missing"]),
+            "manifests_invalid": len(manifests["invalid"]),
             "trials_total": sum(report.trial_count for report in reports)
             + registry_only_trials
             + stale_trials,
@@ -689,6 +694,44 @@ def inventory_reports(
             "other_trials": by_bucket[BUCKET_OTHER],
         },
     }
+
+
+def _inventory_manifests(
+    directory: Path, reports: list[TrialReport]
+) -> dict[str, Any]:
+    """Check every saved report against its manifest, when it has one.
+
+    The report's ``meta.evidence`` is the run's record; the sidecar is the
+    authoritative copy that verification recomputes. An edited report, a stale
+    sidecar or a report that declares provenance without a sidecar is an issue,
+    not something a reader has to notice by hand.
+    """
+    from pares.manifest import ManifestError, sidecar_path, verify_manifest
+
+    checked = 0
+    missing: list[str] = []
+    invalid: list[dict[str, str]] = []
+    for report in reports:
+        if report.error:
+            continue
+        try:
+            payload = json.loads((directory / report.path).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        evidence = None
+        if isinstance(payload, dict) and isinstance(payload.get("meta"), dict):
+            evidence = payload["meta"].get("evidence")
+        if not sidecar_path(directory / report.path).is_file():
+            if isinstance(evidence, dict):
+                missing.append(report.path)
+            continue
+        try:
+            verify_manifest(directory / report.path, require=False)
+        except ManifestError as exc:
+            invalid.append({"path": report.path, "error": str(exc)})
+            continue
+        checked += 1
+    return {"checked": checked, "missing": sorted(missing), "invalid": invalid}
 
 
 def render_inventory_markdown(payload: dict[str, Any]) -> str:
@@ -715,6 +758,9 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
         f"Procedencia: config/código {summary['reports_with_provenance']}/{summary['reports']} "
         f"· datos {summary['reports_with_data_hash']}/{summary['reports']} "
         f"· pre-registro {summary['reports_with_preregistration_hash']}/{summary['reports']}.",
+        f"Manifiestos: {summary['manifests_checked']} verificados · "
+        f"{summary['manifests_missing']} faltan · "
+        f"{summary['manifests_invalid']} no coinciden.",
         "",
         "## Reportes",
         "",
@@ -845,6 +891,12 @@ def inventory_issues(payload: dict[str, Any]) -> list[str]:
         )
     if summary["unreadable_reports"]:
         issues.append(f"unreadable reports: {summary['unreadable_reports']}")
+    if summary["manifests_missing"]:
+        issues.append(f"reports without a manifest: {summary['manifests_missing']}")
+    if summary["manifests_invalid"]:
+        issues.append(
+            f"reports whose manifest does not match: {summary['manifests_invalid']}"
+        )
     return issues
 
 

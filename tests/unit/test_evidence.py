@@ -19,11 +19,51 @@ from pares.evidence import (
     verify_freeze,
     write_inventory,
 )
+from pares.manifest import build_manifest, write_manifest
 
 
 def _write(path: Path, payload: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _report_with_manifest(
+    tmp_path: Path, *, manifest: bool = True
+) -> Path:
+    reports = tmp_path / "reports"
+    report = reports / "walkforward_okx_perp_2023-01-01_41w.json"
+    evidence = report_meta(
+        Path("config"), Path("."), command="pares walkforward --from 2023-01-01"
+    )
+    _write(report, {"meta": {"evidence": evidence}, "performance": {"base": {}}})
+    if manifest:
+        write_manifest(
+            report,
+            build_manifest(evidence, kind="walkforward", report_path=report),
+        )
+    return report
+
+
+def test_inventory_flags_a_report_edited_after_its_manifest(tmp_path: Path) -> None:
+    report = _report_with_manifest(tmp_path)
+    _write(report, {"meta": {}, "performance": {"base": {}, "stress": {}}})
+
+    payload = inventory_reports(tmp_path / "reports")
+    summary = payload["summary"]
+
+    assert summary["manifests_checked"] == 0
+    assert summary["manifests_invalid"] == 1
+    assert any("manifest" in issue for issue in inventory_issues(payload))
+
+
+def test_inventory_flags_a_report_with_evidence_but_no_manifest(tmp_path: Path) -> None:
+    _report_with_manifest(tmp_path, manifest=False)
+
+    payload = inventory_reports(tmp_path / "reports")
+    summary = payload["summary"]
+
+    assert summary["manifests_missing"] == 1
+    assert any("manifest" in issue for issue in inventory_issues(payload))
 
 
 def _walkforward(performance: dict[str, object], *, preregistration: bool = True) -> dict:

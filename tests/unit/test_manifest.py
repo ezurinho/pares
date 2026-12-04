@@ -12,6 +12,7 @@ from pares.manifest import (
     build_manifest,
     read_manifest,
     sidecar_path,
+    verify_manifest,
     write_manifest,
 )
 
@@ -109,3 +110,55 @@ def test_read_manifest_rejects_an_unknown_version(tmp_path: Path) -> None:
 
     with pytest.raises(ManifestError):
         read_manifest(path)
+
+
+def _verified_report(tmp_path: Path) -> tuple[Path, dict[str, object]]:
+    config_dir = _config_dir(tmp_path)
+    report = _report(tmp_path)
+    evidence = report_meta(
+        config_dir,
+        ROOT,
+        command="pares walkforward --from 2023-01-01",
+        data_files={"okx/perp/BTC/1h.parquet": "0" * 64},
+    )
+    report.write_text(json.dumps({"meta": {"evidence": evidence}, "body": "first"}), encoding="utf-8")
+    manifest = build_manifest(evidence, kind="walkforward", report_path=report)
+    write_manifest(report, manifest)
+    return report, manifest
+
+
+def test_verify_accepts_a_fresh_manifest(tmp_path: Path) -> None:
+    report, manifest = _verified_report(tmp_path)
+
+    assert verify_manifest(report) == manifest
+
+
+def test_verify_rejects_a_report_edited_after_its_manifest(tmp_path: Path) -> None:
+    report, _ = _verified_report(tmp_path)
+    report.write_text(json.dumps({"meta": {}, "body": "second"}), encoding="utf-8")
+
+    with pytest.raises(ManifestError, match="changed after"):
+        verify_manifest(report)
+
+
+def test_verify_rejects_a_report_that_declares_provenance_without_a_sidecar(
+    tmp_path: Path,
+) -> None:
+    report, _ = _verified_report(tmp_path)
+    sidecar_path(report).unlink()
+
+    with pytest.raises(ManifestError, match="has no manifest"):
+        verify_manifest(report)
+    with pytest.raises(ManifestError, match="has no manifest"):
+        verify_manifest(report, require=False)
+
+
+def test_verify_rejects_a_manifest_that_disagrees_with_the_report(
+    tmp_path: Path,
+) -> None:
+    report, manifest = _verified_report(tmp_path)
+    manifest["config_sha256"] = "f" * 64
+    write_manifest(report, manifest)
+
+    with pytest.raises(ManifestError, match="disagrees"):
+        verify_manifest(report)

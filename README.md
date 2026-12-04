@@ -256,6 +256,10 @@ Every walk-forward report also writes a manifest next to the JSON
 the data fingerprints, the command line, the timestamp and the report hash. It
 is rebuilt from the run, never edited; a changed config or report changes the
 manifest.
+The sidecar is the authoritative copy: `pares evidence inventory --check`
+recomputes each report hash and compares the report's `meta.evidence` against
+its manifest, so an edited report, a stale sidecar, or a report that declares
+provenance without one fails the check instead of being trusted.
 
 ## Carry paper (pre-registered)
 

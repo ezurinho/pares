@@ -2126,6 +2126,11 @@ def evidence_inventory(
         f"Logs de corrida sin manifiesto: {summary['logs_without_manifest']} "
         "(no cuentan como trials)"
     )
+    console.print(
+        f"Manifiestos: {summary['manifests_checked']} verificados · "
+        f"{summary['manifests_missing']} faltan · "
+        f"{summary['manifests_invalid']} no coinciden"
+    )
     if summary["unreadable_reports"]:
         console.print("[yellow]Hay reportes ilegibles; revisa `error` en el JSON.[/yellow]")
     if json_path is not None and markdown_path is not None:
