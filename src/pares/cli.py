@@ -2123,13 +2123,13 @@ def evidence_inventory(
         f"{summary['registry_only']}"
     )
     console.print(
-        f"Logs de corrida sin manifiesto: {summary['logs_without_manifest']} "
-        "(no cuentan como trials)"
+        f"Report logs without a manifest: {summary['logs_without_manifest']} "
+        "(they do not count as trials)"
     )
     console.print(
-        f"Manifiestos: {summary['manifests_checked']} verificados · "
-        f"{summary['manifests_missing']} faltan · "
-        f"{summary['manifests_invalid']} no coinciden"
+        f"Manifests: {summary['manifests_checked']} verified / "
+        f"{summary['manifests_missing']} missing / "
+        f"{summary['manifests_invalid']} mismatched"
     )
     if summary["unreadable_reports"]:
         console.print("[yellow]Hay reportes ilegibles; revisa `error` en el JSON.[/yellow]")
