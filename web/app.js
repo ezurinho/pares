@@ -36,6 +36,7 @@ const screenView = window.ParesScreen.create({
 const reportsView = {
   chip: $("#reports-chip"),
   sub: $("#reports-sub"),
+  hint: $("#reports-hint"),
   empty: $("#reports-empty"),
   scroll: $("#reports-table-scroll"),
   rows: $("#reports-rows"),
@@ -331,6 +332,8 @@ function renderReports(payload) {
     reportsView.chip.className = "chip";
     reportsView.sub.textContent = "Manifest status, from the inventory";
   }
+  reportsView.hint.textContent = available ? payload.hint || "" : "";
+  reportsView.hint.hidden = !reportsView.hint.textContent;
   reportsView.empty.textContent = available
     ? rows.length
       ? ""
