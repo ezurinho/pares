@@ -789,6 +789,54 @@ def write_missing_manifests(directory: Path | str) -> dict[str, Any]:
     return {"written": sorted(written), "failed": failed}
 
 
+MANIFEST_LABELS: dict[str, dict[str, str]] = {
+    "ok": {"label": "verified", "tone": "ok"},
+    "missing": {"label": "missing sidecar", "tone": "bad"},
+    "invalid": {"label": "manifest mismatch", "tone": "bad"},
+    "absent": {"label": "no manifest", "tone": "muted"},
+}
+
+
+def present_manifests(inventory: dict[str, Any]) -> dict[str, Any]:
+    """Counts, panel rows and the backfill hint, from one inventory.
+
+    The evidence inventory already computed every status and the counts; this
+    presenter turns them into what the Saved reports panel shows (rows with a
+    plain ASCII label and one hint), so the panel does not derive the labels
+    or the totals a second time.
+    """
+    manifests = inventory["manifests"]
+    statuses = manifests["statuses"]
+    counts = manifests["counts"]
+    rows: list[dict[str, Any]] = []
+    for item in inventory["reports"]:
+        status = str(statuses.get(item["path"], "invalid"))
+        label = MANIFEST_LABELS.get(status, MANIFEST_LABELS["invalid"])
+        rows.append(
+            {
+                "report": item["path"],
+                "kind": item["kind"],
+                "bucket": item["bucket"],
+                "trials": item["trial_count"],
+                "provenance": item["metrics"].get("provenance") == "recorded",
+                "status": status,
+                "label": label["label"],
+                "tone": label["tone"],
+                "run_id": item["run_id"],
+                "generated": item["generated"] or item["modified_at"],
+                "error": item["error"],
+            }
+        )
+    rows.sort(key=lambda row: (str(row["generated"] or ""), row["report"]), reverse=True)
+    # A row without a sidecar or with a manifest that does not match is not a
+    # dead end: the hint names the command that writes it, and only when there
+    # is something to write (an absent report has no evidence to rebuild).
+    hint = None
+    if counts["missing"] or counts["invalid"]:
+        hint = "Run pares evidence manifests --write to create the missing sidecars."
+    return {"counts": counts, "rows": rows, "hint": hint}
+
+
 def render_inventory_markdown(payload: dict[str, Any]) -> str:
     summary = payload["summary"]
     lines = [

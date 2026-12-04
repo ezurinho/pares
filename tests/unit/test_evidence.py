@@ -9,11 +9,13 @@ from typer.testing import CliRunner
 
 from pares.cli import app
 from pares.evidence import (
+    MANIFEST_LABELS,
     EvidenceError,
     collect_config_hashes,
     freeze_config,
     inventory_issues,
     inventory_reports,
+    present_manifests,
     record_run,
     report_meta,
     verify_freeze,
@@ -75,6 +77,24 @@ def test_inventory_does_not_count_manifest_sidecars_as_reports(tmp_path: Path) -
     assert payload["summary"]["manifests_checked"] == 1
     assert [item["path"] for item in payload["reports"]] == [report.name]
     assert payload["manifests"]["statuses"] == {report.name: "ok"}
+
+
+def test_presenter_returns_counts_labels_and_hint_together(tmp_path: Path) -> None:
+    report = _report_with_manifest(tmp_path, manifest=True)
+    shutil.copyfile(report, report.with_name("walkforward_missing.json"))
+
+    presented = present_manifests(inventory_reports(tmp_path / "reports"))
+
+    assert presented["counts"] == {"ok": 1, "missing": 1, "invalid": 0, "absent": 0}
+    assert {row["report"]: row["label"] for row in presented["rows"]} == {
+        report.name: MANIFEST_LABELS["ok"]["label"],
+        "walkforward_missing.json": MANIFEST_LABELS["missing"]["label"],
+    }
+    assert all(
+        row["tone"] == MANIFEST_LABELS[row["status"]]["tone"]
+        for row in presented["rows"]
+    )
+    assert "pares evidence manifests --write" in presented["hint"]
 
 
 def _manifests_args(tmp_path: Path) -> list[str]:

@@ -307,13 +307,6 @@ async function loadScreen(showLoading = false) {
 
 /* ---------- saved reports ---------- */
 
-const REPORT_STATUS = {
-  ok: { label: "verified", tone: "ok" },
-  missing: { label: "missing sidecar", tone: "bad" },
-  invalid: { label: "manifest mismatch", tone: "bad" },
-  absent: { label: "no manifest", tone: "muted" },
-};
-
 function renderReports(payload) {
   const summary = payload.summary || {};
   const rows = Array.isArray(payload.reports) ? payload.reports : [];
@@ -343,7 +336,6 @@ function renderReports(payload) {
   reportsView.scroll.hidden = rows.length === 0;
   reportsView.rows.replaceChildren();
   for (const row of rows) {
-    const status = REPORT_STATUS[row.status] || REPORT_STATUS.invalid;
     const tr = document.createElement("tr");
     const report = document.createElement("td");
     report.textContent = row.report;
@@ -356,8 +348,8 @@ function renderReports(payload) {
     provenance.textContent = row.provenance ? "recorded" : "missing";
     const manifest = document.createElement("td");
     const tag = document.createElement("span");
-    tag.className = `tag ${status.tone}`;
-    tag.textContent = status.label;
+    tag.className = `tag ${row.tone || "bad"}`;
+    tag.textContent = row.label || "manifest mismatch";
     if (row.error) manifest.title = row.error;
     manifest.append(tag);
     tr.append(report, kind, trials, provenance, manifest);
