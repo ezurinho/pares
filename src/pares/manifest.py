@@ -5,7 +5,10 @@ freezes the part a reader needs without opening the report: the git commit, the
 config and source hashes, the data fingerprints, the command line and the
 timestamp, plus the hash of the report itself. It is written next to the JSON
 and read back by this module; it never runs git or hashes the lake, because the
-run already recorded those facts.
+run already recorded those facts. The manifest is the authoritative provenance:
+``verify_manifest`` recomputes the report hash and compares the report's own
+``meta.evidence`` with the sidecar, so an edited report or a stale manifest is
+rejected instead of trusted.
 """
 
 from __future__ import annotations
@@ -97,6 +100,51 @@ def read_manifest(path: Path | str) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         raise ManifestError(f"cannot read the manifest: {file}") from exc
     _check(manifest)
+    return manifest
+
+
+def verify_manifest(
+    report_path: Path | str, *, require: bool = True
+) -> dict[str, Any] | None:
+    """Check a saved report against its sidecar and return the manifest.
+
+    ``require`` is for a reader pointed at one report: a missing sidecar fails.
+    For an inventory scan, ``require=False`` keeps legacy reports without
+    provenance readable, but a report that carries ``meta.evidence`` still needs
+    its sidecar, because that evidence is what the manifest verifies.
+    """
+    report = Path(report_path)
+    if not report.is_file():
+        raise ManifestError(f"the report does not exist: {report}")
+    try:
+        payload = json.loads(report.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ManifestError(f"cannot read the report: {report}") from exc
+    evidence = None
+    if isinstance(payload, dict) and isinstance(payload.get("meta"), dict):
+        evidence = payload["meta"].get("evidence")
+    path = sidecar_path(report)
+    if not path.is_file():
+        if require or isinstance(evidence, dict):
+            raise ManifestError(f"the report has no manifest: {report}")
+        return None
+    manifest = read_manifest(path)
+    if manifest["report"] != report.name:
+        raise ManifestError("the manifest names another report")
+    if manifest["report_sha256"] != _sha256_file(report):
+        raise ManifestError("the report changed after its manifest was written")
+    if "report_bytes" in manifest and int(manifest["report_bytes"]) != report.stat().st_size:
+        raise ManifestError("the report changed after its manifest was written")
+    if isinstance(evidence, dict):
+        for name in ("run_id", "generated", "command", "config_sha256", "source_sha256"):
+            value = evidence.get(name)
+            if value and value != manifest.get(name):
+                raise ManifestError(f"the manifest disagrees with the report: {name}")
+        evidence_git = evidence.get("git")
+        commit = evidence_git.get("commit") if isinstance(evidence_git, dict) else None
+        git = manifest.get("git")
+        if commit and isinstance(git, dict) and git.get("commit") and commit != git["commit"]:
+            raise ManifestError("the manifest disagrees with the report: commit")
     return manifest
 
 
