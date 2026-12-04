@@ -25,7 +25,12 @@ import pandas as pd
 from pares.config.loaders import AppConfig
 from pares.config.models import SymbolSpec
 from pares.domain.types import Market
-from pares.evidence import REGISTRY_NAME, EvidenceError, inventory_reports
+from pares.evidence import (
+    REGISTRY_NAME,
+    EvidenceError,
+    inventory_reports,
+    present_manifests,
+)
 from pares.lake.reader import LakeReader
 from pares.quality.checks import (
     QualityThresholds,
@@ -166,33 +171,11 @@ class DashboardData:
             )
         except EvidenceError as exc:
             return {**empty, "reason": str(exc)}
-        statuses = inventory["manifests"]["statuses"]
-        # Los totales son los que ya calculo el inventario: no se recuentan
-        # por separado, asi el panel no puede discrepar del check.
-        counts = inventory["manifests"]["counts"]
-        rows: list[dict] = []
-        for item in inventory["reports"]:
-            status = statuses.get(item["path"], "invalid")
-            rows.append(
-                {
-                    "report": item["path"],
-                    "kind": item["kind"],
-                    "bucket": item["bucket"],
-                    "trials": item["trial_count"],
-                    "provenance": item["metrics"].get("provenance") == "recorded",
-                    "status": status,
-                    "run_id": item["run_id"],
-                    "generated": item["generated"] or item["modified_at"],
-                    "error": item["error"],
-                }
-            )
-        rows.sort(key=lambda row: (str(row["generated"] or ""), row["report"]), reverse=True)
-        # Una fila sin sidecar o con manifiesto que no coincide no es un
-        # callejon sin salida: se dice el comando que la escribe, y solo
-        # cuando hay algo que escribir (un reporte ausente no tiene evidencia).
-        hint = None
-        if counts["missing"] or counts["invalid"]:
-            hint = "Run pares evidence manifests --write to create the missing sidecars."
+        # One presenter decides the counts, each row's label and the hint, from
+        # the statuses the inventory already computed.
+        presented = present_manifests(inventory)
+        counts = presented["counts"]
+        rows = presented["rows"]
         return {
             "available": True,
             "generated_at": inventory["generated_at"],
@@ -206,7 +189,7 @@ class DashboardData:
             },
             "reports": rows[:40],
             "truncated": max(0, len(rows) - 40),
-            "hint": hint,
+            "hint": presented["hint"],
         }
 
     # -- screening reports -------------------------------------------------

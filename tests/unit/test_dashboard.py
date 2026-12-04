@@ -10,6 +10,7 @@ import pandas as pd
 
 from pares.api.data import DashboardData, build_edges
 from pares.config.loaders import AppConfig, load_config
+from pares.evidence import MANIFEST_LABELS
 from pares.manifest import build_manifest, write_manifest
 
 VENUE = "okx"
@@ -190,6 +191,13 @@ def test_reports_panel_uses_the_inventory_for_manifest_statuses(tmp_path: Path) 
         "walkforward_missing.json": "missing",
         "walkforward_absent.json": "absent",
         "walkforward_edited.json": "invalid",
+    }
+    # The label is the presenter's, not the panel's: one mapping decides it.
+    assert {row["report"]: row["label"] for row in payload["reports"]} == {
+        "walkforward_ok.json": MANIFEST_LABELS["ok"]["label"],
+        "walkforward_missing.json": MANIFEST_LABELS["missing"]["label"],
+        "walkforward_absent.json": MANIFEST_LABELS["absent"]["label"],
+        "walkforward_edited.json": MANIFEST_LABELS["invalid"]["label"],
     }
     # Missing or mismatched is not a dead end: the panel names the command
     # that writes the sidecars, and only when there is one to write.
