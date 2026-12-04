@@ -10,6 +10,7 @@ import pandas as pd
 
 from pares.api.data import DashboardData, build_edges
 from pares.config.loaders import AppConfig, load_config
+from pares.manifest import build_manifest, write_manifest
 
 VENUE = "okx"
 TF = "1h"
@@ -119,3 +120,74 @@ def test_partial_report_is_labelled_mixed(tmp_path: Path) -> None:
     eth = next(row for row in overview["series"] if row["symbol"] == "ETH" and row["market"] == "spot")
     assert btc["rows"] == 100
     assert eth["rows"] == 0
+
+
+def _saved_report(
+    cfg: AppConfig, name: str, *, evidence: bool
+) -> tuple[Path, dict | None]:
+    directory = cfg.reports_dir
+    directory.mkdir(parents=True, exist_ok=True)
+    meta: dict = {
+        "generated": "2026-01-01T00:00:00+00:00",
+        "commit": "abc123",
+        "command": "walkforward",
+    }
+    block = None
+    if evidence:
+        block = {
+            "run_id": f"run-{name}",
+            "generated": "2026-01-01T00:00:00+00:00",
+            "command": "walkforward",
+            "git": {"commit": "abc123", "branch": "master", "dirty": False},
+            "config_sha256": "1" * 64,
+            "source_sha256": "2" * 64,
+        }
+        meta["evidence"] = block
+    path = directory / name
+    path.write_text(json.dumps({"meta": meta}), encoding="utf-8")
+    return path, block
+
+
+def _write_sidecar(path: Path, evidence: dict) -> None:
+    write_manifest(path, build_manifest(evidence, kind="walkforward", report_path=path))
+
+
+def test_reports_panel_says_so_without_a_reports_directory(tmp_path: Path) -> None:
+    payload = DashboardData(_cfg(tmp_path)).reports()
+
+    assert payload["available"] is False
+    assert "reports directory" in payload["reason"]
+    assert payload["reports"] == []
+    assert payload["summary"]["reports"] == 0
+
+
+def test_reports_panel_uses_the_inventory_for_manifest_statuses(tmp_path: Path) -> None:
+    cfg = _cfg(tmp_path)
+    verified, block = _saved_report(cfg, "walkforward_ok.json", evidence=True)
+    _write_sidecar(verified, block)
+    _saved_report(cfg, "walkforward_missing.json", evidence=True)
+    _saved_report(cfg, "walkforward_absent.json", evidence=False)
+    edited, block = _saved_report(cfg, "walkforward_edited.json", evidence=True)
+    _write_sidecar(edited, block)
+    edited.write_text(
+        edited.read_text(encoding="utf-8").replace("abc123", "def456"),
+        encoding="utf-8",
+    )
+
+    payload = DashboardData(cfg).reports()
+
+    assert payload["available"] is True
+    assert payload["summary"] == {
+        "reports": 4,
+        "verified": 1,
+        "missing": 1,
+        "mismatched": 1,
+        "absent": 1,
+        "with_provenance": 3,
+    }
+    assert {row["report"]: row["status"] for row in payload["reports"]} == {
+        "walkforward_ok.json": "ok",
+        "walkforward_missing.json": "missing",
+        "walkforward_absent.json": "absent",
+        "walkforward_edited.json": "invalid",
+    }

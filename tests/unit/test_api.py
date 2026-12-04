@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from pares.api.app import create_app
 from pares.config.loaders import load_config
+from pares.manifest import build_manifest, write_manifest
 
 
 def _client() -> TestClient:
@@ -72,3 +74,48 @@ def test_index_has_the_selection_panel() -> None:
     assert "window.ParesScreen.create" in app
     assert "window.ParesScreen = { create }" in screen
     assert text.index("/static/screen.js") < text.index("/static/app.js")
+
+
+def test_index_has_the_reports_panel() -> None:
+    client = _client()
+    text = client.get("/").text
+    app = client.get("/static/app.js").text
+    assert 'id="reports-panel"' in text
+    assert 'id="reports-rows"' in text
+    assert "Saved reports" in text
+    assert "/api/reports" in app
+
+
+def test_reports_endpoint_without_a_directory_is_labelled(tmp_path: Path) -> None:
+    response = _empty_client(tmp_path).get("/api/reports")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["available"] is False
+    assert payload["reports"] == []
+    assert payload["summary"]["verified"] == 0
+
+
+def test_reports_endpoint_reuses_the_inventory(tmp_path: Path) -> None:
+    cfg = load_config("config")
+    for sub in ("data/lake", "data/quality", "data/reports"):
+        (tmp_path / sub).mkdir(parents=True)
+    block = {
+        "run_id": "run-ok",
+        "generated": "2026-01-01T00:00:00+00:00",
+        "command": "walkforward",
+        "git": {"commit": "abc123", "branch": "master", "dirty": False},
+        "config_sha256": "1" * 64,
+        "source_sha256": "2" * 64,
+    }
+    report = tmp_path / "data" / "reports" / "walkforward_ok.json"
+    report.write_text(json.dumps({"meta": {"evidence": block}}), encoding="utf-8")
+    write_manifest(report, build_manifest(block, kind="walkforward", report_path=report))
+    client = TestClient(create_app(replace(cfg, root=tmp_path)))
+
+    payload = client.get("/api/reports").json()
+
+    assert payload["available"] is True
+    assert payload["summary"]["verified"] == 1
+    assert payload["reports"][0]["report"] == "walkforward_ok.json"
+    assert payload["reports"][0]["status"] == "ok"

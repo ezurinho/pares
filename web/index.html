@@ -144,6 +144,37 @@
           </div>
         </section>
 
+        <section class="panel panel-table panel-reports" id="reports-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Saved reports</h2>
+              <p class="sub" id="reports-sub">Manifest status, from the inventory</p>
+            </div>
+            <span class="chip" id="reports-chip">reading</span>
+          </div>
+          <p class="screen-empty" id="reports-empty" hidden></p>
+          <div
+            class="table-scroll reports-table-scroll"
+            id="reports-table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Saved reports; horizontally scrollable"
+          >
+            <table id="reports" aria-label="Saved reports and manifest status">
+              <thead>
+                <tr>
+                  <th scope="col">Report</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col" class="num">Trials</th>
+                  <th scope="col">Provenance</th>
+                  <th scope="col">Manifest</th>
+                </tr>
+              </thead>
+              <tbody id="reports-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
         <section class="panel panel-table">
           <div class="panel-head">
             <div>

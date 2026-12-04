@@ -16,6 +16,8 @@ invented here; the Markdown output states that limitation explicitly.
 
 from __future__ import annotations
 
+from pares.manifest import SUFFIX as MANIFEST_SUFFIX
+
 import hashlib
 import json
 import math
@@ -549,7 +551,9 @@ def inventory_reports(
     reports = [
         classify_report(path, directory)
         for path in sorted(directory.glob("*.json"))
-        if path.is_file()
+        # The sidecar lives next to its report with the same ``.json`` suffix;
+        # counting it would invent a trial and hide the report's own status.
+        if path.is_file() and not path.name.endswith(MANIFEST_SUFFIX)
     ]
     logs = inventory_logs(directory)
     manifests = _inventory_manifests(directory, reports)
@@ -711,10 +715,12 @@ def _inventory_manifests(
     checked = 0
     missing: list[str] = []
     invalid: list[dict[str, str]] = []
+    statuses: dict[str, str] = {}
     for report in reports:
         if report.error:
             continue
         status = manifest_status(directory / report.path, require=False)
+        statuses[report.path] = str(status["status"])
         if status["status"] == "missing":
             missing.append(report.path)
             continue
@@ -724,7 +730,12 @@ def _inventory_manifests(
         if status["status"] != "ok":
             continue
         checked += 1
-    return {"checked": checked, "missing": sorted(missing), "invalid": invalid}
+    return {
+        "checked": checked,
+        "missing": sorted(missing),
+        "invalid": invalid,
+        "statuses": statuses,
+    }
 
 
 def write_missing_manifests(directory: Path | str) -> dict[str, Any]:

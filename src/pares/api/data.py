@@ -23,6 +23,7 @@ import pandas as pd
 from pares.config.loaders import AppConfig
 from pares.config.models import SymbolSpec
 from pares.domain.types import Market
+from pares.evidence import REGISTRY_NAME, EvidenceError, inventory_reports
 from pares.lake.reader import LakeReader
 from pares.quality.checks import (
     QualityThresholds,
@@ -86,6 +87,7 @@ class DashboardData:
         self.thresholds = QualityThresholds()
         self._overview: tuple[float, dict] | None = None
         self._report: tuple[float, dict | None] | None = None
+        self._reports: tuple[float, dict] | None = None
         self._graph: dict[tuple[int, float], tuple[float, dict]] = {}
 
     # -- quality report ---------------------------------------------------
@@ -116,6 +118,81 @@ class DashboardData:
             "passed": bool(report.get("passed")),
             "checks": len(checks),
             "failed": sum(1 for c in checks if not c.get("passed")),
+        }
+
+    # -- saved reports ----------------------------------------------------
+    def reports(self) -> dict:
+        """Manifest status of every saved report, from the evidence inventory.
+
+        Read-only: the panel shows verified, missing, mismatched and absent
+        sidecars plus each report's own provenance. It reuses the inventory
+        (which calls ``manifest_status``), so the panel cannot disagree with
+        ``pares evidence inventory --check``. Cached briefly because the page
+        polls every minute.
+        """
+        now = time.monotonic()
+        if self._reports and now - self._reports[0] < 10.0:
+            return self._reports[1]
+        payload = self._reports_payload()
+        self._reports = (now, payload)
+        return payload
+
+    def _reports_payload(self) -> dict:
+        empty = {
+            "available": False,
+            "generated_at": None,
+            "summary": {
+                "reports": 0,
+                "verified": 0,
+                "missing": 0,
+                "mismatched": 0,
+                "absent": 0,
+                "with_provenance": 0,
+            },
+            "reports": [],
+        }
+        if not self.cfg.reports_dir.is_dir():
+            return {**empty, "reason": "no reports directory"}
+        try:
+            inventory = inventory_reports(
+                self.cfg.reports_dir,
+                registry_path=self.cfg.evidence_dir / REGISTRY_NAME,
+            )
+        except EvidenceError as exc:
+            return {**empty, "reason": str(exc)}
+        statuses = inventory["manifests"]["statuses"]
+        counts = {"ok": 0, "missing": 0, "invalid": 0, "absent": 0}
+        rows: list[dict] = []
+        for item in inventory["reports"]:
+            status = statuses.get(item["path"], "invalid")
+            counts[status] = counts.get(status, 0) + 1
+            rows.append(
+                {
+                    "report": item["path"],
+                    "kind": item["kind"],
+                    "bucket": item["bucket"],
+                    "trials": item["trial_count"],
+                    "provenance": item["metrics"].get("provenance") == "recorded",
+                    "status": status,
+                    "run_id": item["run_id"],
+                    "generated": item["generated"] or item["modified_at"],
+                    "error": item["error"],
+                }
+            )
+        rows.sort(key=lambda row: (str(row["generated"] or ""), row["report"]), reverse=True)
+        return {
+            "available": True,
+            "generated_at": inventory["generated_at"],
+            "summary": {
+                "reports": len(rows),
+                "verified": counts["ok"],
+                "missing": counts["missing"],
+                "mismatched": counts["invalid"],
+                "absent": counts["absent"],
+                "with_provenance": inventory["summary"]["reports_with_provenance"],
+            },
+            "reports": rows[:40],
+            "truncated": max(0, len(rows) - 40),
         }
 
     # -- screening reports -------------------------------------------------

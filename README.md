@@ -25,6 +25,11 @@ are in [docs/studies/walkforward_okx_perp_2023-01-01_41w.md](docs/studies/walkfo
 - Serves the **pair selection** panel: funnel, table with β, β_TLS, q,
   half-life, ADF/KPSS and flags, and a report selector by window. It reads the
   screening JSON through `/api/screen`; if no run is stored, it says so.
+- Shows a **Saved reports** panel from `/api/reports`: how many saved reports
+  have a verified manifest, how many are missing one, how many do not match and
+  how many are legacy reports without provenance, with kind and trials per row.
+  It reuses the evidence inventory and `manifest_status`, so the panel cannot
+  disagree with `pares evidence inventory --check`.
 - Selects pairs per window with the Phase 2 pipeline: daily-correlation
   pre-filter, Engle-Granger, OU fit with half-life, ADF/KPSS confirmation of the
   spread, a check of `β_OLS` against `β_TLS` and Benjamini-Hochberg correction

@@ -66,6 +66,17 @@ def test_inventory_flags_a_report_with_evidence_but_no_manifest(tmp_path: Path) 
     assert any("manifest" in issue for issue in inventory_issues(payload))
 
 
+def test_inventory_does_not_count_manifest_sidecars_as_reports(tmp_path: Path) -> None:
+    report = _report_with_manifest(tmp_path, manifest=True)
+
+    payload = inventory_reports(tmp_path / "reports")
+
+    assert payload["summary"]["reports"] == 1
+    assert payload["summary"]["manifests_checked"] == 1
+    assert [item["path"] for item in payload["reports"]] == [report.name]
+    assert payload["manifests"]["statuses"] == {report.name: "ok"}
+
+
 def _manifests_args(tmp_path: Path) -> list[str]:
     return [
         "evidence",
