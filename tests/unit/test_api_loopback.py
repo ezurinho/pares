@@ -75,6 +75,8 @@ def test_reports_answer_over_a_real_loopback_server(tmp_path: Path) -> None:
         assert set(payload["summary"]) >= {"verified", "missing", "mismatched", "absent"}
         assert payload["reports"][0]["label"] == "verified"
         assert payload["reports"][0]["tone"] == "ok"
+        assert payload["reports"][0]["age"] == "<1h"
+        assert payload["reports"][0]["modified_at"]
         assert payload["hint"] is None
 
         status, kind, html = _get(f"http://127.0.0.1:{port}/")

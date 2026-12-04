@@ -199,6 +199,13 @@ def test_reports_panel_uses_the_inventory_for_manifest_statuses(tmp_path: Path) 
         "walkforward_absent.json": MANIFEST_LABELS["absent"]["label"],
         "walkforward_edited.json": MANIFEST_LABELS["invalid"]["label"],
     }
+    # The age follows each sidecar's mtime; no sidecar means no age to state.
+    assert {row["report"]: row["age"] for row in payload["reports"]} == {
+        "walkforward_ok.json": "<1h",
+        "walkforward_missing.json": "unknown",
+        "walkforward_absent.json": "unknown",
+        "walkforward_edited.json": "<1h",
+    }
     # Missing or mismatched is not a dead end: the panel names the command
     # that writes the sidecars, and only when there is one to write.
     assert "pares evidence manifests --write" in payload["hint"]

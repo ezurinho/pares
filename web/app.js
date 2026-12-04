@@ -352,7 +352,13 @@ function renderReports(payload) {
     tag.textContent = row.label || "manifest mismatch";
     if (row.error) manifest.title = row.error;
     manifest.append(tag);
-    tr.append(report, kind, trials, provenance, manifest);
+    const age = document.createElement("td");
+    age.className = "num";
+    age.textContent = row.age || "unknown";
+    tr.title = row.modified_at
+      ? `Evidence file last modified ${row.modified_at}`
+      : "Evidence file age unknown";
+    tr.append(report, kind, trials, provenance, manifest, age);
     reportsView.rows.append(tr);
   }
 }
