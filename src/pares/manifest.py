@@ -133,8 +133,6 @@ def verify_manifest(
         raise ManifestError("the manifest names another report")
     if manifest["report_sha256"] != _sha256_file(report):
         raise ManifestError("the report changed after its manifest was written")
-    if "report_bytes" in manifest and int(manifest["report_bytes"]) != report.stat().st_size:
-        raise ManifestError("the report changed after its manifest was written")
     if isinstance(evidence, dict):
         for name in ("run_id", "generated", "command", "config_sha256", "source_sha256"):
             value = evidence.get(name)
