@@ -718,6 +718,9 @@ def _inventory_manifests(
     statuses: dict[str, str] = {}
     for report in reports:
         if report.error:
+            # An unreadable report cannot be verified: it counts as mismatched
+            # so the panel and this inventory cannot disagree on the totals.
+            statuses[report.path] = "invalid"
             continue
         status = manifest_status(directory / report.path, require=False)
         statuses[report.path] = str(status["status"])
@@ -735,6 +738,10 @@ def _inventory_manifests(
         "missing": sorted(missing),
         "invalid": invalid,
         "statuses": statuses,
+        "counts": {
+            name: sum(1 for status in statuses.values() if status == name)
+            for name in ("ok", "missing", "invalid", "absent")
+        },
     }
 
 

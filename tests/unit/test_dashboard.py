@@ -191,3 +191,30 @@ def test_reports_panel_uses_the_inventory_for_manifest_statuses(tmp_path: Path) 
         "walkforward_absent.json": "absent",
         "walkforward_edited.json": "invalid",
     }
+    # Missing or mismatched is not a dead end: the panel names the command
+    # that writes the sidecars, and only when there is one to write.
+    assert "pares evidence manifests --write" in payload["hint"]
+
+
+def test_reports_panel_hides_the_hint_when_every_manifest_verifies(tmp_path: Path) -> None:
+    cfg = _cfg(tmp_path)
+    verified, block = _saved_report(cfg, "walkforward_ok.json", evidence=True)
+    _write_sidecar(verified, block)
+    _saved_report(cfg, "walkforward_absent.json", evidence=False)
+
+    payload = DashboardData(cfg).reports()
+
+    assert payload["summary"]["verified"] == 1
+    assert payload["summary"]["absent"] == 1
+    assert payload["hint"] is None
+
+
+def test_reports_panel_hint_ignores_absent_reports(tmp_path: Path) -> None:
+    cfg = _cfg(tmp_path)
+    _saved_report(cfg, "walkforward_absent.json", evidence=False)
+
+    payload = DashboardData(cfg).reports()
+
+    assert payload["summary"]["missing"] == 0
+    assert payload["summary"]["mismatched"] == 0
+    assert payload["hint"] is None

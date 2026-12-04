@@ -15,8 +15,10 @@ import json
 import math
 import re
 import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, TypeVar, cast
 
 import pandas as pd
 
@@ -32,6 +34,7 @@ from pares.quality.checks import (
 )
 
 TF = "1h"
+T = TypeVar("T")
 _SCREEN_RE = re.compile(
     r"^screen_(?P<venue>[a-z]+)_(?P<market>[a-z]+)_"
     r"(?P<start>\d{4}-\d{2}-\d{2})_(?P<days>\d+)d$"
@@ -86,16 +89,25 @@ class DashboardData:
         self.ttl_s = ttl_s
         self.thresholds = QualityThresholds()
         self._overview: tuple[float, dict] | None = None
-        self._report: tuple[float, dict | None] | None = None
-        self._reports: tuple[float, dict] | None = None
+        self._cache: dict[str, tuple[float, Any]] = {}
         self._graph: dict[tuple[int, float], tuple[float, dict]] = {}
 
     # -- quality report ---------------------------------------------------
+    def _cached(self, key: str, ttl_s: float, load: Callable[[], T]) -> T:
+        """One short cache for the panels: one owner, one expiry rule."""
+        entry = self._cache.get(key)
+        now = time.monotonic()
+        if entry and now - entry[0] < ttl_s:
+            return cast(T, entry[1])
+        payload = load()
+        self._cache[key] = (now, payload)
+        return payload
+
     def _latest_report(self) -> dict | None:
         """Newest report, cached briefly so a page load does not re-read it."""
-        now = time.monotonic()
-        if self._report and now - self._report[0] < 10.0:
-            return self._report[1]
+        return self._cached("quality-report", 10.0, self._load_report)
+
+    def _load_report(self) -> dict | None:
         directory: Path = self.cfg.quality_dir
         payload: dict | None = None
         if directory.is_dir():
@@ -105,7 +117,6 @@ class DashboardData:
                     payload = json.loads(reports[-1].read_text(encoding="utf-8"))
                 except (OSError, ValueError):
                     payload = None
-        self._report = (now, payload)
         return payload
 
     def _report_summary(self, report: dict | None) -> dict | None:
@@ -130,12 +141,7 @@ class DashboardData:
         ``pares evidence inventory --check``. Cached briefly because the page
         polls every minute.
         """
-        now = time.monotonic()
-        if self._reports and now - self._reports[0] < 10.0:
-            return self._reports[1]
-        payload = self._reports_payload()
-        self._reports = (now, payload)
-        return payload
+        return self._cached("reports", 10.0, self._reports_payload)
 
     def _reports_payload(self) -> dict:
         empty = {
@@ -161,11 +167,12 @@ class DashboardData:
         except EvidenceError as exc:
             return {**empty, "reason": str(exc)}
         statuses = inventory["manifests"]["statuses"]
-        counts = {"ok": 0, "missing": 0, "invalid": 0, "absent": 0}
+        # Los totales son los que ya calculo el inventario: no se recuentan
+        # por separado, asi el panel no puede discrepar del check.
+        counts = inventory["manifests"]["counts"]
         rows: list[dict] = []
         for item in inventory["reports"]:
             status = statuses.get(item["path"], "invalid")
-            counts[status] = counts.get(status, 0) + 1
             rows.append(
                 {
                     "report": item["path"],
@@ -180,6 +187,12 @@ class DashboardData:
                 }
             )
         rows.sort(key=lambda row: (str(row["generated"] or ""), row["report"]), reverse=True)
+        # Una fila sin sidecar o con manifiesto que no coincide no es un
+        # callejon sin salida: se dice el comando que la escribe, y solo
+        # cuando hay algo que escribir (un reporte ausente no tiene evidencia).
+        hint = None
+        if counts["missing"] or counts["invalid"]:
+            hint = "Run pares evidence manifests --write to create the missing sidecars."
         return {
             "available": True,
             "generated_at": inventory["generated_at"],
@@ -193,6 +206,7 @@ class DashboardData:
             },
             "reports": rows[:40],
             "truncated": max(0, len(rows) - 40),
+            "hint": hint,
         }
 
     # -- screening reports -------------------------------------------------
