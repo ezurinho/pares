@@ -83,6 +83,7 @@ def test_index_has_the_reports_panel() -> None:
     assert 'id="reports-panel"' in text
     assert 'id="reports-rows"' in text
     assert "Saved reports" in text
+    assert ">Age</th>" in text
     assert "/api/reports" in app
 
 
@@ -121,3 +122,5 @@ def test_reports_endpoint_reuses_the_inventory(tmp_path: Path) -> None:
     assert payload["reports"][0]["status"] == "ok"
     assert payload["reports"][0]["label"] == "verified"
     assert payload["reports"][0]["tone"] == "ok"
+    assert payload["reports"][0]["age"] == "<1h"
+    assert payload["reports"][0]["modified_at"]

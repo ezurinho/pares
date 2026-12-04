@@ -39,6 +39,9 @@ BUCKET_OOS = "oos_performance"
 BUCKET_SCREEN = "is_selection"
 BUCKET_SENSITIVITY = "is_sensitivity"
 BUCKET_OTHER = "other"
+AGE_SKEW_SECONDS = 60
+HOUR_SECONDS = 3600
+DAY_SECONDS = 86400
 
 
 class EvidenceError(RuntimeError):
@@ -81,6 +84,26 @@ def _finite(value: object) -> float | None:
     if isinstance(value, (int, float)) and math.isfinite(float(value)):
         return float(value)
     return None
+
+
+def age_label(mtime: float | None, now: float) -> str:
+    """How old an evidence sidecar is, as a short ASCII label.
+
+    ``mtime`` is the sidecar's modification time as a POSIX timestamp and
+    ``now`` the reference clock. A missing or unreadable mtime, or one far in
+    the future (the write clock disagrees), has no meaningful age and is
+    labelled ``unknown``; a small future skew counts as brand new.
+    """
+    if not isinstance(mtime, (int, float)) or not math.isfinite(float(mtime)):
+        return "unknown"
+    age = float(now) - float(mtime)
+    if age < -AGE_SKEW_SECONDS:
+        return "unknown"
+    if age < HOUR_SECONDS:
+        return "<1h"
+    if age < DAY_SECONDS:
+        return f"{int(age // HOUR_SECONDS)}h"
+    return f"{int(age // DAY_SECONDS)}d"
 
 
 def _git_state(root: Path) -> dict[str, object]:
@@ -710,12 +733,13 @@ def _inventory_manifests(
     sidecar or a report that declares provenance without a sidecar is an issue,
     not something a reader has to notice by hand.
     """
-    from pares.manifest import manifest_status
+    from pares.manifest import manifest_status, sidecar_path
 
     checked = 0
     missing: list[str] = []
     invalid: list[dict[str, str]] = []
     statuses: dict[str, str] = {}
+    mtimes: dict[str, float] = {}
     for report in reports:
         if report.error:
             # An unreadable report cannot be verified: it counts as mismatched
@@ -724,6 +748,15 @@ def _inventory_manifests(
             continue
         status = manifest_status(directory / report.path, require=False)
         statuses[report.path] = str(status["status"])
+        if status["status"] != "absent":
+            try:
+                mtimes[report.path] = sidecar_path(
+                    directory / report.path
+                ).stat().st_mtime
+            except OSError:
+                # An unreadable sidecar still has its status; only its age is
+                # unknown, and the panel says so instead of guessing.
+                pass
         if status["status"] == "missing":
             missing.append(report.path)
             continue
@@ -738,6 +771,7 @@ def _inventory_manifests(
         "missing": sorted(missing),
         "invalid": invalid,
         "statuses": statuses,
+        "mtimes": mtimes,
         "counts": {
             name: sum(1 for status in statuses.values() if status == name)
             for name in ("ok", "missing", "invalid", "absent")
@@ -797,17 +831,21 @@ MANIFEST_LABELS: dict[str, dict[str, str]] = {
 }
 
 
-def present_manifests(inventory: dict[str, Any]) -> dict[str, Any]:
+def present_manifests(
+    inventory: dict[str, Any], now: float | None = None
+) -> dict[str, Any]:
     """Counts, panel rows and the backfill hint, from one inventory.
 
     The evidence inventory already computed every status and the counts; this
     presenter turns them into what the Saved reports panel shows (rows with a
-    plain ASCII label and one hint), so the panel does not derive the labels
-    or the totals a second time.
+    plain ASCII label, the age of its sidecar and one hint), so the panel does
+    not derive the labels, the ages or the totals a second time.
     """
     manifests = inventory["manifests"]
     statuses = manifests["statuses"]
+    mtimes = manifests["mtimes"]
     counts = manifests["counts"]
+    clock = datetime.now(timezone.utc).timestamp() if now is None else float(now)
     rows: list[dict[str, Any]] = []
     for item in inventory["reports"]:
         status = str(statuses.get(item["path"], "invalid"))
@@ -822,8 +860,10 @@ def present_manifests(inventory: dict[str, Any]) -> dict[str, Any]:
                 "status": status,
                 "label": label["label"],
                 "tone": label["tone"],
+                "age": age_label(mtimes.get(item["path"]), clock),
                 "run_id": item["run_id"],
                 "generated": item["generated"] or item["modified_at"],
+                "modified_at": item["modified_at"],
                 "error": item["error"],
             }
         )

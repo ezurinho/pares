@@ -11,6 +11,7 @@ from pares.cli import app
 from pares.evidence import (
     MANIFEST_LABELS,
     EvidenceError,
+    age_label,
     collect_config_hashes,
     freeze_config,
     inventory_issues,
@@ -94,7 +95,31 @@ def test_presenter_returns_counts_labels_and_hint_together(tmp_path: Path) -> No
         row["tone"] == MANIFEST_LABELS[row["status"]]["tone"]
         for row in presented["rows"]
     )
+    assert {row["report"]: row["age"] for row in presented["rows"]} == {
+        report.name: "<1h",
+        "walkforward_missing.json": "unknown",
+    }
+    assert all(row["modified_at"] for row in presented["rows"])
     assert "pares evidence manifests --write" in presented["hint"]
+
+
+def test_age_label_reports_minutes_hours_and_days() -> None:
+    now = 1_800_000_000.0
+
+    assert age_label(now - 30, now) == "<1h"
+    assert age_label(now - 3600, now) == "1h"
+    assert age_label(now - 7200 - 5, now) == "2h"
+    assert age_label(now - 86400, now) == "1d"
+    assert age_label(now - 2 * 86400 - 5, now) == "2d"
+
+
+def test_age_label_is_unknown_without_a_usable_mtime() -> None:
+    now = 1_800_000_000.0
+
+    assert age_label(None, now) == "unknown"
+    assert age_label(float("nan"), now) == "unknown"
+    assert age_label(now + 120, now) == "unknown"
+    assert age_label(now + 30, now) == "<1h"
 
 
 def _manifests_args(tmp_path: Path) -> list[str]:
