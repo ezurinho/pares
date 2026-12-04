@@ -135,7 +135,9 @@ def test_verify_accepts_a_fresh_manifest(tmp_path: Path) -> None:
 
 def test_verify_rejects_a_report_edited_after_its_manifest(tmp_path: Path) -> None:
     report, _ = _verified_report(tmp_path)
-    report.write_text(json.dumps({"meta": {}, "body": "second"}), encoding="utf-8")
+    # Same length as "first": the byte count still matches, so only the hash
+    # can catch a report edited in place.
+    report.write_text(json.dumps({"meta": {}, "body": "other"}), encoding="utf-8")
 
     with pytest.raises(ManifestError, match="changed after"):
         verify_manifest(report)
