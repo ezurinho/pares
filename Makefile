@@ -1,7 +1,7 @@
 # Prefer a uv already on PATH; fall back to the local copy used during development.
 UV ?= $(shell command -v uv 2>/dev/null || echo ./.tools/uv)
 
-.PHONY: install lint test backfill verify instruments screen serve screenshot clean
+.PHONY: install lint test coverage backfill verify instruments screen serve screenshot clean
 
 install:
 	$(UV) sync --extra dev
@@ -11,6 +11,9 @@ lint:
 
 test:
 	$(UV) run pytest
+
+coverage:
+	$(UV) run pytest --cov=pares --cov-report=term --cov-fail-under=71
 
 backfill:
 	$(UV) run pares backfill --from 2023-01-01
