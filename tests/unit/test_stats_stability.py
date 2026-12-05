@@ -32,6 +32,27 @@ from pares.stats.stability import (
 )
 
 
+def test_run_selections_uses_one_funnel_for_every_is_window(monkeypatch):
+    """A per-window refit would break the corrected-for-multiplicity screen."""
+    levels = _levels()
+    params = ScreenParams(min_obs=20, min_corr=0.35)
+    specs = window_specs(
+        int(levels.index[0].timestamp() * 1000), windows=2, is_days=120, step_days=60
+    )
+    seen: list[ScreenParams] = []
+
+    def fake_evaluate(pool, params_arg, **kwargs):
+        seen.append(params_arg)
+        return SimpleNamespace(shortlist=(), pairs=())
+
+    monkeypatch.setattr("pares.stats.stability.evaluate_pool", fake_evaluate)
+
+    selections, _ = run_selections(levels, params, specs, universe=tuple(levels.columns))
+
+    assert len(selections) == 2
+    assert all(item is params for item in seen)
+
+
 def _levels(seed: int = 1, n: int = 240, symbols: tuple[str, ...] = ("AAA", "BBB", "CCC")) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     common = np.cumsum(rng.normal(0, 0.02, n))
