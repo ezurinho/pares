@@ -8,7 +8,6 @@ import math
 import shlex
 import sys
 from datetime import datetime, timezone
-from statistics import median
 from pathlib import Path
 
 import numpy as np
@@ -910,6 +909,7 @@ def stability(
         fit_factor_model,
         independent_walk_placebo,
         jaccard_by_lag,
+    jaccard_summary,
         null_calibration,
         persistence,
         power_curve,
@@ -1086,9 +1086,7 @@ def stability(
     if adjacent:
         values = [row.value for row in adjacent]
         console.print(
-            f"\n[bold]Jaccard adyacente[/bold] media {sum(values) / len(values):.2f} · "
-            f"mediana {median(values):.2f} · mín {min(values):.2f} · "
-            f"máx {max(values):.2f}"
+            f"\n[bold]Jaccard adyacente[/bold] {jaccard_summary(values)}"
         )
         lag = jaccard_by_lag(selections)
         nonempty = [row for row in adjacent if row.left_size and row.right_size]
@@ -1096,9 +1094,8 @@ def stability(
         if nonempty:
             nonempty_values = [row.value for row in nonempty]
             console.print(
-                f"[dim]Solo vecinas no vacías ({len(nonempty)}): media "
-                f"{sum(nonempty_values) / len(nonempty_values):.2f} · mediana "
-                f"{median(nonempty_values):.2f}[/dim]"
+                f"[dim]Solo vecinas no vacías ({len(nonempty)}): "
+                f"{jaccard_summary(nonempty_values)}[/dim]"
             )
         console.print(
             "[dim]Por lag: "
