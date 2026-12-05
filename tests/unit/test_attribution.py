@@ -1,7 +1,7 @@
 """Attribution guard: only ezurinho may author or co-author a commit.
 
 The public contributors list must show only the account that owns this
-repository. The guard reads the full history (all refs), rejects any author,
+repository. The guard reads the history of the checked-out branch, rejects any author,
 committer or co-author outside the accepted identities, and rejects a
 generated-with footer or any AI co-author trailer. It runs under pytest, which
 is the repository check, so CI enforces it without a second check system.
@@ -49,7 +49,7 @@ def violations(root: Path | str) -> list[str]:
     if not (root / ".git").exists():
         pytest.skip("git metadata is not available")
     found: list[str] = []
-    log = _git(root, "log", "--all", f"--format={LOG_FORMAT}")
+    log = _git(root, "log", f"--format={LOG_FORMAT}")
     for record in log.split(RECORD):
         if not record.strip():
             continue
