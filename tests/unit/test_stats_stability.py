@@ -20,6 +20,7 @@ from pares.stats.stability import (
     jaccard,
     jaccard_by_lag,
     null_calibration,
+    slice_window,
     pair_key,
     persistence,
     power_curve,
@@ -80,6 +81,15 @@ def _selection(index: int, pairs: list[str]) -> SimpleNamespace:
         passed=tuple(pair_key(item.a, item.b) for item in shortlist),
         tested=tuple(pair_key(item.a, item.b) for item in shortlist),
     )
+
+
+def test_slice_window_accepts_a_naive_index() -> None:
+    levels = _levels()
+    levels.index = levels.index.tz_localize(None)
+    start_ms = int(pd.Timestamp("2023-01-01", tz="UTC").timestamp() * 1000)
+    spec = window_specs(start_ms, windows=1, is_days=30, step_days=1)[0]
+
+    assert len(slice_window(levels, spec)) == 30
 
 
 def test_window_specs_step_and_length() -> None:

@@ -93,9 +93,14 @@ def default_report_filename(
 
 
 def slice_window(levels: pd.DataFrame, spec: WindowSpec) -> pd.DataFrame:
+    # Un indice sin zona (CSV o parquet de otra fuente) no puede romper la
+    # ventana: se compara en UTC, que es la zona de los cortes del spec.
+    index = levels.index
+    if isinstance(index, pd.DatetimeIndex) and index.tz is None:
+        index = index.tz_localize("UTC")
     start = pd.Timestamp(spec.start_ms, unit="ms", tz="UTC")
     end = pd.Timestamp(spec.end_ms, unit="ms", tz="UTC")
-    return levels[(levels.index >= start) & (levels.index < end)]
+    return levels[(index >= start) & (index < end)]
 
 
 @dataclass(frozen=True, slots=True)
