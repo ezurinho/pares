@@ -903,6 +903,7 @@ def stability(
 
     from pares.stats.screen import DAY_MS, daily_closes
     from pares.stats.stability import (
+        STABILITY_SCOPE,
         adjacent_jaccard,
         default_report_filename,
         fit_factor_model,
@@ -1040,12 +1041,8 @@ def stability(
         )
         raise typer.Exit(code=1) from exc
 
-    # Cross-window thresholds are the same screen, not a frozen IS->OOS study:
-    # the independent OOS window is still a plan, so the report says so here.
-    console.print(
-        "[dim]Thresholds are fixed across the IS windows; they are not frozen "
-        "from IS to OOS (the independent OOS window is still planned).[/dim]"
-    )
+    # The report owns this sentence; the CLI prints the same text, not a copy.
+    console.print(f"[dim]{STABILITY_SCOPE}[/dim]")
 
     counts = [selection.result.passed for selection in selections]
     summary = Table(box=None, pad_edge=False, header_style="bold")
