@@ -19,6 +19,7 @@ from pares.stats.stability import (
     independent_walk_placebo,
     jaccard,
     jaccard_by_lag,
+    jaccard_summary,
     null_calibration,
     slice_window,
     pair_key,
@@ -81,6 +82,11 @@ def _selection(index: int, pairs: list[str]) -> SimpleNamespace:
         passed=tuple(pair_key(item.a, item.b) for item in shortlist),
         tested=tuple(pair_key(item.a, item.b) for item in shortlist),
     )
+
+
+def test_jaccard_summary_uses_the_true_median() -> None:
+    assert "mediana 0.50" in jaccard_summary([0.0, 1.0])
+    assert "mediana 1.00" in jaccard_summary([0.5, 1.0, 1.5])
 
 
 def test_slice_window_accepts_a_naive_index() -> None:

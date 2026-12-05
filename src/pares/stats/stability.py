@@ -24,6 +24,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from statistics import median
 
 import numpy as np
 import pandas as pd
@@ -274,6 +275,14 @@ def adjacent_jaccard(selections: Sequence[WindowSelection]) -> list[AdjacentJacc
             )
         )
     return rows
+
+
+def jaccard_summary(values: Sequence[float]) -> str:
+    """Linea de la CLI con media y mediana real, no la de arriba."""
+    return (
+        f"media {sum(values) / len(values):.2f} · mediana {median(values):.2f} · "
+        f"mín {min(values):.2f} · máx {max(values):.2f}"
+    )
 
 
 def jaccard_by_lag(
