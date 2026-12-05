@@ -9,6 +9,7 @@ is the repository check, so CI enforces it without a second check system.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -35,6 +36,25 @@ def _git(root: Path | str, *args: str) -> str:
     return completed.stdout
 
 
+def _history_ref(root: Path) -> str | None:
+    """The history the repository page shows, not a proposal branch.
+
+    A pull request branch is not this repository's history: the page neither
+    lists it nor shows its authors, and a dependency bot's commit must not fail a
+    gate over something the page never showed. GitHub sets `GITHUB_BASE_REF` for a
+    `pull_request` event, and every workflow checks out with `fetch-depth: 0`.
+    """
+    base = os.environ.get("GITHUB_BASE_REF", "").strip()
+    if not base:
+        return None
+    remote = f"origin/{base}"
+    try:
+        _git(root, "rev-parse", "--verify", "--quiet", remote)
+    except subprocess.CalledProcessError:
+        return None
+    return remote
+
+
 def _is_owner(identity: str) -> bool:
     name, _, email = identity.partition(" <")
     return (
@@ -49,7 +69,8 @@ def violations(root: Path | str) -> list[str]:
     if not (root / ".git").exists():
         pytest.skip("git metadata is not available")
     found: list[str] = []
-    log = _git(root, "log", f"--format={LOG_FORMAT}")
+    ref = _history_ref(root)
+    log = _git(root, "log", *([ref] if ref else []), f"--format={LOG_FORMAT}")
     for record in log.split(RECORD):
         if not record.strip():
             continue
@@ -126,6 +147,26 @@ def test_a_foreign_coauthor_fails_the_guard(tmp_path: Path) -> None:
     _commit(repo, "first")
     _commit(repo, "second\n\nCo-Authored-By: Someone <someone@example.com>")
     assert any("co-author" in violation for violation in violations(repo))
+
+
+def test_a_proposal_branch_is_not_the_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, "first")
+    subprocess.run(
+        ["git", "-C", str(repo), "update-ref", "refs/remotes/origin/master", "HEAD"],
+        check=True,
+    )
+    _commit(
+        repo,
+        "second",
+        name="dependabot[bot]",
+        email="49699333+dependabot[bot]@users.noreply.github.com",
+    )
+    assert any("author" in violation for violation in violations(repo))
+    monkeypatch.setenv("GITHUB_BASE_REF", "master")
+    assert violations(repo) == []
 
 
 def test_a_foreign_author_fails_the_guard(tmp_path: Path) -> None:
