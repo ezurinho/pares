@@ -25,6 +25,9 @@ are in [docs/studies/walkforward_okx_perp_2023-01-01_41w.md](docs/studies/walkfo
 - Serves the **pair selection** panel: funnel, table with β, β_TLS, q,
   half-life, ADF/KPSS and flags, and a report selector by window. It reads the
   screening JSON through `/api/screen`; if no run is stored, it says so.
+- Next (planned): a **second independent OOS window** with the selection
+  frozen and costs applied, plus a cross-window selection overlap table. The
+  stability screen is in-sample only and says so in its report.
 - Shows a **Saved reports** panel from `/api/reports`: how many saved reports
   have a verified manifest, how many are missing one, how many do not match and
   how many are legacy reports without provenance, with kind and trials per row.
