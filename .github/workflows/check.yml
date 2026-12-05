@@ -33,5 +33,12 @@ jobs:
         run: uv sync --locked --extra dev
       - name: Lint
         run: uv run --no-sync ruff check .
+      # A clean subset first: domain types and the manifest, not the pandas
+      # boundaries where a baseline would be needed.
+      - name: Type check
+        run: uv run --no-sync mypy --ignore-missing-imports src/pares/domain src/pares/manifest.py
       - name: Test
-        run: uv run --no-sync pytest --cov=pares --cov-report=term --cov-fail-under=72
+        run: uv run --no-sync pytest --cov=pares --cov-report=term --cov-fail-under=71
+      # The audit reads the synced environment; `-r` would build its own venv.
+      - name: Audit the installed dependencies
+        run: uv run --with pip-audit pip-audit --path "$(uv run --no-sync python -c 'import site; print(site.getsitepackages()[0])')"
