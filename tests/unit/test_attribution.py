@@ -160,6 +160,7 @@ def test_a_dependency_bot_may_open_a_pull_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo = _init_repo(tmp_path)
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
     _commit(repo, "first")
     _commit(
         repo,
