@@ -1040,6 +1040,13 @@ def stability(
         )
         raise typer.Exit(code=1) from exc
 
+    # Cross-window thresholds are the same screen, not a frozen IS->OOS study:
+    # the independent OOS window is still a plan, so the report says so here.
+    console.print(
+        "[dim]Thresholds are fixed across the IS windows; they are not frozen "
+        "from IS to OOS (the independent OOS window is still planned).[/dim]"
+    )
+
     counts = [selection.result.passed for selection in selections]
     summary = Table(box=None, pad_edge=False, header_style="bold")
     summary.add_column("Ventanas")
