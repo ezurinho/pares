@@ -405,6 +405,7 @@ def test_render_markdown_smoke() -> None:
     assert "1 no pasaron" in text
     assert "+ cambios locales" in text
     assert "run `run-test`" in text
+    assert "no se congelan IS→OOS" in text
 
 
 def test_render_markdown_marks_ineffective_power() -> None:

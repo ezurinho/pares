@@ -822,8 +822,10 @@ def render_markdown(payload: dict) -> str:
     )
     add("")
     add(
-        "Screening in-sample repetido en cada ventana. No hay OOS, no hay costes y "
-        "no se congela ningún parámetro: mide si la selección es estable, no si hay edge."
+        "Screening in-sample repetido en cada ventana. No hay OOS ni costes: los "
+        "umbrales son los mismos en cada ventana IS, pero no se congelan IS→OOS "
+        "(esa ventana independiente sigue planificada). Mide si la selección es "
+        "estable, no si hay edge."
     )
     add("")
     add("## Parámetros")
