@@ -36,23 +36,29 @@ def _git(root: Path | str, *args: str) -> str:
     return completed.stdout
 
 
-def _history_ref(root: Path) -> str | None:
-    """The history the repository page shows, not a proposal branch.
+# Los bots que abren un pull request de dependencias. GitHub los firma con
+# la cuenta `[bot]` y su correo de noreply.
+AUTOMATION = frozenset(
+    {
+        "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+        "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+        "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
+    }
+)
 
-    A pull request branch is not this repository's history: the page neither
-    lists it nor shows its authors, and a dependency bot's commit must not fail a
-    gate over something the page never showed. GitHub sets `GITHUB_BASE_REF` for a
-    `pull_request` event, and every workflow checks out with `fetch-depth: 0`.
+
+def _is_automation(identity: str) -> bool:
+    """Un bot de dependencias, no una persona: GitHub firma sus commits asi."""
+    return identity.strip().lower() in AUTOMATION
+
+
+def _is_proposal() -> bool:
+    """Un pull request: GitHub le pone `GITHUB_BASE_REF` al evento.
+
+    En una propuesta un bot de dependencias puede autor o committer; una persona
+    sigue sin poder. La rama por defecto mantiene la regla estricta.
     """
-    base = os.environ.get("GITHUB_BASE_REF", "").strip()
-    if not base:
-        return None
-    remote = f"origin/{base}"
-    try:
-        _git(root, "rev-parse", "--verify", "--quiet", remote)
-    except subprocess.CalledProcessError:
-        return None
-    return remote
+    return bool(os.environ.get("GITHUB_BASE_REF", "").strip())
 
 
 def _is_owner(identity: str) -> bool:
@@ -69,8 +75,8 @@ def violations(root: Path | str) -> list[str]:
     if not (root / ".git").exists():
         pytest.skip("git metadata is not available")
     found: list[str] = []
-    ref = _history_ref(root)
-    log = _git(root, "log", *([ref] if ref else []), f"--format={LOG_FORMAT}")
+    proposal = _is_proposal()
+    log = _git(root, "log", f"--format={LOG_FORMAT}")
     for record in log.split(RECORD):
         if not record.strip():
             continue
@@ -84,10 +90,11 @@ def violations(root: Path | str) -> list[str]:
         if author.strip().lower() == GITHUB_MERGE:
             if not merge:
                 found.append(f"{short}: GitHub authored a non-merge commit")
-        elif not _is_owner(author):
+        elif not _is_owner(author) and not (proposal and _is_automation(author)):
             found.append(f"{short}: unexpected author {author.strip()}")
         if committer.strip().lower() != GITHUB_MERGE and not _is_owner(committer):
-            found.append(f"{short}: unexpected committer {committer.strip()}")
+            if not (proposal and _is_automation(committer)):
+                found.append(f"{short}: unexpected committer {committer.strip()}")
         for line in message.splitlines():
             text = line.strip()
             lower = text.lower()
@@ -149,24 +156,30 @@ def test_a_foreign_coauthor_fails_the_guard(tmp_path: Path) -> None:
     assert any("co-author" in violation for violation in violations(repo))
 
 
-def test_a_proposal_branch_is_not_the_history(
+def test_a_dependency_bot_may_open_a_pull_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo = _init_repo(tmp_path)
     _commit(repo, "first")
-    subprocess.run(
-        ["git", "-C", str(repo), "update-ref", "refs/remotes/origin/master", "HEAD"],
-        check=True,
-    )
     _commit(
         repo,
         "second",
         name="dependabot[bot]",
         email="49699333+dependabot[bot]@users.noreply.github.com",
     )
+    # La rama por defecto sigue estricta: el bot no es del historial publicado.
     assert any("author" in violation for violation in violations(repo))
     monkeypatch.setenv("GITHUB_BASE_REF", "master")
     assert violations(repo) == []
+
+
+def test_a_pull_request_does_not_allow_a_person(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _init_repo(tmp_path)
+    _commit(repo, "first", name="someone", email="someone@example.com")
+    monkeypatch.setenv("GITHUB_BASE_REF", "master")
+    assert any("author" in violation for violation in violations(repo))
 
 
 def test_a_foreign_author_fails_the_guard(tmp_path: Path) -> None:
