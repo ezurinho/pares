@@ -800,6 +800,16 @@ def walkforward_power(
     )
 
 
+# One owner for the sentence the report and the CLI both show: two copies would
+# drift, and the copy that drifts is the one that lies.
+STABILITY_SCOPE = (
+    "Screening in-sample repetido en cada ventana. No hay OOS ni costes: los "
+    "umbrales son los mismos en cada ventana IS, pero no se congelan IS→OOS "
+    "(esa ventana independiente sigue planificada). Mide si la selección es "
+    "estable, no si hay edge."
+)
+
+
 def render_markdown(payload: dict) -> str:
     """Human-readable report from the payload the CLI writes as JSON."""
     meta = payload["meta"]
@@ -821,12 +831,7 @@ def render_markdown(payload: dict) -> str:
         f"{meta['venue']}/{meta['market']} · IS {meta['is_days']} d, paso {meta['step_days']} d*"
     )
     add("")
-    add(
-        "Screening in-sample repetido en cada ventana. No hay OOS ni costes: los "
-        "umbrales son los mismos en cada ventana IS, pero no se congelan IS→OOS "
-        "(esa ventana independiente sigue planificada). Mide si la selección es "
-        "estable, no si hay edge."
-    )
+    add(STABILITY_SCOPE)
     add("")
     add("## Parámetros")
     add("")
