@@ -167,7 +167,7 @@ def test_verify_rejects_a_manifest_that_disagrees_with_the_report(
         verify_manifest(report)
 
 
-@pytest.mark.parametrize("field", ["data_sha256", "data_files"])
+@pytest.mark.parametrize("field", ["data_sha256", "data_files", "preregistration_sha256"])
 def test_verify_rejects_a_manifest_that_names_other_data(
     tmp_path: Path, field: str
 ) -> None:
