@@ -157,7 +157,7 @@ def collect_source_hashes(root: Path | str) -> dict[str, str]:
     for pattern in SOURCE_GLOBS:
         for path in sorted(directory.glob(pattern)):
             if path.is_file():
-                hashes[str(path.relative_to(directory))] = sha256_file(path)
+                hashes[path.relative_to(directory).as_posix()] = sha256_file(path)
     return hashes
 
 
