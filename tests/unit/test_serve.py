@@ -38,6 +38,6 @@ def test_serve_allows_a_public_host_with_the_remote_flag(monkeypatch) -> None:
     )
 
     assert result.exit_code == 0
-    assert "no authentication" in result.output
+    assert "no authentication" in " ".join(result.output.split())
     assert calls["host"] == "0.0.0.0"
     assert calls["port"] == 8765
