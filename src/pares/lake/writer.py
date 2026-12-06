@@ -14,6 +14,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from pares.domain.types import Bar, FundingRate, Market
@@ -134,6 +135,16 @@ class LakeWriter:
             return AppendResult(path=path, added=0, total=len(existing), rejected=0)
 
         fresh = pd.DataFrame([rate.as_row() for rate in rates], columns=list(FUNDING_COLUMNS))
+        # El funding no tenia la puerta que si tienen las velas: un NaN o un inf
+        # entraba al lake y reventaba mucho despues, al convertirlo a micro-USD
+        # dentro del backtest. Se rechaza en la puerta, no en el consumo.
+        finite = np.isfinite(
+            pd.to_numeric(fresh["rate"], errors="coerce").to_numpy(dtype=float)
+        )
+        rejected = int((~finite).sum())
+        fresh = fresh[finite]
+        if fresh.empty:
+            return AppendResult(path=path, added=0, total=len(existing), rejected=rejected)
         before = set(existing["funding_ts"].tolist()) if not existing.empty else set()
         merged = fresh.copy() if existing.empty else pd.concat([existing, fresh], ignore_index=True)
         merged = merged.drop_duplicates(subset=["funding_ts"], keep="last")
@@ -141,4 +152,4 @@ class LakeWriter:
         merged = _coerce(merged, FUNDING_COLUMNS)
         _atomic_write(merged, path)
         added = len(set(fresh["funding_ts"].tolist()) - before)
-        return AppendResult(path=path, added=added, total=len(merged), rejected=0)
+        return AppendResult(path=path, added=added, total=len(merged), rejected=rejected)

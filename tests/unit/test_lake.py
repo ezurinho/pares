@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from pares.domain.types import Bar, Market
+import math
+
+from pares.domain.types import Bar, FundingRate, Market
 from pares.lake.reader import LakeReader
 from pares.lake.writer import LakeWriter
 
@@ -132,3 +134,19 @@ def test_range_read_and_last_timestamp(tmp_path: Path) -> None:
     assert reader.last_bar_ts(
         venue="okx", market="spot", symbol="BTC", timeframe="1h"
     ) == 9 * TF_MS
+
+
+def test_nonfinite_funding_rates_are_rejected_not_stored(tmp_path: Path) -> None:
+    writer = LakeWriter(tmp_path)
+    rates = [
+        FundingRate(symbol="BTC", funding_ts=0, rate=math.nan, source="test"),
+        FundingRate(symbol="BTC", funding_ts=TF_MS, rate=math.inf, source="test"),
+        FundingRate(symbol="BTC", funding_ts=2 * TF_MS, rate=0.0001, source="test"),
+    ]
+    result = writer.append_funding(venue="okx", symbol="BTC", rates=rates)
+    assert result.rejected == 2
+    assert result.added == 1
+    assert result.total == 1
+    frame = pd.read_parquet(tmp_path / "okx" / "perp" / "BTC" / "funding.parquet")
+    assert len(frame) == 1
+    assert frame["rate"].iloc[0] == 0.0001
