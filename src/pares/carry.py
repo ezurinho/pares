@@ -398,21 +398,31 @@ def append_marks(path: Path | str, marks: Iterable[dict[str, Any]]) -> tuple[int
     positions = {mark_key(mark): index for index, mark in enumerate(existing)}
     fresh: list[dict[str, Any]] = []
     corrected = 0
+    existing_count = len(existing)
     for mark in marks:
         key = mark_key(mark)
         position = positions.get(key)
         if position is None:
-            positions[key] = len(existing) + len(fresh)
+            positions[key] = existing_count + len(fresh)
             fresh.append(mark)
             continue
-        previous = existing[position]
+        # A duplicate key in the same batch lives in `fresh`, not in
+        # `existing`; indexing `existing` with it used to raise IndexError.
+        previous = (
+            fresh[position - existing_count]
+            if position >= existing_count
+            else existing[position]
+        )
         # A transient coverage gap may be completed by a later run with the
         # actual lake data. A complete mark is never overwritten.
         if previous.get("coverage_ok") is False and mark.get("coverage_ok") is True:
             replacement = dict(mark)
             replacement["revision"] = int(previous.get("revision", 1)) + 1
-            existing[position] = replacement
-            corrected += 1
+            if position >= existing_count:
+                fresh[position - existing_count] = replacement
+            else:
+                existing[position] = replacement
+                corrected += 1
     if corrected:
         _atomic_text(book, "".join(_json_text(mark) for mark in existing))
     if fresh:

@@ -12,6 +12,7 @@ from pares.carry import (
     CarryError,
     CarryPaths,
     activation_series,
+    append_marks,
     build_daily_marks,
     collect,
     git_state,
@@ -418,6 +419,17 @@ def test_partial_tail_is_repaired_and_coverage_gap_can_be_completed(
     assert len(saved) == 1
     assert saved[0]["coverage_ok"] is True
     assert saved[0]["revision"] == 2
+
+
+def test_duplicate_marks_in_one_batch_keep_one_and_complete_it(tmp_path: Path) -> None:
+    book = tmp_path / "marks.jsonl"
+    gap = {"phase": "preflight", "ts_ms": 1, "symbol": "BTC", "coverage_ok": False}
+    done = {"phase": "preflight", "ts_ms": 1, "symbol": "BTC", "coverage_ok": True}
+    added, total = append_marks(book, [gap, done])
+    assert (added, total) == (1, 1)
+    marks = read_marks(book)
+    assert len(marks) == 1
+    assert marks[0]["coverage_ok"] is True
 
 
 def test_activation_wraps_missing_config_as_carry_error(tmp_path: Path) -> None:
