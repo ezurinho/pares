@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from pares.config.loaders import load_config
-from pares.config.models import Settings, Strategy, UniverseFilters
+from pares.config.models import Settings, SlippageModel, Strategy, UniverseFilters
 
 
 def test_live_mode_is_refused_without_explicit_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -84,3 +84,8 @@ def test_gate_cannot_exceed_the_adf_kpss_ceiling() -> None:
 def test_hurst_cannot_be_enabled_without_an_estimator() -> None:
     with pytest.raises(ValidationError):
         Strategy(selection={"hurst_filter": "on"})
+
+
+def test_slippage_floor_cannot_exceed_the_cap() -> None:
+    with pytest.raises(ValidationError):
+        SlippageModel(floor_bps=60.0, cap_bps=50.0)

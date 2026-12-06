@@ -131,6 +131,15 @@ class SlippageModel(BaseModel):
     cap_bps: float = Field(default=50.0, gt=0)
     stress_multiplier: float = Field(default=2.0, ge=1.0)
 
+    @model_validator(mode="after")
+    def _floor_below_cap(self) -> "SlippageModel":
+        # Con el piso por encima del techo, `min(cap, max(floor, raw))` devuelve
+        # siempre el techo: el alfa y el piso desaparecen y el coste parece
+        # calibrado cuando en realidad es una constante.
+        if self.floor_bps > self.cap_bps:
+            raise ValueError("slippage floor_bps cannot exceed cap_bps")
+        return self
+
 
 class BorrowCost(BaseModel):
     assumed_daily_rate: float = Field(default=0.0002, ge=0)
