@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ipaddress import ip_address
 from pathlib import Path
 import typer
 from pares.cli_helpers import (
@@ -9,15 +10,44 @@ from pares.cli_helpers import (
 )
 from pares.cli_helpers import console
 
+
+def _is_loopback(host: str) -> bool:
+    """Return whether a bind address stays on this machine."""
+    candidate = host.strip().strip("[]")
+    if candidate.lower() == "localhost":
+        return True
+    try:
+        return ip_address(candidate).is_loopback
+    except ValueError:
+        return False
+
+
 def serve(
     host: str = typer.Option("127.0.0.1", "--host", help="Loopback only by default."),
     port: int | None = typer.Option(None, "--port", help="Defaults to app_port in settings."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+    allow_remote: bool = typer.Option(
+        False,
+        "--allow-remote",
+        help="Allow a non-loopback bind; the dashboard has no authentication.",
+    ),
 ) -> None:
     """Serve the read-only dashboard (price, funding, coverage)."""
     import uvicorn
 
     from pares.api.app import create_app
+
+    loopback = _is_loopback(host)
+    if not loopback and not allow_remote:
+        raise typer.BadParameter(
+            f"host {host!r} is not a loopback address; the dashboard has no "
+            "authentication. Use --allow-remote to bind it deliberately."
+        )
+    if not loopback:
+        console.print(
+            f"[yellow]Warning:[/yellow] the dashboard has no authentication; "
+            f"binding to {host} exposes it to the network."
+        )
 
     cfg = _load(config_dir)
     chosen = port or cfg.settings.app_port
