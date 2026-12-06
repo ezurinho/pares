@@ -75,6 +75,35 @@ def test_invalid_prices_are_rejected_not_stored(tmp_path: Path) -> None:
     assert result.total == 0
 
 
+def test_an_infinite_price_is_rejected_like_a_nan(tmp_path: Path) -> None:
+    writer = LakeWriter(tmp_path)
+    infinite = Bar(
+        symbol="BTC",
+        market=Market.SPOT,
+        open_ts=TF_MS,
+        open=float("inf"),
+        high=float("inf"),
+        low=1.0,
+        close=100.0,
+        volume_base=1.0,
+        volume_quote=100.0,
+        trades=None,
+        source="test",
+    )
+    result = writer.append_bars(
+        venue="okx",
+        market=Market.SPOT,
+        symbol="BTC",
+        timeframe="1h",
+        bars=[_bar(0), infinite],
+    )
+    assert result.rejected == 1
+    assert result.added == 1 and result.total == 1
+    frame = pd.read_parquet(result.path)
+    assert frame["open_ts"].tolist() == [0]
+    assert frame["open"].tolist() == [100.0]
+
+
 def test_bars_whose_high_or_low_is_out_of_order_are_rejected(tmp_path: Path) -> None:
     writer = LakeWriter(tmp_path)
     good = _bar(0)

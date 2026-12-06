@@ -91,10 +91,16 @@ class LakeWriter:
             # A bar whose close is above its high (or below its low) is corrupt
             # data, not a price: the guarantee is that invalid prices never
             # enter the lake. Only checking ``high >= low`` let it through.
+            # An infinite price passed every comparison (`inf > 0` is true and
+            # `high >= top` holds when both are inf), so it entered the lake.
+            # The guarantee is about valid prices, so finiteness is explicit.
+            prices = fresh[["open", "high", "low", "close"]].to_numpy(dtype=float)
+            finite = np.isfinite(prices).all(axis=1)
             top = fresh[["open", "close"]].max(axis=1)
             bottom = fresh[["open", "close"]].min(axis=1)
             valid = (
-                (fresh["open"] > 0)
+                finite
+                & (fresh["open"] > 0)
                 & (fresh["high"] > 0)
                 & (fresh["low"] > 0)
                 & (fresh["close"] > 0)
