@@ -1,0 +1,33 @@
+"""CLI commands: serve."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import typer
+from pares.cli_helpers import (
+    _load,
+)
+from pares.cli_helpers import console
+
+def serve(
+    host: str = typer.Option("127.0.0.1", "--host", help="Loopback only by default."),
+    port: int | None = typer.Option(None, "--port", help="Defaults to app_port in settings."),
+    config_dir: Path = typer.Option(Path("config"), "--config-dir"),
+) -> None:
+    """Serve the read-only dashboard (price, funding, coverage)."""
+    import uvicorn
+
+    from pares.api.app import create_app
+
+    cfg = _load(config_dir)
+    chosen = port or cfg.settings.app_port
+    if not 1024 <= chosen <= 65535:
+        raise typer.BadParameter("port must be between 1024 and 65535")
+    application = create_app(cfg)
+    console.print(f"[bold]Pares[/bold] · paper · http://{host}:{chosen}")
+    uvicorn.run(application, host=host, port=chosen, log_level="warning")
+
+
+def register(app: typer.Typer) -> None:
+    """Attach the commands to the root app."""
+    app.command()(serve)
