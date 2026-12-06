@@ -139,8 +139,8 @@ the OOS. Costs include maker/taker fees, slippage, funding and borrow
 
 ## Roadmap
 
-The follow-up ideas, ordered by value—from the walk-forward with costs to the
-selection panel on the dashboard—are in [docs/roadmap.md](docs/roadmap.md). The
+The follow-up ideas are ordered by value in [docs/roadmap.md](docs/roadmap.md),
+from the walk-forward with costs to the selection panel on the dashboard. The
 rest of the list is still a proposal; #1, #4 and #5 already have a first run and
 #12 is closed.
 
