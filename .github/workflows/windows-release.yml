@@ -29,9 +29,10 @@ jobs:
         shell: pwsh
         run: |
           uv pip install pyinstaller
+          $web = Join-Path $PWD.Path "web"
           uv run --no-sync pyinstaller --noconfirm --clean --onefile --name pares `
             --distpath dist --workpath build/pyinstaller --specpath build `
-            --collect-all pares --add-data "web;web" tools/windows_entry.py
+            --collect-all pares --add-data "$web;web" tools/windows_entry.py
       - name: Verify the executable and package checksums
         shell: pwsh
         run: |
