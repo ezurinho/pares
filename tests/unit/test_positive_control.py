@@ -150,7 +150,7 @@ def test_walkforward_controls_the_requested_plan(
         "pares.backtest.positive_control.run_positive_control",
         fake_control,
     )
-    monkeypatch.setattr("pares.cli.load_latest_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr("pares.cli_helpers.load_latest_snapshot", lambda *args, **kwargs: None)
     result = CliRunner().invoke(
         app,
         [
@@ -195,7 +195,7 @@ def test_custom_diagnostic_plan_is_not_blocked_by_the_control(
         "pares.backtest.positive_control.run_positive_control",
         lambda *args, **kwargs: failed,
     )
-    monkeypatch.setattr("pares.cli.load_latest_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr("pares.cli_helpers.load_latest_snapshot", lambda *args, **kwargs: None)
     result = CliRunner().invoke(
         app,
         [
@@ -226,7 +226,7 @@ def test_walkforward_proceeds_past_a_passing_control(
         "pares.backtest.positive_control.run_positive_control",
         lambda *args, **kwargs: control,
     )
-    monkeypatch.setattr("pares.cli.load_latest_snapshot", lambda *args, **kwargs: None)
+    monkeypatch.setattr("pares.cli_helpers.load_latest_snapshot", lambda *args, **kwargs: None)
     result = CliRunner().invoke(
         app,
         ["walkforward", "--config-dir", "config", "--no-save"],
