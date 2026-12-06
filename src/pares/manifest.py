@@ -176,6 +176,15 @@ def _verify_files(
             value = evidence.get(name)
             if value and value != manifest.get(name):
                 raise ManifestError(f"the manifest disagrees with the report: {name}")
+        # The data hashes are provenance too: a sidecar edited to name other
+        # inputs used to pass, because only the report hash was recomputed.
+        for name in ("data_sha256", "preregistration_sha256"):
+            value = evidence.get(name)
+            if value is not None and value != manifest.get(name):
+                raise ManifestError(f"the manifest disagrees with the report: {name}")
+        evidence_files = evidence.get("data_files")
+        if isinstance(evidence_files, dict) and evidence_files != (manifest.get("data_files") or {}):
+            raise ManifestError("the manifest disagrees with the report: data_files")
         evidence_git = evidence.get("git")
         commit = evidence_git.get("commit") if isinstance(evidence_git, dict) else None
         git = manifest.get("git")

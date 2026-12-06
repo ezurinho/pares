@@ -167,6 +167,18 @@ def test_verify_rejects_a_manifest_that_disagrees_with_the_report(
         verify_manifest(report)
 
 
+@pytest.mark.parametrize("field", ["data_sha256", "data_files"])
+def test_verify_rejects_a_manifest_that_names_other_data(
+    tmp_path: Path, field: str
+) -> None:
+    report, manifest = _verified_report(tmp_path)
+    manifest[field] = {"okx/perp/BTC/1h.parquet": "f" * 64} if field == "data_files" else "f" * 64
+    write_manifest(report, manifest)
+
+    with pytest.raises(ManifestError, match="disagrees"):
+        verify_manifest(report)
+
+
 def test_status_distinguishes_ok_missing_invalid_and_absent(tmp_path: Path) -> None:
     report, _ = _verified_report(tmp_path)
     assert manifest_status(report)["status"] == "ok"
