@@ -22,10 +22,10 @@ jobs:
       matrix:
         python-version: ['3.12', '3.13']
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
           python-version: ${{ matrix.python-version }}
@@ -46,3 +46,41 @@ jobs:
       # The audit reads the synced environment; `-r` would build its own venv.
       - name: Audit the installed dependencies
         run: uv run --with pip-audit pip-audit --path "$(uv run --no-sync python -c 'import site; print(site.getsitepackages()[0])')"
+
+  action-pins:
+    # Tags are mutable: a moved tag runs new code with this repo's token.
+    # Pinning alone decays when someone adds an action by tag, so test it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Require SHA-pinned actions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          bad = []
+          for path in Path(".github/workflows").glob("*.yml"):
+              for number, line in enumerate(path.read_text().splitlines(), 1):
+                  clean = line.replace('"', "").replace("'", "")
+                  match = re.match(r"\s*(?:-\s+)?uses:\s*([^\s#]+)", clean)
+                  if not match:
+                      continue
+                  ref = match.group(1)
+                  if ref.startswith(("./", "../")):
+                      if not (Path.cwd() / ref).exists():
+                          bad.append(f"{path}:{number}: {ref} (local action missing)")
+                      continue
+                  name, _, sha = ref.rpartition("@")
+                  if not name or not re.fullmatch(r"[0-9a-f]{40}", sha) or sha == "0" * 40:
+                      bad.append(f"{path}:{number}: {ref}")
+
+          if bad:
+              print("\n".join(bad), file=sys.stderr)
+              sys.exit(1)
+          print("all action references are full commit SHAs")
+          PY
