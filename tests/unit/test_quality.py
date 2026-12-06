@@ -107,6 +107,17 @@ def test_duplicate_funding_settlement_fails_the_gate() -> None:
     assert not result.passed
 
 
+def test_cross_venue_comparison_treats_a_zero_close_as_not_comparable() -> None:
+    stamps = [i * STEP for i in range(20)]
+    left = _frame(stamps, 100.0)
+    right = _frame(stamps, 100.0)
+    right.loc[3, "close"] = 0.0
+    result = compare_venues(left, right, name="basis", symbol="BTC")
+    assert result.divergence_median is not None, "the other rows are still comparable"
+    assert any("not comparable" in failure for failure in result.failures)
+    assert not result.passed
+
+
 def test_cross_venue_comparison_fails_when_a_close_is_not_finite() -> None:
     stamps = [i * STEP for i in range(20)]
     left = _frame(stamps, 100.0)
