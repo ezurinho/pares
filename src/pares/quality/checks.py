@@ -182,15 +182,28 @@ def compare_venues(
 
     basis = (merged["close_a"] - merged["close_b"]).abs() / merged["close_b"].abs()
     result.rows = len(merged)
-    result.divergence_median = float(basis.median())
-    result.divergence_p95 = float(basis.quantile(0.95))
+    # A NaN or infinite close makes its basis NaN, and a NaN compares false
+    # against every threshold: a frame with no comparable close used to pass
+    # the gate with a NaN median. The gate needs evidence, so non-finite basis
+    # values are a failure, not a silent omission.
+    finite = np.isfinite(basis.to_numpy(dtype=float))
+    if not finite.all():
+        result.failures.append(
+            f"{int((~finite).sum())} of {len(basis)} closes are not finite"
+        )
+    comparable = basis[finite]
+    if comparable.empty:
+        result.failures.append("no comparable closes")
+        return result
+    result.divergence_median = float(comparable.median())
+    result.divergence_p95 = float(comparable.quantile(0.95))
     threshold = (
         limits.divergence_major if symbol in limits.majors else limits.divergence_alt
     )
-    breaches = int((basis > threshold).sum())
+    breaches = int((comparable > threshold).sum())
     if breaches:
         result.failures.append(
-            f"{breaches} of {len(basis)} closes diverge more than {threshold:.2%}"
+            f"{breaches} of {len(comparable)} closes diverge more than {threshold:.2%}"
         )
     result.passed = not result.failures
     return result
@@ -230,10 +243,17 @@ def check_funding(
     # instead of flooring: otherwise coverage can exceed 100%.
     result.expected_bars = int(round((result.last_ts - result.first_ts) / step)) + 1
     result.funding_expected = result.expected_bars
+    # Distinct settlements, not rows: a repeated row used to stand in for a
+    # settlement the venue never published, hiding the gap and reporting a
+    # coverage above 100 %.
+    settlements = int(ordered["funding_ts"].nunique())
+    result.duplicates = result.rows - settlements
     # Tolerate the venue skipping a settlement around a halt; count, do not fail.
-    result.funding_missing = max(result.expected_bars - result.rows, 0)
-    result.coverage = result.rows / result.expected_bars if result.expected_bars else 0.0
-    result.passed = result.funding_missing <= 1
-    if not result.passed:
+    result.funding_missing = max(result.expected_bars - settlements, 0)
+    result.coverage = settlements / result.expected_bars if result.expected_bars else 0.0
+    if result.funding_missing > 1:
         result.failures.append(f"{result.funding_missing} missing settlements")
+    if result.duplicates:
+        result.failures.append(f"{result.duplicates} duplicate settlement timestamps")
+    result.passed = not result.failures
     return result

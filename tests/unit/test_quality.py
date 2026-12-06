@@ -1,7 +1,13 @@
 import pandas as pd
+import pytest
 
 from pares.domain.types import timeframe_ms
-from pares.quality.checks import QualityThresholds, check_bars, compare_venues
+from pares.quality.checks import (
+    QualityThresholds,
+    check_bars,
+    check_funding,
+    compare_venues,
+)
 
 TF = "1h"
 STEP = timeframe_ms(TF)
@@ -66,6 +72,53 @@ def test_cross_venue_divergence_threshold_is_asset_aware() -> None:
         left, right, name="basis", symbol="SUI", thresholds=QualityThresholds()
     )
     assert alt.passed
+
+
+def test_funding_coverage_counts_distinct_settlements_when_a_row_is_duplicated() -> None:
+    hour = 3_600_000
+    stamps = [0, 8, 8, 16, 40]
+    frame = pd.DataFrame(
+        {
+            "funding_ts": [stamp * hour for stamp in stamps],
+            "rate": [0.0001] * len(stamps),
+        }
+    )
+    result = check_funding(frame, name="funding", interval_h=8)
+    assert result.expected_bars == 6
+    assert result.duplicates == 1
+    # 24 h and 32 h never arrived; the repeated 8 h row cannot stand in for them.
+    assert result.funding_missing == 2
+    assert result.coverage == pytest.approx(4 / 6)
+    assert not result.passed
+
+
+def test_duplicate_funding_settlement_fails_the_gate() -> None:
+    hour = 3_600_000
+    stamps = [0, 8, 8, 16]
+    frame = pd.DataFrame(
+        {
+            "funding_ts": [stamp * hour for stamp in stamps],
+            "rate": [0.0001] * len(stamps),
+        }
+    )
+    result = check_funding(frame, name="funding", interval_h=8)
+    assert result.funding_missing == 0
+    assert result.duplicates == 1
+    assert not result.passed
+
+
+def test_cross_venue_comparison_fails_when_a_close_is_not_finite() -> None:
+    stamps = [i * STEP for i in range(20)]
+    left = _frame(stamps, 100.0)
+    right = _frame(stamps, 100.0)
+    left.loc[3, "close"] = float("nan")
+    result = compare_venues(left, right, name="basis", symbol="BTC")
+    assert result.divergence_median is not None
+    assert not result.passed
+
+    blank = compare_venues(_frame(stamps, float("nan")), right, name="basis", symbol="BTC")
+    assert blank.divergence_median is None
+    assert not blank.passed
 
 
 def test_coverage_counts_distinct_bars_when_a_row_is_duplicated() -> None:
