@@ -13,7 +13,8 @@ test:
 	$(UV) run pytest
 
 coverage:
-	$(UV) run pytest --cov=pares --cov-report=term --cov-fail-under=71
+	$(UV) run pytest --cov=pares --cov-branch --cov-report=term --cov-report=json:coverage.json
+	$(UV) run python tools/coverage_gate.py
 
 backfill:
 	$(UV) run pares backfill --from 2023-01-01
