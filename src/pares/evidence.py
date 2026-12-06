@@ -176,7 +176,7 @@ def lake_file_hashes(
         for filename in ("1h.parquet", "funding.parquet"):
             path = base / venue / market / symbol / filename
             if path.is_file():
-                hashes[str(path.relative_to(base))] = sha256_file(path)
+                hashes[path.relative_to(base).as_posix()] = sha256_file(path)
     return hashes
 
 
@@ -404,7 +404,7 @@ def _metrics(payload: dict[str, Any], kind: str) -> dict[str, Any]:
 def classify_report(path: Path, reports_dir: Path) -> TrialReport:
     kind = _kind_from_name(path)
     stat = path.stat()
-    relative = str(path.relative_to(reports_dir))
+    relative = path.relative_to(reports_dir).as_posix()
     digest = sha256_file(path)
     modified = datetime.fromtimestamp(stat.st_mtime, timezone.utc).replace(
         microsecond=0
@@ -531,7 +531,7 @@ def inventory_logs(reports_dir: Path) -> list[dict[str, Any]]:
                 break
         logs.append(
             {
-                "path": str(path.relative_to(reports_dir)),
+                "path": path.relative_to(reports_dir).as_posix(),
                 "bytes": stat.st_size,
                 "sha256": sha256_file(path),
                 "modified_at": datetime.fromtimestamp(
