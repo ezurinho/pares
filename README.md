@@ -334,3 +334,7 @@ MIT. See [LICENSE](LICENSE).
 GitHub Releases carries `pares.exe` and `Pares-*-windows-x64.zip`, plus
 `SHA256SUMS.txt`. It is an unsigned one-file preview of the paper-only CLI.
 Windows SmartScreen can warn because no trusted certificate is configured.
+
+The Windows release starts the packaged dashboard on a loopback port and
+requires both `/api/health` and `/` before uploading. It does not need a
+populated lake and does not place a trade.
