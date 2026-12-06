@@ -69,10 +69,17 @@ class SymbolSpec(BaseModel):
         return self
 
     def spot_id(self, venue: str) -> str:
-        return self.okx_spot if venue == "okx" else f"{self.symbol}_USDT"
+        # El validador rellena los dos campos, pero el tipo sigue siendo
+        # opcional: sin la alternativa, un `SymbolSpec` construido sin pasar por
+        # el validador devolveria None y el id acabaria como la cadena "None".
+        if venue != "okx":
+            return f"{self.symbol}_USDT"
+        return self.okx_spot or f"{self.symbol}-USDT"
 
     def perp_id(self, venue: str) -> str:
-        return self.okx_perp if venue == "okx" else f"{self.symbol}_USDT"
+        if venue != "okx":
+            return f"{self.symbol}_USDT"
+        return self.okx_perp or f"{self.symbol}-USDT-SWAP"
 
 
 class UniverseFilters(BaseModel):

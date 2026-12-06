@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from pares.config.loaders import load_config
-from pares.config.models import Settings, SlippageModel, Strategy, UniverseFilters
+from pares.config.models import Settings, SlippageModel, Strategy, SymbolSpec, UniverseFilters
 
 
 def test_live_mode_is_refused_without_explicit_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -89,3 +89,10 @@ def test_hurst_cannot_be_enabled_without_an_estimator() -> None:
 def test_slippage_floor_cannot_exceed_the_cap() -> None:
     with pytest.raises(ValidationError):
         SlippageModel(floor_bps=60.0, cap_bps=50.0)
+
+
+def test_symbol_ids_never_return_none_when_defaults_were_not_filled() -> None:
+    spec = SymbolSpec.model_construct(symbol="BTC", group="majors")
+    assert spec.spot_id("okx") == "BTC-USDT"
+    assert spec.perp_id("okx") == "BTC-USDT-SWAP"
+    assert spec.spot_id("gate") == "BTC_USDT"
