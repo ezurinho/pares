@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The coverage gate checks line (71%) and branch (52%) coverage separately.
+
 ## 0.2.1 - 2026-12-05
 
 - Move past two audited advisories: pytest 9.0.3 and pyarrow 23.0.1.
