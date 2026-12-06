@@ -66,3 +66,12 @@ def test_cross_venue_divergence_threshold_is_asset_aware() -> None:
         left, right, name="basis", symbol="SUI", thresholds=QualityThresholds()
     )
     assert alt.passed
+
+
+def test_coverage_counts_distinct_bars_when_a_row_is_duplicated() -> None:
+    stamps = [0, STEP, 2 * STEP, 2 * STEP, 4 * STEP]
+    result = check_bars(_frame(stamps), name="dupes-and-gap", timeframe=TF)
+    assert result.rows == 5
+    assert result.duplicates == 1
+    assert result.coverage == 0.8
+    assert not result.passed
