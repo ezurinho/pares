@@ -15,8 +15,9 @@ def test_serve_rejects_a_public_host_without_the_remote_flag(monkeypatch) -> Non
     result = CliRunner().invoke(app, ["serve", "--host", "0.0.0.0"])
 
     assert result.exit_code == 2
-    assert "not a loopback address" in result.output
-    assert "--allow-remote" in result.output
+    message = result.output + result.stderr
+    assert "not a loopback address" in message
+    assert "--allow-remote" in message
 
 
 def test_serve_allows_a_public_host_with_the_remote_flag(monkeypatch) -> None:
