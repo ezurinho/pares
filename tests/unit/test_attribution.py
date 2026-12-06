@@ -32,6 +32,8 @@ def _git(root: Path | str, *args: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     return completed.stdout
 
