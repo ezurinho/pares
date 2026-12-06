@@ -39,9 +39,12 @@ def serve(
 
     loopback = _is_loopback(host)
     if not loopback and not allow_remote:
-        raise typer.BadParameter(
-            f"{host!r} is not a loopback address; --allow-remote is required"
+        typer.echo(
+            f"Refusing {host!r}: not a loopback address. "
+            "Pass --allow-remote to serve without authentication.",
+            err=True,
         )
+        raise typer.Exit(2)
     if not loopback:
         console.print(
             f"[yellow]Warning:[/yellow] the dashboard has no authentication; "
