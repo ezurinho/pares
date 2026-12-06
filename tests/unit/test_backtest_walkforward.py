@@ -7,7 +7,12 @@ import pandas as pd
 import pytest
 
 from pares.backtest.costs import CostModel
-from pares.backtest.metrics import annualized_sharpe, daily_returns, trade_stats
+from pares.backtest.metrics import (
+    annualized_sharpe,
+    daily_returns,
+    funding_coverage,
+    trade_stats,
+)
 from pares.backtest.runner import render_markdown, run_null, run_study, study_payload
 from pares.backtest.walkforward import (
     EngineParams,
@@ -616,6 +621,20 @@ def test_render_markdown_includes_the_positive_control() -> None:
     assert "## Control positivo sintético" in text
     assert "autopsia real interpretable" in text
     assert "| control | pasa | ok |" in text
+
+
+def test_break_even_funding_rate_uses_the_configured_assumed_rate() -> None:
+    # A 2 bp rate on a 10 USD leg charges 2,000 micro-USD; with +1,000 micro-USD
+    # net there are 3,000 before funding, so breaking even needs 3 bp.
+    coverage, break_even = funding_coverage(
+        events=1,
+        actual_events=0,
+        funding_micro=-2_000,
+        net_micro=1_000,
+        assumed_rate=0.0002,
+    )
+    assert coverage == 0.0
+    assert break_even * 10_000 == pytest.approx(3.0)
 
 
 def test_daily_returns_are_finite_and_bootstrap_is_stable() -> None:

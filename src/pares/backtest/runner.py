@@ -368,7 +368,10 @@ def btc_benchmark(
 
 
 def funding_summary(
-    base: WalkForwardResult, realized: WalkForwardResult | None
+    base: WalkForwardResult,
+    realized: WalkForwardResult | None,
+    *,
+    assumed_rate: float,
 ) -> FundingSummary:
     events = sum(window.funding_events for window in base.windows)
     actual = sum(window.actual_funding_events for window in base.windows)
@@ -377,6 +380,7 @@ def funding_summary(
         actual_events=actual,
         funding_micro=base.funding_micro,
         net_micro=base.net_micro,
+        assumed_rate=assumed_rate,
     )
     realized_net = realized.net_micro if realized is not None else None
     return FundingSummary(
@@ -655,7 +659,9 @@ def run_study(
     benchmark = btc_benchmark(
         market, plan=plan, initial_micro=base.initial_micro, end_ms=active_end
     )
-    funding_info = funding_summary(base, realized)
+    funding_info = funding_summary(
+        base, realized, assumed_rate=costs.funding_conservative_8h
+    )
     kill = kill_summary(
         base,
         min_closed_trades=engine.min_closed_trades,

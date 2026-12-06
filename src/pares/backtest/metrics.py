@@ -278,20 +278,27 @@ def performance(
 
 
 def funding_coverage(
-    *, events: int, actual_events: int, funding_micro: int, net_micro: int
+    *,
+    events: int,
+    actual_events: int,
+    funding_micro: int,
+    net_micro: int,
+    assumed_rate: float,
 ) -> tuple[float, float]:
     """Return (actual/assumed event coverage, conservative break-even 8h rate).
 
     The break-even rate is the per-leg adverse 8h rate that would take net PnL
     to zero if every settlement had been charged at it. A negative value means
     the strategy is already losing before funding and needs a rebate to break
-    even.
+    even. ``assumed_rate`` is the rate the conservative funding was charged at:
+    dividing the charge by it recovers the notional, and a hard-coded 1 bp made
+    the reported break-even wrong for every other configured rate.
     """
     coverage = actual_events / events if events > 0 else 0.0
     before_funding = net_micro - funding_micro
-    if funding_micro < 0 and before_funding != 0:
+    if funding_micro < 0 and before_funding != 0 and assumed_rate > 0:
         per_unit = -funding_micro
-        break_even = 0.0001 * before_funding / per_unit
+        break_even = assumed_rate * before_funding / per_unit
     else:
         break_even = float("nan")
     return float(coverage), float(break_even)
