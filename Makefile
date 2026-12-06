@@ -1,13 +1,17 @@
 # Prefer a uv already on PATH; fall back to the local copy used during development.
 UV ?= $(shell command -v uv 2>/dev/null || echo ./.tools/uv)
 
-.PHONY: install lint test coverage backfill verify instruments screen serve screenshot clean
+.PHONY: install lint webcheck test coverage backfill verify instruments screen serve screenshot clean
 
 install:
 	$(UV) sync --extra dev
 
 lint:
 	$(UV) run ruff check .
+
+# The browser modules are plain scripts outside the Python test run.
+webcheck:
+	node --check web/*.js
 
 test:
 	$(UV) run pytest

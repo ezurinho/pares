@@ -33,6 +33,8 @@ jobs:
         run: uv sync --locked --extra dev
       - name: Lint
         run: uv run --no-sync ruff check .
+      - name: Check the browser modules
+        run: node --check web/*.js
       # A clean subset first: domain types and the manifest, not the pandas
       # boundaries where a baseline would be needed.
       - name: Type check
