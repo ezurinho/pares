@@ -151,7 +151,7 @@ capital, kill or ledger with it.
 - The basis table uses the 23 symbols that survive in the current lake, not a
 point-in-time universe; the negative sign does not change, but the level is not
 representative of the entire period.
-- You are not promoted to operational paper or production: `live_enabled=false`.
+- The result is not promoted to operational paper or production: `live_enabled=false`.
 
 ## Measurement playback
 

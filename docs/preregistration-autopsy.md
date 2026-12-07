@@ -24,7 +24,7 @@ The autopsy answers only one question:
 >queue; or it simply remains a **no edge** within what the evidence
 > allows you to distinguish?
 
-You are not looking for a pair, a window, a threshold or a variant that will turn loss
+This is not a search for a pair, a window, a threshold or a variant that will turn loss
 into profit. It does not change the gate, the universe, the strategy or the kill. It
 does not promote any variant to operational paper or production.
 
@@ -63,7 +63,7 @@ commit for all evidence: provenance is recorded by input.
 
 Positive control is a machinery check, not a strategy trial. The no kill report is an
 exploratory diagnosis already generated; **is not run again** and does not replace the
-primary result. The stability report is an IS diagnosis; Your null and power reps are
+primary result. The stability report is an IS diagnosis; the null and power reps are
 not OOS trials.
 
 The provenance declared by the artifacts themselves is:
@@ -71,9 +71,9 @@ The provenance declared by the artifacts themselves is:
 - Base: `meta.commit = 671d8c3`, `meta.generated = 2026-11-28 22:31 UTC`.
 - Without kill: `meta.commit = 671d8c3`, `meta.generated = 2026-11-28 23:15 UTC`.
 - Stability: `meta.commit = 18edc12`, `meta.generated = 2026-11-28`.
-- Control: without `meta.commit` or `meta.generated`; It is synthetic and its origin
-It is the JSON itself and the tree code, not a commit that does not declare.
-- Documents: copies of the working tree; your hash is the reference, not a
+- Control: without `meta.commit` or `meta.generated`; it is synthetic and its origin
+is the JSON itself and the tree code, not a commit that does not declare.
+- Documents: copies of the working tree; the hash is the reference, not a
 `meta.commit` which does not exist.
 
 If a hash does not match, the file declares the global state `invalid_input` and the

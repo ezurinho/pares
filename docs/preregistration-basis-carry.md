@@ -134,7 +134,7 @@ funding);
 distribution of net PnL;
 - 0% cash as a reference for uninvested capital.
 
-The rule can only continue if your net PnL exceeds the 95th percentile of the 100 random
+The rule can only continue if the net PnL exceeds the 95th percentile of the 100 random
 selections and is not lower than the carry equal-weight of the top 5 by ADV. A positive
 result that does not pass these controls is a regime, not selection. Benchmarks are
 always reported, even if the rule fails.

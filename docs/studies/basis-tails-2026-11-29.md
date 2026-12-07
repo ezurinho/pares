@@ -9,7 +9,7 @@ evidence. It does not mix with the carry or the walk-forward of pairs.
 conventional definition, not pre-registered. The hourly dislocation **50 bp · 8 h** is
 an **exploratory and post-hoc** choice: it comes out of a sensitivity grid and the
 evidence recalculates that it is the lowest threshold with a positive mean on that
-horizon (`hourly_selection.smallest_positive_threshold_bp`). Your positive average **is
+horizon (`hourly_selection.smallest_positive_threshold_bp`). The positive average **is
 not confirmation**. The variant of **exit by band (±10 bp) or 24-h cap** is also
 exploratory and post-hoc; its positive median in the holdout is reported as a finding,
 not as confirmation. None of these cells are pre-registered.

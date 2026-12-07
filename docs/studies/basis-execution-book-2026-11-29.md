@@ -228,7 +228,7 @@ treating the 43 as executable.
 3. 3. **$25k and $100k do not hold up.** At $25k only 11/42 positive and 41/43 without
 depth at 10 bp; at $100k 4/30 positive and 30/43 with full round-trip. Project size
 ($2k) is the only regime where the question remains open, and yet with spread and tail.
-4. 4. **The high side is not a robust exception.** Your 3 events are positive to
+4. 4. **The high side is not a robust exception.** The 3 events are positive to
 $2k, but negative at $25k and $100k; n=3 does not allow generalization.
 5. 5. **Impossibility is not demonstrated.** The probe measures historical book, not fills:
 There is no queue, latency, partials, *borrow* or funding. What it eliminates is the

@@ -61,8 +61,8 @@ and the comparison with hashes and `run_id` in
 The comparator is
 [`tools/basis_execution_compare.py`](../../tools/basis_execution_compare.py); checks all
 67 queue events and 43 execution events field by field. The `source_sha256` changes
-because it includes the lake, the queue evidence and the instrument snapshot; The lake
-provided 322 bars and 23 lines daily. Your `run_id` includes `generated_at`, so the
+because it includes the lake, the queue evidence and the instrument snapshot; the lake
+provided 322 bars and 23 lines daily. The `run_id` includes `generated_at`, so the
 content identity relies on the file hashes and `source_sha256`, not the `run_id`.
 `data_gaps` remains at 1,456,220 1-hour bars, 46 files, 69 parquet and no L2; that
 figure counts raw rows of the parquet, while the 727,852 aligned bars count 23 series,
@@ -193,9 +193,9 @@ The book test is reproduced with:
   --json docs/evidence/basis-execution-book-2026-11-29.json
 ```
 
-Your evidence is
+The evidence is
 [`basis-execution-book-2026-11-29.json`](../evidence/basis-execution-book-2026-11-29.json);
-It does not write to the lake and does not generate orders. Reproduction with the
+it does not write to the lake and does not generate orders. Reproduction with the
 current lake confirmed the same 43 events and fields, so the book evidence remains
 anchored to the canonical sample; see
 [`basis-execution-2026-11-29-current-comparison.json`](../evidence/basis-execution-2026-11-29-current-comparison.json).
