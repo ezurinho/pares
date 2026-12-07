@@ -103,9 +103,9 @@ def screen(
             raise typer.Exit(code=1) from exc
         if snapshot_obj is None:
             console.print(
-                f"[red]No hay snapshot de instruments para {venue_name}.[/red] "
-                f"Corré `pares instruments --venue {venue_name}` primero, o usá "
-                "--no-universe-filter para una corrida diagnóstica."
+                f"[red]No instruments snapshot for {venue_name}.[/red] "
+                f"Run `pares instruments --venue {venue_name}` first, or use "
+                "--no-universe-filter for a diagnostic run."
             )
             raise typer.Exit(code=1)
         try:
@@ -136,14 +136,14 @@ def screen(
                 end_ms=end_ms,
             ):
                 console.print(
-                    f"[yellow]No hay velas {venue_name}/{market} en esa ventana: "
-                    "revisá el lake, el venue o la fecha.[/yellow]"
+                    f"[yellow]No {venue_name}/{market} candles in that window: "
+                    "check the lake, the venue or the date.[/yellow]"
                 )
                 raise typer.Exit(code=1)
             _print_universe(universe_selection)
             console.print(
-                "[red]El filtro de universo deja menos de dos símbolos; "
-                "no hay nada que screenear.[/red]"
+                "[red]The universe filter leaves fewer than two symbols; "
+                "there is nothing to screen.[/red]"
             )
         else:
             console.print("[red]At least two symbols are required; check --symbols and the universe.[/red]")
@@ -159,8 +159,8 @@ def screen(
     )
     if levels.empty:
         console.print(
-            f"[yellow]No hay velas {venue_name}/{market} en esa ventana: "
-            f"revisá el lake, el venue o la fecha.[/yellow]"
+            f"[yellow]No {venue_name}/{market} candles in that window: "
+            f"check the lake, the venue or the date.[/yellow]"
         )
         raise typer.Exit(code=1)
 
@@ -294,8 +294,8 @@ def screen(
             )
     else:
         console.print(
-            "[yellow]Ningún par pasa el embudo en esta ventana.[/yellow] "
-            "Eso también es un resultado: se reporta tal cual, no se baja el umbral."
+            "[yellow]No pair passes the funnel in this window.[/yellow] "
+            "That is a result too: it is reported as-is, not by lowering the threshold."
         )
 
     console.print(

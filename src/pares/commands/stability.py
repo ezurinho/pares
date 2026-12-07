@@ -135,9 +135,9 @@ def stability(
             raise typer.Exit(code=1) from exc
         if snapshot_obj is None:
             console.print(
-                f"[red]No hay snapshot de instruments para {venue_name}.[/red] "
-                f"Corré `pares instruments --venue {venue_name}` primero, o usá "
-                "--no-universe-filter para una corrida diagnóstica."
+                f"[red]No instruments snapshot for {venue_name}.[/red] "
+                f"Run `pares instruments --venue {venue_name}` first, or use "
+                "--no-universe-filter for a diagnostic run."
             )
             raise typer.Exit(code=1)
         declared_specs = [spec for spec in cfg.universe.symbols if spec.symbol in chosen]
@@ -158,15 +158,15 @@ def stability(
                 raise typer.Exit(code=1) from exc
             if len(selection.symbols) < 2:
                 console.print(
-                    f"[red]La ventana {spec.index} ({spec.start}) deja menos de dos "
-                    "símbolos tras el filtro de universo.[/red]"
+                    f"[red]Window {spec.index} ({spec.start}) leaves fewer than two "
+                    "symbols after the universe filter.[/red]"
                 )
                 raise typer.Exit(code=1)
             universes.append(list(selection.symbols))
         union = sorted({symbol for window_symbols in universes for symbol in window_symbols})
         console.print(
-            f"[green]Filtro de universo por ventana activo[/green] · unión "
-            f"{len(union)} símbolos · primera ventana {len(universes[0])} símbolos"
+            f"[green]Per-window universe filter active[/green] · union "
+            f"{len(union)} symbols · first window {len(universes[0])} symbols"
         )
     else:
         console.print(

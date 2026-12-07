@@ -115,25 +115,25 @@ def walkforward(
         if reference_shape:
             _print_positive_control(control)
             console.print(
-                "[red]Walk-forward bloqueado: el control positivo sintético falló; "
-                "no interpretes la autopsia real hasta corregir el motor.[/red]"
+                "[red]Walk-forward blocked: the synthetic positive control failed; "
+                "do not interpret the real autopsy until the engine is fixed.[/red]"
             )
             raise typer.Exit(code=1)
         console.print(
-            "[yellow]Control sintético no aplicable al plan diagnóstico; "
-            "la corrida se marca como no interpretable.[/yellow]"
+            "[yellow]Synthetic control not applicable to the diagnostic plan; "
+            "the run is marked not interpretable.[/yellow]"
         )
     if control.passed:
         console.print(
-            f"[dim]Control positivo sintético: "
-            f"PASA{' (diagnóstico)' if not reference_shape else ''} · "
+            f"[dim]Synthetic positive control: "
+            f"PASS{' (diagnostic)' if not reference_shape else ''} · "
             f"{control.base.trades_count if control.base is not None else 0} trades · "
-            f"neto {control.base.net_usd if control.base is not None else 0:,.2f} USD[/dim]"
+            f"net {control.base.net_usd if control.base is not None else 0:,.2f} USD[/dim]"
         )
     else:
         console.print(
-            "[yellow]Control positivo sintético: FALLA en plan diagnóstico; "
-            "el reporte queda marcado como no interpretable.[/yellow]"
+            "[yellow]Synthetic positive control: FAILED on the diagnostic plan; "
+            "the report is marked not interpretable.[/yellow]"
         )
 
     from pares.backtest.walkforward import screen_params_from_config
@@ -147,8 +147,8 @@ def walkforward(
         raise typer.Exit(code=1) from exc
     if snapshot is None:
         console.print(
-            f"[red]No hay snapshot de instruments para {venue_name}.[/red] "
-            f"Corré `pares instruments --venue {venue_name}` primero."
+            f"[red]No instruments snapshot for {venue_name}.[/red] "
+            f"Run `pares instruments --venue {venue_name}` first."
         )
         raise typer.Exit(code=1)
 
@@ -163,7 +163,7 @@ def walkforward(
         f"{venue_name}/{market} · {len(declared)} declarados"
     )
     console.print(
-        "[yellow]Paper only: sin ejecución real. Gate y universo sin cambios; "
+        "[yellow]Paper only: no live execution. Gate and universe unchanged; "
         "cada ventana re-selecciona con la regla actual.[/yellow]"
     )
     console.print(
@@ -270,8 +270,8 @@ def walkforward(
     if not reference_shape:
         payload["meta"]["diagnostic"] = True
         payload["limits"].append(
-            "Corrida diagnóstica: el plan/mercado no coincide con la autopsia "
-            "de referencia 41×30 perp; el control sintético no la certifica."
+            "Diagnostic run: the plan/market does not match the reference "
+            "41x30 perp autopsy; the synthetic control does not certify it."
         )
 
     first = study.base.windows[0]
@@ -324,7 +324,7 @@ def walkforward(
     summary.add_column("Trades", justify="right")
     for label, perf, result in (
         ("Base", study.base_performance, study.base),
-        ("Estrés 2× slippage", study.stress_performance, study.stress),
+        ("Stress 2x slippage", study.stress_performance, study.stress),
         ("Delay 2 barras", study.delay_performance, study.delay),
     ):
         summary.add_row(

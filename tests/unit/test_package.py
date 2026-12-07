@@ -2,6 +2,9 @@ import tomllib
 from pathlib import Path
 
 import pares
+from typer.testing import CliRunner
+
+from pares.cli import app
 
 
 def _project_version() -> str:
@@ -11,6 +14,12 @@ def _project_version() -> str:
 
 def test_dunder_version_matches_pyproject() -> None:
     assert pares.__version__ == _project_version()
+
+
+def test_version_flag_prints_the_package_version() -> None:
+    result = CliRunner().invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert result.output.strip() == f"pares {_project_version()}"
 
 
 def test_uv_lock_matches_pyproject() -> None:
