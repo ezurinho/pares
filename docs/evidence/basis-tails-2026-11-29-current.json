@@ -11,7 +11,7 @@
     "hourly": "exploratory_post_hoc",
     "hourly_band": "exploratory_post_hoc",
     "periods": {
-      "is": "2023-01-01 a 2024-12-31; también exploratorio, no un IS congelado",
+      "is": "2023-01-01 to 2024-12-31; also exploratory, not a frozen IS",
       "oos": "holdout retrospectivo 2025-01-01 a 2026-11-29; no es un OOS prospectivo"
     }
   },

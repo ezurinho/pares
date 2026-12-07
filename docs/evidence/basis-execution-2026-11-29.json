@@ -27,7 +27,7 @@
     "min_adv_usd": 25000000.0,
     "adv_days": 30,
     "min_adv_days": 25,
-    "note": "el probe de colas no aplica el filtro por ventana del walk-forward; los eventos medidos bajo el umbral y los que no tienen historia suficiente no habrían pasado un filtro trailing de 25 M, no el filtro por ventana"
+    "note": "the queue probe does not apply the walk-forward window filter; events measured below the threshold and those without enough history would not have passed a 25 M trailing filter, not the window filter"
   },
   "events": {
     "source": "docs/evidence/basis-tails-2026-11-29.json",
@@ -46,7 +46,7 @@
     "discard_details": [],
     "discard_details_limit": 20,
     "discard_details_truncated": false,
-    "note": "serie both-side; no es la regla high-only. La tabla high-only del estudio tiene 5 eventos full y 3 OOS (AVAX/DOGE/XRP)"
+    "note": "both-side series; this is not the high-only rule. The study high-only table has 5 full events and 3 OOS (AVAX/DOGE/XRP)"
   },
   "liquidity": {
     "all": {
@@ -871,7 +871,7 @@
     "trade_columns": [],
     "has_trade_prints": false,
     "trade_files": [],
-    "scope": "lake local; no se consultó un proveedor externo"
+    "scope": "local lake; no external provider was queried"
   },
   "method": {
     "volume_proxy": "quote volume is total traded notional, not resting depth; 1% capacity is an upper bound; participation uses the full hour, is ex post and includes flow after the open",

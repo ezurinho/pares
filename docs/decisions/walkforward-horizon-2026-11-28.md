@@ -1,41 +1,33 @@
-# Enmienda de horizonte del walk-forward OOS
+# OOS walk-forward horizon amendment
 
-Fecha: 2026-11-28. Estado: paper only. No cambia el gate ni el universo.
+Date: 2026-11-28. Condition: paper only. It doesn't change the gate or the universe.
 
-## Qué pasó
+## What happened
 
-La corrida completa de 41 ventanas mostró que el kill de drawdown se activa en
-la ventana 0: la estrategia queda con 24,4 días OOS efectivos y las otras 40
-ventanas planas. Comparar ese resultado contra un nulo o un BTC que recorren
-todo 2023-06-30 → 2026-11-11 mezcla dos horizontes y hace que el percentil no
-sea interpretable.
+The full run of 41 windows showed that the drawdown kill is activated in window 0: the
+strategy is left with 24.4 effective OOS days and the other 40 windows are flat.
+Comparing that result against a null or a BTC that runs through all of 2023-06-30 →
+2026-11-11 mixes two horizons and makes the percentile not interpretable.
 
-## Decisión
+## Decision
 
-La comparación primaria usa el **horizonte activo**: desde el primer inicio OOS
-hasta el timestamp del kill (o el último mark si no hay kill). El nulo, el
-bootstrap, el estrés, el delay y BTC se recortan al mismo horizonte. Las 41
-filas planificadas se conservan en el reporte para dejar visible dónde se
-detuvo la estrategia.
+The primary comparison uses the **active horizon**: from the first OOS start to the kill
+timestamp (or the last mark if there is no kill). The null, the bootstrap, the stress,
+the delay and BTC are cut to the same horizon. The 41 planned rows are retained in the
+report to make it visible where the strategy stopped.
 
-Esto es una enmienda metodológica posterior a observar el kill, no una
-optimización de umbrales: no se probaron variantes ni se cambió el gate. Se
-documenta aquí para que el reporte no se lea como si la base hubiera recorrido
-41 ventanas activas.
+This is a methodological amendment after observing the kill, not a threshold
+optimization: no variants were tested nor the gate changed. It is documented here so
+that the report does not read as if the database has gone through 41 active windows.
 
-## Diagnóstico sin kill
+## Diagnostics without kill
 
-Se corrió una variante diagnóstica con `--no-kill` y un nulo exploratorio de
-20 repeticiones por modo: 12 ventanas con selección, 1 080 días OOS, 2 178
-trades y un neto de **-9 496,30 USD (-47,48 %)** en
-`data/reports/walkforward_okx_perp_2023-01-01_41w_nokill.json`. Los percentiles
-del nulo son 25 % (pares) y 10 % (entradas y lados), con p 0,762 y 0,905: el
-diagnóstico tampoco supera al azar. No es una variante pre-registrada, sus 20
-repeticiones son pocas para un p-valor fino y no reemplaza el veredicto
-primario; solo confirma que el problema no es únicamente el kill.
+A diagnostic variant was run with The null percentiles are 25% (pairs) and 10% (entries
+and sides), with p 0.762 and 0.905: the diagnosis also does not exceed chance. It is not
+a pre-registered variant, its 20 repetitions are few for a fine p-value and it does not
+replace the primary verdict; It just confirms that the problem is not just the kill.
 
 ## Consecuencia
 
-El veredicto se lee sobre 1 ventana activa de 41 y 24,4 días OOS. El kill no
-cumple por días OOS, drawdown y neto/costes; el neto es negativo. No se promueve
-ninguna variante.
+The verdict is read on 1 active window of 41 and 24.4 OOS days. The kill does not comply
+for OOS days, drawdown and net/costs; the net is negative. No variant is promoted.

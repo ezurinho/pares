@@ -42,7 +42,7 @@
         "trade_columns": [],
         "has_trade_prints": false,
         "trade_files": [],
-        "scope": "lake local; no se consultó un proveedor externo"
+        "scope": "local lake; no external provider was queried"
       },
       "events_source": "docs/evidence/basis-tails-2026-11-29.json"
     }
@@ -87,7 +87,7 @@
         "trade_columns": [],
         "has_trade_prints": false,
         "trade_files": [],
-        "scope": "lake local; no se consultó un proveedor externo"
+        "scope": "local lake; no external provider was queried"
       },
       "events_source": "docs/evidence/basis-tails-2026-11-29-current.json"
     }

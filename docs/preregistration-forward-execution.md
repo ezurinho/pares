@@ -1,508 +1,491 @@
-# Pre-registro — Experimento forward de ejecución con el canal `books` público de OKX
+# Pre-registration — Forward execution experiment with OKX public channel `books`
 
-**ID:** `forward-execution-okx-books-2026-11-29`  
-**Estado:** `preregistered`; **no activado**. No hay captura, datos, órdenes ni
-licencia comprada.  
-**Fecha:** 2026-11-29. **Modo:** paper, `live_enabled=false`.  
-**Relación:** línea separada del walk-forward de pares y del carry. No comparte
-capital, kill, ledger ni pre-registro. Es una medición de ejecución, no una
-estrategia.  
-**Origen:** recomendación 3 de
-[`okx-l2-source-2026-11-29.md`](studies/okx-l2-source-2026-11-29.md) y límites
-de [`basis-execution-book-2026-11-29.md`](studies/basis-execution-book-2026-11-29.md).  
-**Naturaleza:** prospectivo y **no ciego**. El resultado histórico se conoce; este
-documento congela qué se mide, cómo se decide y qué no se va a buscar. No
-reescribe el resultado histórico: decide si la línea cerrada se reabre para un
-piloto.
+**ID:** `forward-execution-okx-books-2026-11-29` **Status:** `preregistered`; **not
+activated**. There is no capture, data, orders or license purchased. **Date:**
+2026-11-29. **Mode:** paper, `live_enabled=false`. **Relationship:** Separate peer
+walk-forward and carry line. It does not share capital, kill, ledger or
+pre-registration. It is a measurement of execution, not a strategy. **Origin:**
+recommendation 3 of [`okx-l2-source-2026-11-29.md`](studies/okx-l2-source-2026-11-29.md)
+and limits of
+[`basis-execution-book-2026-11-29.md`](studies/basis-execution-book-2026-11-29.md).
+**Nature:** prospective and **non-blind**. The historical result is known; This document
+freezes what is measured, how it is decided and what is not going to be looked for. It
+does not rewrite the historical result: it decides whether the closed line is reopened
+for a driver.
 
-## 1. La pregunta y el resultado que cambiaría la conclusión
+## 1. The question and the result that would change the conclusion
 
-La conclusión vigente es negativa: las dislocaciones de 50–300 pb **no están
-demostradas como ejecutables** a $2k. El libro histórico da un round-trip proxy
-mediano de **18,42 pb** y un neto mediano de **+6,68 pb**, con solo **24/43**
-eventos positivos y un p25 de **−33,07 pb**; a $25k quedan 11/42 positivos y a
-$100k, 4/30. La línea se cerró como hipótesis operable y 75/8 quedó como
-referencia de reapertura condicionada a datos de ejecución.
+The current conclusion is negative: 50–300 bp dislocations **are not proven executable**
+at $2k. The historical book gives a median round-trip proxy of **18.42 bp** and a median
+net of **+6.68 bp**, with only **24/43** positive events and a p25 of **−33.07 bp**; At
+$25k there are 11/42 positives and at $100k, 4/30. The line was closed as an operable
+hypothesis and 75/8 remained as a reopening reference conditional on execution data.
 
-Este experimento produce esos datos de ejecución. No envía órdenes: mide el
-**libro público**, los **prints públicos** y la **latencia del feed**, y simula
-fills contrafactuales con un modelo de cola declarado. La pregunta primaria no
-es si la estrategia gana, sino si el coste de ejecución forward es
-**materialmente menor** que el proxy histórico como para reabrir la línea.
+This experiment produces that execution data. Does not send orders: measures **public
+ledger**, **public prints** and **feed latency**, and simulates counterfactual fills
+with a declared queue model. The primary question is not whether the strategy wins, but
+whether the forward execution cost is **materially lower** than the historical proxy to
+reopen the line.
 
-> **Regla de cambio de conclusión.**
+> **Conclusion change rule.**
 >
-> **Reabrir para un piloto (ruta maker, primaria).** Con los 40 eventos históricos
-> long-basis y al menos 40 episodios T2 long-basis, la política maker (P1), con
-> fills contrafactuales, debe reducir el coste total mediano en **≥10 pb** frente
-> a los **49,64 pb** históricos long-basis (30 de fees + 19,64 de round-trip). Es
-> decir, coste total ≤**39,64 pb** y round-trip ≤**14,64 pb** con fees maker de
-> 25 pb. Además: límite inferior unilateral del 95 % de la reducción **>4 pb**;
-> mejora de ejecución pura, mediana de `delta_exec_P1_i = round_trip_hist_i −
-> round_trip_P1_pes_i`, ≥**5 pb** con límite inferior 95 % >**0 pb**; completion
-> ≥**95 %**, one-leg-only ≤**5 %**, leg-loss p95 ≤**5 pb**, markout adverso p95
-> ≤**5 pb**, latencia estable en 50/150/400 ms, T1/T2 transportables y `net_P1`
-> mediano ≥**+15 pb** con ≥**60 %** de los 40 eventos long-basis positivos.
+> **Reopen for a pilot (maker route, primary).** With the 40 historical events
+> long-basis and at least 40 episodes T2 long-basis, policy maker (P1), with
+> counterfactual fills, should reduce the median total cost by **≥10 bp** versus
+> at **49.64 historical long-basis bp** (30 fees + 19.64 round-trip). Is
+> i.e. total cost ≤**39.64 bp** and round-trip ≤**14.64 bp** with maker fees
+> 25 bp. Additionally: one-sided 95% lower limit of the reduction **>4 bp**;
+> pure execution improvement, median `delta_exec_P1_i = round_trip_hist_i −
+> round_trip_P1_pes_i`, ≥**5 bp** with lower bound 95% >**0 bp**; completion
+> ≥**95%**, one-leg-only ≤**5%**, leg-loss p95 ≤**5 bp**, adverse markout p95
+> ≤**5 pb**, stable latency at 50/150/400 ms, transportable T1/T2 and `net_P1`
+> median ≥**+15 bp** with ≥**60%** of the 40 long-basis positive events.
 >
-> **Reabrir solo taker (ruta secundaria, si la maker falla).** Reducción del
-> round-trip ≥**10 pb** (round-trip ≤**9,64 pb**), con límite inferior unilateral
-> del **97,5 %** >4 pb; completion ≥**95 %**, one-leg-only ≤**5 %**, leg-loss p95
-> ≤**5 pb**, `net_P0` mediano ≥**+15 pb** y ≥**60 %** positivos; sin markout ni
-> cola, que son de P1. Es una prueba secuencial: la ruta taker solo se evalúa si
-> la maker no cumple.
+> **Reopen taker only (secondary route, if the maker fails).** Reduction of
+> round-trip ≥**10 bp** (round-trip ≤**9.64 bp**), with unilateral lower limit
+> **97.5%** >4 bp; completion ≥**95%**, one-leg-only ≤**5%**, leg-loss p95
+> ≤**5 bp**, median `net_P0` ≥**+15 bp** and ≥**60%** positive; without markout or
+> queue, which are from P1. It is a sequential test: the taker route is only evaluated if
+> the maker does not comply.
 >
-> **Confirmar la negativa y cerrar.** `delta_all_in` mediano ≤**0 pb** **y**
-> `delta_exec_P0` mediano ≤**0 pb**, o completion <**80 %** en ambas políticas,
-> o one-leg-only >**15 %** en ambas, o leg-loss p95 >**15 pb** en ambas, o `net_P1`
-> y `net_P0` medianos ≤**0**.
+> **Confirm the negative and close.** `delta_all_in` median ≤**0 bp** **y**
+> `delta_exec_P0` median ≤**0 bp**, or completion <**80 %** in both policies,
+> or one-leg-only >**15 %** in both, or leg-loss p95 >**15 bp** in both, or `net_P1`
+> and medium `net_P0` ≤**0**.
 >
-> **Sin cambio.** Cualquier otro resultado. La línea sigue cerrada, el proxy
-> histórico se mantiene y la pregunta sigue abierta.
+> **No change.** Any other results. The line is still closed, the proxy
+> history remains and the question remains open.
 
-El umbral de 10 pb no es arbitrario: es la reducción que lleva el coste total
-long-basis de 49,64 a 39,64 pb y, **con un coste constante en el objetivo**,
-permite que **25/40** eventos históricos queden positivos (62,5 %), frente a
-21/40 (52,5 %) con el coste actual. De esos 10 pb, hasta **5 pb** provienen del
-cambio de fee taker→maker; por eso la ruta taker (mismos 30 pb) se prueba por
-separado y se exige `delta_exec_P1` como co-primario: aísla la mejora de
-ejecución pura. No se puede exigir más: con los 30 pb de fees históricos, incluso
-con coste de ejecución cero, solo **28/40** eventos superan el piso; con los 25
-pb de P1 el techo sube a **30/40** (75 %), pero la meta de 60 % queda por debajo
-de ambos. El 70 % es el techo de la muestra de 30 pb, no una meta alcanzable. El
-umbral de +15 pb de `net_P1` es una compuerta conservadora; a modo de ilustración, si el coste forward fuera constante en el
-objetivo, la proyección sería +18,33 pb. El p25 proyectado sigue negativo (≈−12,9 pb), así que la reapertura es
-para un **piloto con control de riesgo**, no una declaración de edge. La sección
-10.2 es la norma; este bloque es el resumen.
+The 10 bp threshold is not arbitrary: it is the reduction that takes the total
+long-basis cost from 49.64 to 39.64 bp and, **with a constant cost in the objective**,
+allows **25/40** historical events to remain positive (62.5%), compared to 21/40 (52.5%)
+with the current cost. Of those 10 bps, up to **5 bps** come from the fee taker→maker
+change; that's why the taker path (same 30 bp) is tested separately and `delta_exec_P1`
+is required as a co-primary: it isolates the pure execution improvement. You cannot
+demand more: with the 30 bp of historical fees, even with zero execution cost, only
+**28/40** events exceed the floor; With the 25 bp of P1 the ceiling rises to **30/40**
+(75%), but the goal of 60% is below both. 70% is the 30 bp sample ceiling, not an
+achievable goal. `net_P1`'s +15 bp threshold is a conservative gate; As an illustration,
+if the forward cost were constant at the target, the projection would be +18.33 bp. The
+projected p25 remains negative (≈−12.9 bp), so the reopening is for a **pilot with risk
+control**, not an edge declaration. Section 10.2 is the standard; This block is the
+summary.
 
-## 2. Punto de partida y por qué hace falta forward
+## 2. Starting point and why forward is needed
 
-Los 43 eventos canónicos están en
-[`basis-execution-2026-11-29.json`](evidence/basis-execution-2026-11-29.json):
-15 símbolos, 31 fechas, 36 pares símbolo/día y 72 archivos de libro. El probe de
-libro midió 43/43, sin `stale`, `invalid` ni `crossed`, y 9.297,94 MB. La
-muestra es **40 long-basis** (perp barato: long perp / short spot) y **3
-short-basis** (perp caro: short perp / long spot).
+The 43 canonical events are in
+[`basis-execution-2026-11-29.json`](evidence/basis-execution-2026-11-29.json): 15
+symbols, 31 dates, 36 symbol/day pairs, and 72 book files. The book probe measured
+43/43, without `stale`, `invalid` or `crossed`, and 9,297.94 MB. The sample is **40
+long-basis** (cheap perp: long perp / short spot) and **3 short-basis** (expensive perp:
+short perp / long spot).
 
-| Muestra | n | Round-trip $2k | Neto $2k | Positivos | p25 neto |
+| Sample | n | Round trip $2k | Net $2k | Positives | p25 net |
 |---|---:|---:|---:|---:|---:|
-| Todos | 43 | 18,42 pb | +6,68 pb | 24/43 | −33,07 pb |
-| Long basis | 40 | 19,64 pb | +6,39 pb | 21/40 | −37,77 pb |
-| Short basis | 3 | 11,01 pb | +19,69 pb | 3/3 | +12,89 pb |
+| All | 43 | 18.42bp | +6.68bp | 24/43 | −33.07 bp |
+| Long basis | 40 | 19.64bp | +6.39 bp | 21/40 | −37.77 bp |
+| Short basis | 3 | 11.01 bp | +19.69 bp | 3/3 | +12.89 bp |
 
-*Short-basis n=3: mediana y p25 descriptivas, no generalizables.*
+*Short-basis n=3: median and p25 descriptive, not generalizable.*
 
-La muestra long-basis es la primaria: 40/43 eventos y una sola dirección de
-inventario. Los 3 short-basis no se pueden generalizar y no deciden. El
-round-trip de 19,64 pb long-basis incluye los cuatro fills (entrada y salida de
-spot y perp) y los fees de 30 pb se suman aparte: el coste total histórico
-mediano es **49,64 pb**.
+The long-basis sample is the primary one: 40/43 events and a single inventory address.
+The 3 short-basis cannot be generalized and do not decide. The 19.64 bp long-basis
+round-trip includes the four fills (spot and perp entry and exit) and the 30 bp fees are
+added separately: the median historical total cost is **49.64 bp**.
 
-El límite del libro histórico no es el precio: es que **no contiene fills, cola,
-latencia ni riesgo de pierna**. El probe reconstruye el libro en el timestamp de
-entrada y camina los niveles, pero asume que una orden de mercado cruza todo lo
-visible en ese instante. No dice si una orden maker en el touch se habría
-llenado, cuánto habría esperado, ni qué habría pasado con la pata opuesta. Eso
-solo se puede medir hacia adelante.
+The limit of the historical book is not the price: it is that **it does not contain
+fills, queue, latency or leg risk**. The probe reconstructs the book at the entry
+timestamp and walks the levels, but assumes that a market order crosses everything
+visible at that instant. It doesn't say whether a maker command on touch would have been
+filled, how long it would have waited, or what would have happened to the opposite leg.
+That can only be measured forward.
 
-## 3. Qué mide y qué no
+## 3. What it measures and what it doesn't
 
-| Categoría | Elemento | Cómo se obtiene |
+| Category | Item | How to obtain |
 |---|---|---|
-| **Medido** | Spread, profundidad, mids, book-walk, divergencia entre patas, prints, latencia del feed | `books`, `bbo-tbt`, `trades`, timestamps locales |
-| **Medido** | Coste realizado de cada fill simulado, fees, markout, exposición desnuda | Cálculo sobre los datos anteriores |
-| **Inferido** | Fill contrafactual, posición en cola, tiempo de fill | Modelo de cola declarado y escenarios de latencia |
-| **Asumido** | Latencia de la orden (50/150/400 ms), timeout maker (5 s), fees VIP0 | Parámetros congelados, no medidos |
-| **No medido** | Fills reales, latencia real de la orden, MBO, liquidez oculta, borrow, funding, PnL de la estrategia, otras venues | Fuera de alcance |
+| **Measured** | Spread, depth, mids, book-walk, divergence between legs, prints, feed latency | `books`, `bbo-tbt`, `trades`, local timestamps |
+| **Measured** | Cost realized for each simulated fill, fees, markout, naked exposure | Calculation on previous data |
+| **Inferred** | Fill counterfactual, queue position, fill time | Declared queue model and latency scenarios |
+| **Assumed** | Order latency (50/150/400 ms), maker timeout (5 s), VIP0 fees | Frozen, unmeasured parameters |
+| **Not measured** | Real fills, real order latency, MBO, hidden liquidity, borrowing, funding, PnL strategy, other venues | Out of reach |
 
-El experimento **no prueba que una orden real se habría llenado**. Un fill es
-una inferencia: dado el libro y los prints observados, y dado un modelo de cola,
-la orden se habría llenado en tal momento y a tal precio. La conclusión se
-limita a esa inferencia. Por eso la decisión usa el escenario **pesimista** de la cola
-y no el optimista.
+The experiment **does not prove that a real order would have been filled**. A fill is an
+inference: given the book and the observed prints, and given a queue model, the order
+would have been filled at such a time and at such a price. The conclusion is limited to
+that inference. That is why the decision uses the **pessimistic** tail scenario and not
+the optimistic one.
 
-## 4. Diseño en una página
+## 4. One-page layout
 
-### 4.1 Brazos de captura
+### 4.1 Capture arms
 
-| Brazo | Disparador | Ventana | n esperado | Papel |
+| Arm | Trigger | Windows | n expected | Paper |
 |---|---|---|---:|---|
-| **T0** | Hora aleatoria, 1 por símbolo/día, estratificada por hora UTC | 30 s | ~2.700 en 180 d | Control negativo y línea base de coste en calma |
-| **T1** | Cierre horario con `50 ≤ abs(basis) ≤ 300` pb, ambos libros frescos | 5 s antes a 30 s después | ~5 en 180 d; ~10 en 365 d | Transportabilidad y timing de la regla |
-| **T2** | Cruce de `50 ≤ abs(basis) ≤ 300` pb con persistencia ≥1 s, fuera de la ventana T1, cooldown 60 min por símbolo | 30 s | 36–180 en 180 d (supuesto) | Muestra primaria de coste, cola y pierna |
-| **T2x** | Cruce de `abs(basis) > 300` pb con persistencia ≥1 s, misma frescura y cooldown | 30 s | se reporta aparte | Estrato exploratorio; no decide |
+| **T0** | Random time, 1 per symbol/day, stratified by UTC time | 30s | ~2,700 in 180 d | Negative control and calm cost baseline |
+| **T1** | Hourly close with `50 ≤ abs(basis) ≤ 300` pb, both books fresh | 5 s before to 30 s after | ~5 in 180 d; ~10 in 365 d | Transportability and timing of the rule |
+| **T2** | `50 ≤ abs(basis) ≤ 300` pb crossover with persistence ≥1 s, outside the T1 window, cooldown 60 min per symbol | 30s | 36–180 in 180 d (assumed) | Primary cost, tail and leg sample |
+| **T2x** | Crossing of `abs(basis) > 300` pb with persistence ≥1 s, same freshness and cooldown | 30s | is reported separately | Exploratory layer; does not decide |
 
-T2 cuenta los cruces de 50–300 pb; el mínimo primario es **40 episodios T2
-long-basis**. Los cruces >300 pb van a **T2x**, un estrato exploratorio que no
-entra en la muestra primaria. T2 no es la regla operativa: es una muestra más
-amplia de **liquidez en dislocación**. T1 valida que los eventos horarios no son
-sistemáticamente distintos. La transportabilidad se evalúa **por política**:
-`round_trip_P1` para la ruta maker y `round_trip_P0` para la taker, cada una con
-su propia mediana pooled T1 vs T2; no se mezclan políticas. Si T1 es >5 pb más
-caro, se usa T1; si es >5 pb más barato, se usa T2; si está dentro de ±5 pb, se
-usa la distribución **más cara** de las dos para la compuerta primaria, y el
-pooled queda como sensibilidad descriptiva. El detalle por símbolo es
-descriptivo y no cambia la elección. Con <8 T1 long-basis, la transportabilidad
-de la política correspondiente queda `unverified` y no se reabre esa ruta.
+T2 counts 50–300 bp crossovers; the primary minimum is **40 T2 long-basis episodes**.
+Crosses >300 bp go to **T2x**, an exploratory stratum that does not enter the primary
+sample. T2 is not the operating rule: it is a broader sample of **liquidity in
+dislocation**. T1 validates that time events are not systematically different.
+Transportability is evaluated **by policy**: `round_trip_P1` for the maker route and
+`round_trip_P0` for the taker, each with its own pooled median T1 vs T2; policies are
+not mixed. If T1 is >5 bp more expensive, T1 is used; if >5 bp cheaper, T2 is used; if
+it is within ±5 bp, the **more expensive** distribution of the two is used for the
+primary gate, and pooled remains as the descriptive sensitivity. The detail by symbol is
+descriptive and does not change the choice. With <8 T1 long-basis, the transportability
+of the corresponding policy is `unverified` and that route is not reopened.
 
-### 4.2 Políticas
+### 4.2 Policies
 
-| Política | Entrada | Salida | Fees | Papel |
+| Politics | Entry | Output | Fees | Paper |
 |---|---|---|---:|---|
-| **P0 taker** | IOC a mercado en ambas patas | IOC a mercado, inmediata | 30 pb | Réplica forward del proxy histórico; control |
-| **P1 maker** | Post-only en el touch de ambas patas, timeout 5 s | Taker IOC al completar o al cancelar | 25 pb | Candidata a la reducción de coste |
+| **P0 taker** | IOC to market on both legs | IOC to market, immediate | 30bp | Forward replica of the historical proxy; control |
+| **P1 maker** | Post-only in the touch of both legs, timeout 5 s | Taker IOC on completion or cancellation | 25bp | Candidate for cost reduction |
 
-Ambas se miden en la **misma ventana y el mismo libro**. El round trip es
-inmediato: se abre y se cierra dentro de la ventana, sin periodo de tenencia. No
-se mide PnL de la estrategia, funding ni borrow; se mide el coste de ejecución
-que se resta al bruto histórico. La salida es una **liquidación de medición**, no
-la regla de salida de la estrategia.
+Both are measured in the **same window and the same book**. The round trip is immediate:
+it opens and closes within the window, with no holding period. PnL of the strategy,
+funding or borrowing is not measured; The execution cost is measured, which is
+subtracted from the historical gross. The exit is a **measurement settlement**, not the
+strategy exit rule.
 
-### 4.3 Tamaños y direcciones
+### 4.3 Sizes and directions
 
-- **$2k por pata**: primario. Es el tamaño del proyecto (10 % de 20k).
-- **$25k por pata**: secundario; robustez de tamaño.
-- **$100k por pata**: exploratorio; solo profundidad y book-walk.
-- **Long basis**: primario (40/43).
-- **Short basis**: descriptivo (3/43); no decide.
+- $2k per leg**: primary. It is the size of the project (10% of 20k).
+- $25k per leg**: secondary; robustness of size.
+- $100k per leg**: exploratory; only depth and book-walk.
+- Long basis**: primary (40/43).
+- Short basis**: descriptive (3/43); does not decide.
 
-## 5. Fuente y captura
+## 5. Source and capture
 
-### 5.1 Endpoint y canales
+### 5.1 Endpoint and channels
 
-- WebSocket público de producción: **`wss://ws.okx.com/ws/v5/public`**. El puerto
-  8443 dejó de aceptar conexiones el **2026-10-31**; solo queda 443. No se usa
-  ningún endpoint privado ni se envía `login`.
-- `bbo-tbt` continuo para los 30 instrumentos (15 símbolos × spot + swap): 1
-  nivel tick-by-tick, barato, para detectar T2 y calcular el basis.
-- `books` bajo demanda y en ventanas horarias: 400 niveles, snapshot inicial e
-  incrementos cada **100 ms**.
-- `trades` continuo para los 30 instrumentos: prints públicos con `px`, `sz`,
-  `side` (lado taker) y `ts`. Es la fuente de verdad para la cola y para validar
-  el libro.
-- `GET /api/v5/public/instruments` diario: `ctVal`, `tickSz`, `lotSz`, `minSz`.
-- `GET /api/v5/public/time` cada 30 s: offset de reloj.
+- Production public WebSocket: **`wss://ws.okx.com/ws/v5/public`**. The port
+8443 stopped accepting connections on **2026-10-31**; only 443 remain. No private
+endpoint is used and no `login` is sent.
+- Continuous `bbo-tbt` for all 30 instruments (15 symbols × spot + swap): 1
+cheap tick-by-tick level to detect T2 and calculate basis.
+- `books` on demand and in time windows: 400 levels, initial snapshot and
+increments every **100 ms**.
+- Continuous `trades` for all 30 instruments: public prints with `px`, `sz`,
+`side` (taker side) and `ts`. It is the source of truth for the queue and for validating
+the workbook.
+- Daily `GET /api/v5/public/instruments`: `ctVal`, `tickSz`, `lotSz`, `minSz`.
+- `GET /api/v5/public/time` every 30 s: clock offset.
 
-### 5.2 Integridad del libro
+### 5.2 Integrity of the book
 
-`books` manda un snapshot completo de 400 niveles y luego incrementos cada 100
-ms. Cada mensaje trae `action` (`snapshot`/`update`), `seqId` y `prevSeqId`. El
-campo `checksum` fue deprecado el **2026-06-23** y siempre vale 0: **no se usa**.
-La integridad se basa solo en la secuencia:
+`books` sends a full snapshot of 400 levels and then increments every 100 ms. Each
+message brings `action` (`snapshot`/`update`), `seqId` and `prevSeqId`. The field
+`checksum` was deprecated on **2026-06-23** and always has a value of 0: **not used**.
+Integrity is based only on sequence:
 
-| Caso | Acción |
+| Case | Action |
 |---|---|
-| `prevSeqId == last_seqId` | Aplicar el incremento |
-| `asks: []` y `bids: []` con `seqId == prevSeqId` | Heartbeat; no es gap |
-| `prevSeqId != last_seqId` | Descartar el libro, re-suscribir y marcar `resync` |
-| `seqId < prevSeqId` | Reset de secuencia; re-suscribir y marcar `reset` |
-| Gap dentro de ±5 s del placement | Episodio `invalid`; no entra en la muestra |
-| Libro cruzado o sin bids/asks | Episodio `invalid` |
+| `prevSeqId == last_seqId` | Apply the increase |
+| `asks: []` and `bids: []` with `seqId == prevSeqId` | Heartbeat; it's not gap |
+| `prevSeqId != last_seqId` | Discard the book, re-subscribe and mark `resync` |
+| `seqId < prevSeqId` | Sequence reset; re-subscribe and dial `reset` |
+| Gap within ±5 s of placement | Episode `invalid`; does not enter the sample |
+| Crossed book or without bids/asks | Episode `invalid` |
 
-Si el `books` no se actualiza durante >2 s pero el `bbo-tbt` o los `trades` sí,
-se marca `stale` y el episodio no entra. Un libro quieto sin prints es `quiet`,
-no `stale`.
+If `books` is not updated for >2 s but `bbo-tbt` or A still book without prints is
+`quiet`, not `stale`.
 
-### 5.3 Límites y suscripciones
+### 5.3 Limits and subscriptions
 
-- **480** solicitudes `subscribe`/`unsubscribe`/`login` por conexión y por hora.
-- **3** conexiones por segundo por IP; backoff exponencial.
-- La conexión se cierra si no hay datos en 30 s; se envía `ping` y se espera
-  `pong` cada 20 s.
-- Las ventanas T1 se suscriben 5 s antes del cierre horario; T0 y T2, bajo
-  demanda. El presupuesto es <300 solicitudes/hora; se usa un token bucket y se
-  registra el conteo.
-- No se usan `books-l2-tbt` ni `books50-l2-tbt`: requieren VIP4 y no son el
-  canal pedido. `books` es público y suficiente para 400 niveles a 100 ms.
+- 480** `subscribe`/`unsubscribe`/`login` requests per connection per hour.
+- 3** connections per second per IP; exponential backoff.
+- The connection is closed if there is no data within 30s; `ping` is sent and waited
+`pong` every 20 s.
+- T1 windows are subscribed 5 s before closing time; T0 and T2, low
+demand. The budget is <300 requests/hour; a token bucket is used and the count is
+recorded.
+- `books-l2-tbt` and `books50-l2-tbt` are not used: they require VIP4 and are not the
+requested channel. `books` is public and sufficient for 400 levels at 100 ms.
 
-### 5.4 Reloj y latencia
+### 5.4 Clock and latency
 
-- El host usa NTP/chrony. Cada 30 s se mide el offset contra
-  `/api/v5/public/time` con 20 muestras; se registra la mediana y el MAD.
-- Si `|offset| > 10 ms` o el MAD > 5 ms, la captura se pausa: los datos de
-  latencia no son interpretables.
-- La latencia del feed es `recv_local − msg.ts − offset`, en ms. Se reporta
-  p50/p90/p99 por canal e instrumento. Es una medida **del feed**, no de la
-  orden.
-- La latencia de la orden es un **escenario**, no una medida: 50, 150 y 400 ms.
-  El caso base es 150 ms; la asimetría entre patas se estresa con 150/300 ms y
-  300/150 ms. Si la etiqueta de decisión cambia entre 50 y 400 ms, el resultado
-  es `latency_sensitive` y no se reabre.
+- The host uses NTP/chrony. Every 30 s the offset is measured against
+`/api/v5/public/time` with 20 samples; the median and MAD are recorded.
+- If `|offset| > 10 ms` or MAD > 5 ms, the capture is paused: the data
+latency are not interpretable.
+- The latency of the feed is `recv_local − msg.ts − offset`, in ms. It is reported
+p50/p90/p99 per channel and instrument. It is a measurement **of the feed**, not of the
+order.
+- Order latency is a **scenario**, not a measurement: 50, 150 and 400 ms.
+The base case is 150 ms; the asymmetry between legs is stressed with 150/300 ms and
+300/150 ms. If the decision label changes between 50 and 400 ms, the result is
+`latency_sensitive` and is not reopened.
 
-### 5.5 Datos, lake y licencia
+### 5.5 Data, lake and license
 
-- La captura escribe solo en `data/paper-exec/` (ignorado por git, igual que
-  `data/`). **No escribe en `data/lake`**: el colector no importa el writer del
-  lake y tiene un guard que aborta si la ruta resuelve dentro de `lake_dir`.
-- Se guardan métricas derivadas y un JSONL por episodio; el feed continuo vive
-  en un ring buffer en memoria. Se conservan los mensajes `books` crudos de ±2 s
-  alrededor del placement para una muestra de auditoría (≤10 % de episodios,
-  tope 2 GB) y se rotan.
-- No hay API keys, ni canal privado, ni endpoints de órdenes, ni `live_enabled`
-  distinto de `false`. El colector no puede enviar órdenes porque no tiene código
-  de órdenes ni credenciales. La programación T0/T1 se genera con una semilla fija
-  (`schedule_seed`) y se hashea antes de la captura.
-- La licencia de OKX es de uso personal no comercial; el API Agreement 9.4
-  prohíbe publicar o redistribuir el dato. La captura es interna, paper y sin
-  redistribución; los archivos crudos no se commitean. Antes de activar hay que
-  confirmar con OKX que la captura continua de datos públicos para investigación
-  interna es aceptable. Si la respuesta es negativa, el experimento no se
-  activa.
+- Capture writes only to `data/paper-exec/` (ignored by git, same as
+`data/`). **Does not write to `data/lake`**: The collector does not import the lake
+writer and has a guard that aborts if the route resolves within `lake_dir`.
+- Derived metrics and one JSONL are saved per episode; the continuous feed lives
+in a ring buffer in memory. Raw ±2s
+- There are no API keys, no private channel, no order endpoints, no `live_enabled`
+different from `false`. The collector cannot send orders because it has no order code or
+credentials. The T0/T1 schedule is generated with a fixed seed (`schedule_seed`) and
+hashed before capture.
+- The OKX license is for personal, non-commercial use; API Agreement 9.4
+prohibits publishing or redistributing the data. The capture is internal, paper and
+without redistribution; raw files are not committed. Before activating, confirm with OKX
+that the continuous capture of public data for internal investigation is acceptable. If
+the answer is negative, the experiment is not activated.
 
-### 5.6 Contrato mínimo del registro
+### 5.6 Minimum registration contract
 
-| Archivo | Campos mínimos |
+| Archive | Minimum fields |
 |---|---|
-| `episodes.jsonl` | `episode_id`, `arm`, `symbol`, `direction`, `policy`, `t_signal`, `t_decision`, `t_place`, `notional_usd`, `entry_fills`, `exit_fills`, `fees_bp`, `cost_bp`, `completion`, `one_leg_only`, `leg_loss_bp`, `queue_ahead_usd`, `book_age_ms`, `feed_lag_ms`, `quality_flags`, `run_id`, `code_sha256`, `config_sha256` |
-| `fills.jsonl` | `episode_id`, `leg`, `phase`, `ts`, `px`, `qty_native`, `qty_unit` (`contract`/`base`), `notional_usd`, `fee_bp`, `mid_at_fill`, `slippage_bp`, `queue_wait_ms`, `fill_model` |
-| `manifest.json` | `run_id`, `started_at`, `ended_at`, `endpoint`, `schedule_seed`, `schedule_sha256`, `instruments_sha256`, `clock_offset_ms`, `clock_mad_ms`, `code_sha256`, `config_sha256`, `preregistration_sha256`, `lake_write_guard`, `orders_enabled`, `live_enabled` |
+| `episodes.jsonl` | `episode_id`, `arm`, `symbol`, `direction`, `policy`, `t_signal`, `feed_lag_ms`, `quality_flags`,
+| `fills.jsonl` | `episode_id`, `leg`, `phase`, `ts`, `px`, `qty_native`,
+| `manifest.json` | `run_id`, `started_at`, `ended_at`, `endpoint`, `schedule_seed`, `schedule_sha256`,
 
-## 6. Episodios y ciclo de vida
+## 6. Episodes and life cycle
 
-### 6.1 Definiciones
+### 6.1 Definitions
 
-- **Basis:** `(mid_perp / mid_spot − 1) × 10.000`, con mids de `bbo-tbt`.
-- **Frescura:** ambos BBO con edad ≤250 ms y skew entre patas ≤250 ms.
-- **T2:** `50 ≤ |basis| ≤ 300` pb durante ≥1.000 ms continuos, con ambos libros
-  frescos; cooldown de 60 min por símbolo. No se repite el mismo episodio.
-- **T2x:** `|basis| > 300` pb durante ≥1.000 ms continuos, con la misma frescura
-  y cooldown; estrato exploratorio, no entra en la muestra primaria.
-- **T1:** en el cierre horario, `50 ≤ |basis| ≤ 300` pb, con el mismo criterio de
-  frescura; entrada en el primer update de `books` después del cierre.
-- **T0:** hora aleatoria pre-generada, sin condición de basis; sirve de control
-  negativo y línea base.
-- **Long basis:** perp barato (`basis < 0`): long perp / short spot.
-- **Short basis:** perp caro (`basis > 0`): short perp / long spot.
+- Basis:** `(mid_perp / mid_spot − 1) × 10.000`, with mids of `bbo-tbt`.
+- Freshness:** both BBOs with age ≤250 ms and skew between legs ≤250 ms.
+- T2:** `50 ≤ |basis| ≤ 300` bp for ≥1,000 continuous ms, with both books
+fresh; 60 min cooldown per symbol. The same episode is not repeated.
+- T2x:** `|basis| > 300` bp for ≥1,000 continuous ms, with the same freshness
+and cooldown; exploratory stratum, does not enter the primary sample.
+- T1:** at closing time, `50 ≤ |basis| ≤ 300` pb, with the same criteria
+freshness; entry in the first update of `books` after the closure.
+- T0:** pre-generated random time, without basis condition; serves as control
+negative and baseline.
+- Long basis:** cheap perp (`basis < 0`): long perp / short spot.
+- Short basis:** expensive perp (`basis > 0`): short perp / long spot.
 
-### 6.2 Ciclo
+### 6.2 Cycle
 
-1. **Señal** en `t_signal` (cierre horario o cruce T2).
-2. **Suscripción** a `books` y `trades` de las dos patas; se espera el snapshot.
-3. **Decisión** en `t_decision`, cuando el libro está completo y fresco. Si el
-   snapshot llega >2 s después del trigger, el episodio es `late_book` y se
-   excluye.
-4. **Placement** en `t_decision + L`, con `L` del escenario. Se usa el estado del
-   libro en ese instante (no el último recibido), porque la orden llegaría a la
-   exchange en ese momento.
-5. **Entrada** según P0 o P1; se registran fills, parciales y tiempo.
-6. **Salida** inmediata al completar ambas patas de entrada, o al cancelar por
-   timeout. La salida es IOC a mercado en ambas patas.
-7. **Unwind** si una pata queda desnuda: se cancela la orden pendiente y se
-   cierra la pata llena a mercado tras 250 ms de gracia.
-8. **Cierre** del episodio: se guardan todos los fills, el coste, la calidad y
-   los hashes. Un episodio es `complete` solo si entrada y salida llenan ≥99 %
-   del notional objetivo en ambas patas.
+1. 1. **Signal** at `t_signal` (close time or T2 crossing).
+2. 2. **Subscription** to `books` and `trades` of both legs; the snapshot is expected.
+3. 3. **Decision** in `t_decision`, when the book is complete and fresh. If he
+snapshot arrives >2 s after the trigger, the episode is `late_book` and is excluded.
+4. 4. **Placement** in `t_decision + L`, with `L` of the stage. The state of the
+book at that moment (not the last one received), because the order would arrive at the
+exchange at that moment.
+5. 5. **Input** according to P0 or P1; Fills, partials and time are recorded.
+6. 6. **Immediate exit** upon completion of both entry legs, or upon cancellation by
+timeout. The output is IOC to market on both legs.
+7. 7. **Unwind** if one leg is left bare: the pending order is canceled and
+closes the full leg to the market after 250 ms of grace.
+8. 8. **Closing** of the episode: all fills, cost, quality and
+the hashes. An episode is `complete` only if input and output fill ≥99% of the notional
+target on both legs.
 
-### 6.3 Exclusiones pre-registradas
+### 6.3 Pre-registered exclusions
 
-Se excluyen, y se reportan como tales, los episodios con: gap de secuencia,
-libro cruzado, `stale`, `late_book`, error de suscripción u offset de reloj >10
-ms. `would_cross` en P1 **no** es una exclusión: es un no-fill válido y cuenta en
-el denominador de completion y one-leg-only. No hay exclusiones discrecionales
-ni se repite un episodio para “mejorarlo”. Un episodio excluido no se reemplaza.
+Episodes with: sequence gap, crossed book, `stale`, `late_book`, subscription error or
+clock offset >10 ms are excluded and reported as such. `would_cross` in P1 is **not** an
+exclusion: it is a valid no-fill and counts in the denominator of completion and
+one-leg-only. There are no discretionary exclusions or repeating an episode to “make it
+better.” An excluded episode is not replaced.
 
-## 7. Simulador
+## 7. Simulator
 
-### 7.1 Unidades y redondeo
+### 7.1 Units and rounding
 
-- **Spot:** `sz` en moneda base; notional = `sz × px`.
-- **SWAP:** `sz` en contratos; base = `sz × ctVal`; notional = base × `px`. Se usa
-  el `ctVal` del snapshot de instruments congelado en la activación.
-- **Unidad de cola:** `Q`, `A0` y `V` se expresan en la **unidad nativa** del
-  libro: contratos en SWAP, base en spot. `Q_native = notional / px / ctVal` en
-  SWAP y `Q_native = notional / px` en spot. Todo notional se reconstruye como
-  `Q_native × ctVal × px` (SWAP) o `Q_native × px` (spot).
-- **Tamaño:** `Q_native` se redondea hacia abajo a `lotSz`, con mínimo `minSz`.
-  El residuo se registra; si supera el 1 % del objetivo, el episodio es
-  `size_residual`.
-- **Precio:** se redondea a `tickSz`; una orden post-only que cruzaría se rechaza.
+- Spot:** `sz` in base currency; notional = `sz × px`.
+- SWAP:** `sz` in contracts; base = `sz × ctVal`; notional = base × `px`. It is used
+the `ctVal` of the instruments snapshot frozen on activation.
+- Queue unit:** `Q`, `A0` and `V` are expressed in the **native unit** of the
+book: SWAP contracts, spot basis. `Q_native = notional / px / ctVal` in SWAP and
+`Q_native = notional / px` in spot. Every notional is rebuilt as `Q_native × ctVal × px`
+(SWAP) or `Q_native × px` (spot).
+- Size:** `Q_native` is rounded down to `lotSz`, with minimum `minSz`.
+The residue is recorded; if it exceeds 1% of the target, the episode is `size_residual`.
+- Price:** is rounded to `tickSz`; a post-only order that would cross is rejected.
 
-### 7.2 Reconstrucción del libro
+### 7.2 Reconstruction of the book
 
-Se mantiene un libro local por instrumento: snapshot de 400 niveles + incrementos
-`seqId`/`prevSeqId`. Se aplican los cambios de cantidad (0 = eliminar nivel) y se
-valida el orden de precios. No se usa `checksum`. El libro se reconstruye desde
-el snapshot más reciente si hay gap o reset; si el gap ocurre en la ventana de
-placement, el episodio se invalida. La resolución temporal del libro es 100 ms;
-la de los prints es 1 ms. Esa diferencia se reporta como incertidumbre.
+One local book is maintained per instrument: snapshot of 400 levels +
+`seqId`/`prevSeqId` increments. Quantity changes are applied (0 = remove level) and the
+price order is validated. `checksum` is not used. The book is rebuilt from the most
+recent snapshot if there is a gap or reset; If the gap occurs in the placement window,
+the episode is invalidated. The temporal resolution of the book is 100 ms; that of the
+prints is 1 ms. This difference is reported as uncertainty.
 
-### 7.3 P0 — taker IOC
+### 7.3 P0 — IOC taker
 
-En `t_place`, se camina el lado de entrada del libro (asks para comprar, bids
-para vender) en la unidad nativa del libro, hasta llenar el notional objetivo o
-agotar los 400 niveles. Si se agota, el fill es parcial y el resto se cancela (`IOC`). La salida hace lo mismo
-en el lado opuesto. Si una pata llena y la otra no, la pata llena se cierra a
-mercado tras 250 ms: es el riesgo de pierna de P0. No hay modelo de cola: P0 es
-la réplica del book-walk histórico con latencia y dos patas.
+In If it runs out, the fill is partial and the rest is canceled (`IOC`). The outlet does
+the same on the opposite side. If one leg is full and the other is not, the full leg is
+closed to the market after 250 ms: this is the leg risk of P0. There is no queue model:
+P0 is the replica of the historical book-walk with latency and two legs.
 
-### 7.4 P1 — maker post-only
+### 7.4 P1 — post-only maker
 
-En `t_place`, se coloca una orden post-only en el mejor bid (compra) o mejor ask
-(venta). Si el precio cruza el spread en ese instante, se rechaza (`would_cross`): es un
-no-fill válido y cuenta en completion. Si no, se calcula la cola delante:
+In `t_place`, a post-only order is placed on the best bid (buy) or best ask (sell). If
+the price crosses the spread at that moment, it is rejected (`would_cross`): it is a
+valid no-fill and counts in completion. If not, the queue in front is calculated:
 
-- `A0` = cantidad exhibida en ese precio en el libro reconstruido, en la unidad
-  nativa.
-- `Q` = tamaño de la orden en la **misma unidad nativa** (`Q_native` de 7.1).
-- Los prints con `px == p` y `side` contrario (un `sell` agresor golpea el bid)
-  consumen la cola. Los prints del mismo lado no cuentan. Su `sz` ya viene en la
-  unidad nativa del instrumento.
-- `V(t)` = volumen acumulado ejecutado en `p` desde `t_place`, en la unidad
-  nativa.
+- `A0` = quantity displayed at that price in the reconstructed book, in the unit
+native.
+- `Q` = order size in **same native unit** (`Q_native` from 7.1).
+- Prints with `px == p` and `side` opposite (an aggressor `sell` hits the bid)
+They consume the tail. Prints on the same side do not count. Your `sz` already comes in
+the instrument's native unit.
+- `V(t)` = cumulative volume executed on `p` from `t_place`, in unit
+native.
 
-Se reportan tres escenarios:
+Three scenarios are reported:
 
-| Escenario | Regla de fill | Interpretación |
+| Scenario | fill rule | Interpretation |
 |---|---|---|
-| **Pesimista** | `V(t) ≥ A0 + Q`, o trade-through | No se asume ninguna cancelación delante; escenario conservador de fill |
-| **Central** | FIFO con cancelaciones proporcionales | Aproximación; solo diagnóstico |
-| **Optimista** | `V(t) ≥ Q` | Estamos al frente de la cola; escenario optimista de fill |
+| **Pessimistic** | `V(t) ≥ A0 + Q`, or trade-through | No cancellation is assumed ahead; conservative fill scenario |
+| **Central** | FIFO with proportional cancellations | approach; diagnosis only |
+| **Optimistic** | `V(t) ≥ Q` | We are at the front of the line; optimistic fill scenario |
 
-El escenario **pesimista** es el que decide. Si el pesimista no llena pero el
-optimista sí, el resultado es `queue_model_dependent` y no se reabre por la ruta
-maker. Si el optimista tampoco llena, la ruta maker es inviable en ese episodio.
-El trade-through (mejor ask ≤ `p` para una compra, mejor bid ≥ `p` para una
-venta) llena el resto: el precio cruzó el nivel. El timeout es 5 s; al vencer se
-cancela el resto. Un fill parcial se registra y, si la otra pata no llenó, se
-hace unwind.
+The **pessimistic** scenario is the one you decide. If the pessimistic does not fill but
+the optimistic does, the result is `queue_model_dependent` and it is not reopened by the
+maker route. If the optimist does not fill either, the maker route is impossible in that
+episode. The trade-through (best ask ≤ `p` for a buy, best bid ≥ `p` for a sell) fills
+in the rest: the price crossed the level. The timeout is 5s; When you win, the rest is
+cancelled. A partial fill is recorded and, if the other leg did not fill, an unwind is
+done.
 
-El escenario central no se usa para decidir; se incluye para mostrar cuánto
-depende el resultado de la hipótesis de cancelación. El modelo no pretende replicar el
-match engine: no hay MBO ni prioridad de orden individual.
+The central stage is not used to decide; It is included to show how much the result
+depends on the cancellation hypothesis. The model is not intended to replicate the match
+engine: there is no MBO or individual order priority.
 
-### 7.5 Latencia y secuencia de patas
+### 7.5 Latency and leg sequence
 
-- Escenario base: ambas patas a 150 ms.
-- Estrés: 50 ms, 400 ms y asimetría 150/300 ms.
-- La orden se coloca en `t_decision + L`; el libro que se usa es el estado
-  capturado en ese instante, no el que se conocía en `t_decision`. Así se mide
-  el efecto de la latencia, no se corrige.
-- La latencia del feed se reporta aparte; no se suma a `L`. Si el p99 del feed
-  supera 250 ms, el episodio se marca `feed_latency_high` y no entra en la
-  decisión.
-- Si la etiqueta de decisión cambia entre 50 y 400 ms, `latency_sensitive`.
+- Base scenario: both legs at 150 ms.
+- Stress: 50 ms, 400 ms and asymmetry 150/300 ms.
+- The order is placed at `t_decision + L`; the book that is used is the state
+captured at that moment, not the one known in `t_decision`. This is how the effect of
+latency is measured, it is not corrected.
+- Feed latency is reported separately; does not add to `L`. If p99 of the feed
+exceeds 250 ms, the episode is marked `feed_latency_high` and is not included in the
+decision.
+- If the decision label changes between 50 and 400 ms, `latency_sensitive`.
 
-### 7.6 Fees y coste
+### 7.6 Fees and cost
 
-- P0: spot taker 10 pb + perp taker 5 pb, por lado; 30 pb por round trip.
-- P1: entrada maker 8 + 2 = 10 pb; salida taker 10 + 5 = 15 pb; 25 pb por round
-  trip. Si una orden maker se rechaza y se reemplaza, no se asume fee taker: se
-  registra `would_cross` y no hay fill.
-- El coste se mide como **implementation shortfall** contra el mid de decisión:
-  `cost_usd = −PnL_realizado_del_round_trip` (la posición queda plana), y
-  `cost_bp = cost_usd / notional_objetivo × 10.000`. Incluye spread, impacto,
-  deriva de mid por latencia, fills parciales, unwind y fees.
-- `round_trip_bp = cost_bp − fees_bp`; es lo comparable con el 19,64 pb
-  histórico. `cost_bp` es lo comparable con el 49,64 pb histórico.
-- No se usa el modelo `alpha × notional / ADV`: el coste es medido, no modelado.
+- P0: spot taker 10 bp + perp taker 5 bp, per side; 30 bp per round trip.
+- P1: maker input 8 + 2 = 10 bp; taker output 10 + 5 = 15 bp; 25 bp per round
+trip. If a maker order is rejected and replaced, no fee taker is assumed: `would_cross`
+is recorded and there is no fill.
+- The cost is measured as **implementation shortfall** against the decision mid:
+`cost_usd = −PnL_realizado_del_round_trip` (the position remains flat), and `cost_bp =
+cost_usd / notional_objetivo × 10.000`. Includes spread, impact, mid latency drift,
+partial fills, unwind and fees.
+- `round_trip_bp = cost_bp − fees_bp`; It is comparable to 19.64 bp
+historical. `cost_bp` is comparable to the historical 49.64 bp.
+- The `alpha × notional / ADV` model is not used: the cost is measured, not modeled.
 
-### 7.7 Riesgo de pierna
+### 7.7 Leg risk
 
-Para cada pata se registra el fill y el mid en ese instante. Si una pata llena y
-la otra no:
+For each leg, the fill and middle are recorded at that moment. If one leg is full and
+the other is not:
 
-- `naked_ms` = tiempo desde el primer fill hasta el unwind o el fill de la otra
-  pata.
-- `naked_mark_bp` = PnL de la pata llena contra el mid durante la ventana
-  desnuda, con signo de la posición.
-- `leg_loss_bp = max(0, −naked_mark_bp)`; se reporta también el PnL con signo.
-- `unwind_bp` = coste del cierre a mercado de la pata llena, contra su mid.
-- `leg_loss_total_bp` = `leg_loss_bp + unwind_bp`, sobre el notional objetivo.
+- `naked_ms` = time from the first fill to the unwind or the fill of the other
+leg.
+- `naked_mark_bp` = PnL of the full leg against the mid during the window
+naked, with position sign.
+- `leg_loss_bp = max(0, −naked_mark_bp)`; PnL with sign is also reported.
+- `unwind_bp` = market closing cost of the full leg, against its mid.
+- `leg_loss_total_bp` = `leg_loss_bp + unwind_bp`, about the target notional.
 
-El coste total ya incluye el unwind; `leg_loss_total_bp` es un **diagnóstico**
-para saber cuánto del coste es riesgo de pierna, no se suma dos veces. Para P1 se
-mide además el markout adverso a 1 s y 10 s:
-`adverse = (px_fill − mid_{fill+Δ}) / px_fill × side`, con `side=+1` para buy y
-`−1` para sell; positivo si el mid se mueve en contra. Se reporta el p95 de los
-valores adversos; no se suma al coste.
+The total cost already includes the unwind; `leg_loss_total_bp` is a **diagnosis** to
+know how much of the cost is leg risk, it is not added twice. For P1, the adverse
+markout is also measured at 1 s and 10 s: `adverse = (px_fill − mid_{fill+Δ}) / px_fill
+× side`, with `side=+1` for buy and `−1` for sell; positive if the mid moves against.
+The p95 of the adverse values ​​is reported; It does not add to the cost.
 
-## 8. Métricas
+## 8. Metrics
 
-### 8.1 Primarias
+### 8.1 Primary
 
-| Métrica | Definición | Uso |
+| Metric | Definition | Usage |
 |---|---|---|
-| `delta_all_in` | Mediana de `C_hist_i − C_fwd_i`, con `C_hist_i = 30 + round_trip_hist_i` y `C_fwd_i = 25 + round_trip_P1_pes_i` (ver 10.1) | Efecto económico de la ruta maker; decide |
-| `delta_exec_P1` | Mediana de `round_trip_hist_i − round_trip_P1_pes_i` | Co-primario; aísla la ejecución del fee maker |
-| `delta_exec_P0` | Mediana de `round_trip_hist_i − round_trip_P0_i` | Ruta taker; decide la ruta secundaria |
-| `net_P1` / `net_P0` | Medianas de `gross_i − C_fwd_i` y `gross_i − (30 + round_trip_P0_i)` | Compuerta de neto por ruta |
-| `completion` | Episodios `complete` / episodios válidos | Compuerta operativa |
-| `one_leg_only` | Episodios con una pata con fill >0 y la otra con 0 % / válidos; los parciales en ambas se reportan aparte | Compuerta operativa |
-| `leg_loss_p95` | Percentil 95 de `leg_loss_total_bp` | Compuerta de riesgo de pierna |
-| `markout_1s_p95` | Percentil 95 del markout adverso a 1 s en P1 | Compuerta de selección adversa |
+| `delta_all_in` | Median of `C_hist_i − C_fwd_i`, with `C_hist_i = 30 + round_trip_hist_i` and `C_fwd_i = 25 + round_trip_P1_pes_i` (see 10.1) | Economic effect of the maker route; you decide |
+| `delta_exec_P1` | Median of `round_trip_hist_i − round_trip_P1_pes_i` | Co-primary; isolates the execution of the fee maker |
+| `delta_exec_P0` | Median of `round_trip_hist_i − round_trip_P0_i` | Route taker; decide the secondary route |
+| `net_P1` / `net_P0` | Medians of `gross_i − C_fwd_i` and `gross_i − (30 + round_trip_P0_i)` | Net gate by route |
+| `completion` | `complete` episodes / valid episodes | Operational gate |
+| `one_leg_only` | Episodes with one leg with fill >0 and the other with 0% / valid; the partials in both are reported separately | Operational gate |
+| `leg_loss_p95` | 95th percentile of `leg_loss_total_bp` | Leg risk gate |
+| `markout_1s_p95` | 95th percentile of adverse markout at 1 s in P1 | Adverse selection gate |
 
-### 8.2 Secundarias
+### 8.2 Secondary
 
-- `round_trip_P0` y `round_trip_P1` (mediana, p25, p75, p95).
-- `cost_bp` total y por componente (spread, impacto, latencia, unwind, fees).
-- `fill_time_ms` y `queue_ahead_usd` en P1.
-- `book_age_ms` en el placement y `feed_lag_ms` por canal.
+- `round_trip_P0` and `round_trip_P1` (median, p25, p75, p95).
+- `cost_bp` total and by component (spread, impact, latency, unwind, fees).
+- `fill_time_ms` and `queue_ahead_usd` in P1.
+- `book_age_ms` in placement and `feed_lag_ms` per channel.
 - `naked_ms`, `naked_mark_bp`, `unwind_bp`.
-- `depth_10bp_usd` y `depth_5bp_usd` en el momento de entrada.
-- Por símbolo, por hora UTC, por lado y por tamaño.
-- `T1` vs `T2` y `T0` vs `T2`, por política (P0/P1).
+- `depth_10bp_usd` and `depth_5bp_usd` at the time of entry.
+- By symbol, by UTC time, by side and by size.
+- `T1` vs `T2` and `T0` vs `T2`, by policy (P0/P1).
 
-### 8.3 Calidad
+### 8.3 Quality
 
-| Chequeo | Umbral / acción |
+| Checkup | Threshold/action |
 |---|---|
-| Gaps de secuencia | Cualquiera en ±5 s del placement invalida el episodio |
-| Libro cruzado | Invalida |
-| `stale` | Invalida si hay prints/BBO en la ventana |
-| Offset de reloj | >10 ms pausa la captura |
-| Feed p99 | >250 ms marca `feed_latency_high` |
-| `book_trade_mismatch` | >5 % de prints sin cambio de tamaño en 200 ms → P1 `invalid_for_queue` |
-| `would_cross` P1 | Se registra; no es fill |
-| `late_book` | Snapshot >2 s tras el trigger: excluido |
-| `invalid_for_queue` | >20 % de episodios P1 sin consistencia libro-print: P1 no interpretable |
+| Sequence gaps | Anyone within ±5 s of the placement invalidates the episode |
+| cross book | Invalid |
+| `stale` | Invalid if there are prints/BBO in the window |
+| Clock offset | >10 ms pause capture |
+| Feed p99 | >250 ms mark `feed_latency_high` |
+| `book_trade_mismatch` | >5% of prints without resizing in 200 ms → P1 `invalid_for_queue` |
+| `would_cross` P1 | It registers; is not filled |
+| `late_book` | Snapshot >2 s after trigger: excluded |
+| `invalid_for_queue` | >20% of P1 episodes without book-print consistency: P1 not interpretable |
 
-## 9. Muestreo, potencia y duración
+## 9. Sampling, power and duration
 
-- **T1:** 43 eventos en 1.397 días (2023-01-03 a 2026-10-31) ≈ **0,031/día**
-  (≈11,2/año); long-basis, 40 ≈ 0,029/día. En 180 días se esperan ~5; en 365,
-  ~10.
-- **T2:** no hay tasa histórica directa; el supuesto de planificación es
-  **0,2–1,0/día**, por cruces intradía de 50–300 pb. En 180 días, 36–180; en 365,
-  73–365. T2x (>300 pb) se cuenta aparte y no entra en la tasa ni en el mínimo.
-- **Piloto de 7 días:** mide solo la tasa T2 **long-basis**, los gaps, el offset y
-  la latencia; **no analiza costes**. Si la tasa es <0,25/día, la captura se fija
-  en 365 días; si es ≥0,25/día, en 180 días. Es una decisión de tamaño de muestra, no un
-  vistazo al resultado.
-- **Mínimo:** 40 episodios T2 **long-basis** válidos, **≥20 símbolo-días**, y 8
-  T1 long-basis. Si a los 180 días no se llega, se extiende una vez a 365. Si a
-  los 365 no se llega, el estado es `incomplete`; no se alarga más. El mínimo de
-  8 T1 suele exigir la extensión a 365, porque en 180 días se esperan ~5. Si la
-  tasa long-basis es <0,11/día, ni 365 días alcanzan 40: el diseño termina
-  `incomplete` y no se reabre.
-- **Potencia del efecto:** con la dispersión histórica del round-trip long-basis
-  (IQR 16,50 pb; σ≈12,2 pb) y n=40, el error estándar de la mediana es ≈2,4 pb y
-  el IC 95 % ≈±4,7 pb. Un efecto de 10 pb **en el round-trip** es ≈2× el ancho
-  del IC; la potencia aproximada es 70 % para 10 pb y 90 % para 12 pb. Si la
-  dispersión forward es
-  menor (σ≈8 pb), la potencia sube. Es un **cribado**, no un ensayo
-  confirmatorio. El cálculo supone 40 episodios independientes; con clustering el
-  SE de la mediana sube. Con 40 episodios en 10 símbolo-días, el SE es ≈4,8 pb y
-  el IC inferior de 10 pb ≈2,0 pb, no >4. Por eso se exigen ≥20 símbolo-días y se
-  reporta el efecto de diseño; si el IC cluster-robust no supera el umbral, la
-  etiqueta es `incomplete` o `no_change`, no `reopen`. La potencia de 70 % es para
-  un efecto de **10 pb en el round-trip** (ejecución); con 5 pb de fee, equivale a
-  15 pb all-in. El gate mínimo de 10 pb all-in (5 pb de ejecución) está en el
-  límite; el diseño está pensado para 7–10 pb de ejecución, que implican 12–15 pb
-  all-in (ver 10.1).
-- **Secuencia estadística:** la ruta maker se prueba primero con un límite
-  inferior unilateral del 95 %. Solo si falla se prueba la taker con 97,5 %. Es
-  una prueba secuencial fija; no hay inflación de alpha por mirar dos rutas.
-- **Sin vistazos al resultado:** a los 7, 30 y 90 días solo se revisan calidad y
-  operación. El análisis de coste se hace al cierre (180/365 días) o al alcanzar
-  40 T2, lo que ocurra después.
+- T1:** 43 events in 1,397 days (2023-01-03 to 2026-10-31) ≈ **0.031/day**
+(≈11.2/year); long-basis, 40 ≈ 0.029/day. In 180 days ~5 are expected; in 365, ~10.
+- T2:** there is no direct historical rate; The planning assumption is
+**0.2–1.0/day**, for intraday crosses of 50–300 bp. In 180 days, 36–180; at 365, 73–365.
+T2x (>300 bp) is counted separately and does not enter the rate or the minimum.
+- 7-day pilot:** measures only the T2 rate **long-basis**, gaps, offset and
+latency; **does not analyze costs**. If the rate is <0.25/day, the catch is set at 365
+days; if it is ≥0.25/day, in 180 days. It's a sample size decision, not a look at the
+result.
+- Minimum:** 40 valid T2 **long-basis** episodes, **≥20 symbol-days**, and 8
+T1 long-basis. If 180 days is not reached, it is extended once to 365. If 365 is not
+reached, the status is `incomplete`; It doesn't get any longer. The minimum of 8 T1
+usually requires the extension to 365, because ~5 are expected in 180 days. If the
+long-basis rate is <0.11/day, even 365 days do not reach 40: the design terminates
+`incomplete` and is not reopened.
+- Power of the effect:** with the historical dispersion of the round-trip long-basis
+(IQR 16.50 bp; σ≈12.2 bp) and n=40, the standard error of the median is ≈2.4 bp and the
+95% CI ≈±4.7 bp. An effect of 10 bp **in the round-trip** is ≈2× the width of the CI;
+the approximate power is 70% for 10 bp and 90% for 12 bp. If the forward dispersion is
+lower (σ≈8 bp), the power increases. It is a **screening**, not a confirmatory trial.
+The calculation assumes 40 independent episodes; with clustering the SE of the median
+rises. With 40 episodes in 10 symbol-days, the SE is ≈4.8 bp and the lower 10 bp CI ≈2.0
+bp, not >4. That is why ≥20 symbol-days are required and the design effect is reported;
+if the cluster-robust IC does not exceed the threshold, the label is `incomplete` or
+`no_change`, not `reopen`. The 70% power is for an effect of **10 bp in the round-trip**
+(execution); With 5 bp fee, it is equivalent to 15 bp all-in. The minimum gate of 10 bp
+all-in (5 bp run) is borderline; The design is intended for 7–10 bp of execution, which
+implies 12–15 bp all-in (see 10.1).
+- Statistical sequence:** the maker path is first tested with a limit
+one-sided lower than 95%. Only if it fails is the taker tested with 97.5%. It is a fixed
+sequential test; there is no alpha inflation from looking at two routes.
+- Without looking at the result:** at 7, 30 and 90 days only quality and
+operation. The cost analysis is done at closing (180/365 days) or upon reaching 40 T2,
+whichever occurs later.
 
-## 10. Regla de decisión
+## 10. Decision rule
 
 ### 10.1 Re-pricing
 
-Para cada uno de los 40 eventos long-basis:
+For each of the 40 long-basis events:
 
 ```
-C_hist_i        = 30 + round_trip_hist_i        # coste total histórico
+C_hist_i        = 30 + round_trip_hist_i        # total historical cost
 C_fwd_i         = 25 + round_trip_P1_pes_i      # coste total forward maker
 delta_all_in_i  = C_hist_i − C_fwd_i            # = 5 + delta_exec_P1_i
 delta_exec_P1_i = round_trip_hist_i − round_trip_P1_pes_i
@@ -511,195 +494,180 @@ net_P1_i        = gross_i − C_fwd_i
 net_P0_i        = gross_i − (30 + round_trip_P0_i)
 ```
 
-`C_fwd_i` se toma de la distribución medida de episodios T2 (o T1 si la
-transportabilidad lo exige), con bootstrap de 10.000 remuestreos **agrupado por
-símbolo-día** en ambos lados. Si los 40 episodios T2 provienen de menos de 20
-símbolo-días, la muestra es `incomplete`. Se reportan la mediana de `delta_all_in`,
-`delta_exec_P1` y `delta_exec_P0`, su límite inferior unilateral del 95 %, la
-mediana de `net_P1` y `net_P0`, la fracción `net > 0` por ruta y el p25. No se
-suman medianas: la proyección es evento por evento. El bootstrap es la unidad de
-decisión; `net_P1` es un puente descriptivo, no la prueba primaria. La
-reapertura maker exige que `delta_all_in` pase la compuerta económica **y** que
-`delta_exec_P1_i` tenga mediana ≥5 pb con límite inferior 95 % >0 pb: el ahorro de
-fee no puede sustituir a la mejora de ejecución. Con el clustering, un efecto de
-ejecución de 5 pb puede quedar en el límite; el diseño está pensado para un
-efecto de 7–10 pb. Si el efecto es 5 pb, el resultado puede ser `no_change`, no
-`reopen`. La ruta taker usa `delta_exec_P0_i` y `net_P0_i`; no se evalúa con el
-fee maker.
+`C_fwd_i` is taken from the measured distribution of episodes T2 (or T1 if
+transportability demands), bootstrapped from 10,000 resamples **grouped by symbol-day**
+on both sides. If the 40 T2 episodes come from less than 20 symbol-days, the sample is
+`incomplete`. The median of `delta_all_in`, `delta_exec_P1` and `delta_exec_P0`, their
+one-sided 95% lower limit, the median of `net_P1` and Medians are not added: the
+projection is event by event. The bootstrap is the decision unit; `net_P1` is a
+descriptive bridge, not the primary test. The maker reopening requires that
+`delta_all_in` passes the economic gate **and** that With clustering, a 5 bp run effect
+may be borderline; the design is intended for an effect of 7–10 bp. If the effect is 5
+bp, the result may be `no_change`, not `reopen`. The taker route uses `delta_exec_P0_i`
+and `net_P0_i`; It is not evaluated with the fee maker.
 
-### 10.2 Etiquetas
+### 10.2 Tags
 
-| Etiqueta | Condiciones | Efecto |
+| Tag | Conditions | Effect |
 |---|---|---|
-| `reopen_maker` | `delta_all_in` mediana ≥10 pb; límite inferior 95 % >4 pb; `delta_exec_P1` mediana ≥5 pb y límite inferior 95 % >0 pb; completion ≥95 %; one-leg-only ≤5 %; leg-loss p95 ≤5 pb; markout p95 ≤5 pb; latencia estable; T1/T2 conservador; `net_P1` mediano ≥+15 pb y ≥60 % positivos | Reabrir para un piloto maker, paper, con control de riesgo |
-| `reopen_taker` | Solo si maker falla: `delta_exec_P0` mediana ≥10 pb; límite inferior 97,5 % >4 pb; completion ≥95 %; one-leg-only ≤5 %; leg-loss p95 ≤5 pb; `net_P0` mediano ≥+15 pb y ≥60 % positivos; latencia estable; T1/T2 conservador; sin markout ni cola (son de P1) | Reabrir para un piloto taker |
-| `confirmed_closed` | `delta_all_in` mediana ≤0 pb **y** `delta_exec_P0` mediana ≤0 pb; o completion <80 % en ambas políticas; o one-leg-only >15 % en ambas; o leg-loss p95 >15 pb en ambas; o `net_P1` y `net_P0` medianos ≤0 | Confirmar la negativa y cerrar la línea |
-| `no_change` | Todo lo demás | La línea sigue cerrada; el proxy se mantiene; la pregunta sigue abierta |
-| `incomplete` | <40 T2, <20 símbolo-días o <8 T1 al día 365 en la política evaluada; o `transportability_unverified` | No hay conclusión; no se reabre |
+| `reopen_maker` | `delta_all_in` mediate ≥10 bp; 95% lower limit >4 bp; `delta_exec_P1` median ≥5 bp and 95% lower limit >0 bp; completion ≥95%; one-leg-only ≤5%; leg-loss p95 ≤5 bp; markout p95 ≤5 bp; stable latency; T1/T2 conservative; `net_P1` mediate ≥+15 bp and ≥60% positive | Reopen for a maker pilot, paper, with risk control |
+| `reopen_taker` | Only if maker fails: `delta_exec_P0` median ≥10 bp; lower limit 97.5% >4 bp; completion ≥95%; one-leg-only ≤5%; leg-loss p95 ≤5 bp; median `net_P0` ≥+15 bp and ≥60% positive; stable latency; T1/T2 conservative; without markout or queue (they are from P1) | Reopen for a taker pilot |
+| `confirmed_closed` | `delta_all_in` median ≤0 bp **and** `delta_exec_P0` median ≤0 bp; or completion <80% on both policies; or one-leg-only >15% in both; or p95 leg-loss >15 bp in both; or medium `net_P1` and `net_P0` ≤0 | Confirm the refusal and close the line |
+| `no_change` | Everything else | The line is still closed; the proxy is maintained; the question remains open |
+| `incomplete` | <40 T2, <20 symbol-days or <8 T1 at day 365 in the evaluated policy; or `transportability_unverified` | There is no conclusion; does not reopen |
 
-Precedencia: `incomplete` > `confirmed_closed` > `no_change` > `reopen_*`. Una
-compuerta fallida no se compensa con otra mejor. No se elige la etiqueta más
-favorable.
+Precedence: `incomplete` > `confirmed_closed` > `no_change` > `reopen_*`. A failed gate
+is not compensated for by a better one. The most favorable label is not chosen.
 
-### 10.3 Qué **no** cambia la conclusión
+### 10.3 What does **not** change the conclusion
 
-- Un resultado positivo con completion <80 % o one-leg-only >15 %.
-- Un resultado que solo funciona con el escenario optimista de cola.
-- Un resultado que solo funciona a 50 ms de latencia.
-- Un resultado impulsado por los 3 eventos short-basis.
-- Un resultado de un solo símbolo o de una sola hora UTC.
-- Un resultado de $25k o $100k que no se repite a $2k.
-- Un resultado con markout adverso >5 pb: el fill maker es barato pero
-  seleccionado.
-- Un T2 no transportable a T1 sin una muestra T1 suficiente.
-- Un `net_P1` positivo con p25 muy negativo: no es edge robusto; como
-  mucho, piloto con riesgo controlado.
+- A positive result with completion <80% or one-leg-only >15%.
+- A result that only works with the tail-optimistic scenario.
+- A result that only works at 50 ms latency.
+- A result driven by the 3 short-basis events.
+- A result of a single symbol or a single UTC time.
+- A result of $25k or $100k that is not repeated at $2k.
+- A result with adverse markout >5 bp: the fill maker is cheap but
+selected.
+- A T2 is not transportable to T1 without a sufficient T1 sample.
+- A positive `net_P1` with very negative p25: it is not edge robust; ace
+very much, pilot with controlled risk.
 
-### 10.4 Ejemplos ilustrativos
+### 10.4 Illustrative examples
 
-| Escenario | `delta_all_in` | Completion | One-leg | Leg p95 | Etiqueta |
+| Scenario | `delta_all_in` | Completion | One-leg | Leg p95 | Tag |
 |---|---:|---:|---:|---:|---|
-| Maker barato y fiable | 11,6 pb | 96 % | 2,5 % | 4 pb | `reopen_maker` |
-| Maker caro o incompleto | 4,6 pb | 72 % | 18 % | 8 pb | `no_change` (pendiente de taker) |
-| Intermedio | 8,6 pb | 88 % | 8 % | 7 pb | `no_change` |
+| Cheap and reliable maker | 11.6bp | 96% | 2.5% | 4bp | `reopen_maker` |
+| Maker expensive or incomplete | 4.6bp | 72% | 18% | 8bp | `no_change` (pending taker) |
+| Intermediate | 8.6bp | 88% | 8% | 7bp | `no_change` |
 
-Los números son ilustrativos, no datos. El primer caso cumple el umbral de 10 pb
-y las compuertas; con 5 pb de fee, `delta_exec_P1` es 6,6 pb y pasa el co-primario.
-El segundo falla por coste y por cola en la ruta maker, pero **no** se etiqueta
-`confirmed_closed`: la ruta taker no se evaluó; queda `no_change` hasta que P0
-falle también. El tercero mejora pero no alcanza el umbral.
+The numbers are illustrative, not data. The first case meets the 10 bp threshold and the
+gates; with 5 bp fee, `delta_exec_P1` is 6.6 bp and passes the co-primary. The second
+fails for cost and queue in the maker route, but is **not** tagged `confirmed_closed`:
+the taker route was not evaluated; `no_change` remains until P0 fails as well. The third
+improves but does not reach the threshold.
 
-## 11. Controles y falsificación
+## 11. Controls and falsification
 
-1. **Control negativo T0.** En horas sin dislocación, el coste debe ser bajo y
-   estable. Si T0 es más caro que T2, el simulador o la captura están mal; no se
-   interpreta T2.
-2. **Control positivo sintético.** Se inyecta un libro con fills conocidos
-   (niveles, cola, prints y trade-through) y el simulador debe recuperar el fill,
-   el precio y el coste. Si no, el simulador no está calibrado.
-3. **Determinismo.** El mismo raw y la misma semilla deben dar el mismo fill y el
-   mismo coste. Se corre dos veces y se comparan hashes.
-4. **Consistencia libro-print.** Un print en `p` debe reducir el tamaño exhibido
-   en `p` (salvo reposición). Un mismatch >5 % invalida P1 en ese episodio; P0
-   sigue siendo válido.
-5. **Inyección de fallos.** Se simulan gaps de `seqId`, heartbeats, resets,
-   libros cruzados y offsets de reloj; el colector debe marcarlos, no repararlos
-   en silencio.
-6. **Ancla P0.** Si el round-trip P0 se aleja >5 pb del 19,64 histórico, se
-   investiga antes de interpretar P1: puede ser que el libro vivo sea más
-   profundo, más fino o que la latencia pese.
-7. **Sin búsqueda de variantes.** No se prueban timeouts, colas, fees, símbolos,
-   horas ni tamaños alternativos para “hacer pasar” la regla. Una variante es
-   otro pre-registro.
+1. 1. **Negative control T0.** In hours without dislocation, the cost should be low and
+stable. If T0 is more expensive than T2, the simulator or capture is wrong; T2 is not
+interpreted.
+2. 2. **Synthetic positive control.** A book with known fills is injected
+(levels, queue, prints and trade-through) and the simulator must recover the fill, the
+price and the cost. If not, the simulator is not calibrated.
+3. 3. **Determinism.** The same raw and the same seed must give the same fill and the
+same cost. It is run twice and hashes are compared.
+4. 4. **Book-print consistency.** A print in `p` must reduce the displayed size
+in `p` (unless reset). A mismatch >5% invalidates P1 in that episode; P0 is still valid.
+5. 5. **Fault injection.** `seqId` gaps, heartbeats, resets,
+cross books and clock offsets; the collector should mark them, not silently repair them.
+6. 6. **Anchor P0.** If the round-trip P0 moves >5 bp away from the historical 19.64,
+investigate before interpreting P1: it may be that the living book is deeper, thinner or
+that the latency weighs.
+7. 7. **No search for variants.** Timeouts, queues, fees, symbols, etc. are not tested.
+hours or alternative sizes to “pass” the period. A variant is another pre-registration.
 
-## 12. Trials y multiplicidad
+## 12. Trials and multiplicity
 
-- **1 familia confirmatoria secuencial con 2 rutas:** maker (P1) al 95 %; taker
-  (P0) al 97,5 % solo si la maker falla. Ambas a $2k, long-basis, escenario
-  pesimista.
-- **3 exploratorios:** $25k, short-basis, $100k; T2x (>300 pb) es un estrato
-  exploratorio, no un trial. No deciden.
-- El timeout (5 s), los escenarios de latencia (50/150/400) y los escenarios de
-  cola (pesimista/central/optimista) son **fijos**, no una grilla. El central y
-  el optimista son diagnósticos.
-- No hay barrido de umbrales, semillas, ventanas ni símbolos. El trial count es
-  **1 familia con 2 rutas + 3 exploratorios**; no se presenta como 4
-  confirmatorios.
+- 1 sequential confirmatory family with 2 routes:** maker (P1) at 95%; taker
+(P0) at 97.5% only if the maker fails. Both at $2k, long-basis, pessimistic scenario.
+- 3 exploratory:** $25k, short-basis, $100k; T2x (>300 bp) is a stratum
+exploratory, not a trial. They don't decide.
+- The timeout (5 s), the latency scenarios (50/150/400) and the
+queue (pessimistic/central/optimistic) are **fixed**, not a grid. The central and the
+optimistic are diagnostic.
+- There is no sweeping of thresholds, seeds, windows or symbols. The trial count is
+**1 family with 2 routes + 3 exploratory**; It is not presented as 4 confirmatory.
 
-## 13. Activación
+## 13. Activation
 
-Este documento **no se activa ahora**. La captura no empieza hasta que exista
-`docs/evidence/forward-execution-activation.json` con:
+This document **is not activated now**. Capture does not start until
+`docs/evidence/forward-execution-activation.json` exists with:
 
-- `preregistration_id` y `preregistration_sha256` de este archivo;
+- `preregistration_id` and `preregistration_sha256` from this file;
 - `activated_at`, `commit`, `collector_run_id`, `first_capture_ts`;
 - `endpoint` (443), `subscription_plan_sha256`, `schedule_seed`,
-  `schedule_sha256`, `instruments_sha256`, `config_sha256`, `code_sha256`;
+`schedule_sha256`, `instruments_sha256`, `config_sha256`, `code_sha256`;
 - `clock_offset_ms`, `clock_mad_ms`, `lake_write_guard: true`,
-  `orders_enabled: false`, `live_enabled: false`;
-- `pilot_t2_per_day` y la duración elegida (180/365).
+`orders_enabled: false`, `live_enabled: false`;
+- `pilot_t2_per_day` and the chosen duration (180/365).
 
-Antes de activar hay que: implementar el colector; pasar los tests de libro,
-cola, unidades y path guard; hacer un dry-run de 24 h sin escritura; verificar el
-offset de reloj; confirmar la licencia con OKX; y congelar este archivo. No se
-edita después de activar: un cambio de regla, fee, timeout o umbral exige un
-pre-registro nuevo con otro ID.
+Before activating you must: implement the collector; pass the book, queue, units and
+path guard tests; do a 24-h dry-run without writing; checkclockoffset; confirm the
+license with OKX; and freeze this file. It is not edited after activation: a rule, fee,
+timeout or threshold change requires a new pre-registration with another ID.
 
-## 14. Límites
+## 14. Limits
 
-- **Fills contrafactuales.** No hay órdenes reales; el fill es una inferencia del
-  libro y los prints bajo un modelo de cola. No prueba que una orden real se
-  habría llenado.
-- **Cola sin MBO.** No se ven las órdenes individuales ni las cancelaciones; el
-  escenario pesimista es conservador, no una cota estricta (puede haber liquidez
-  oculta o reglas pro-rata). El central es una aproximación.
-- **400 niveles y 100 ms.** Más allá del nivel 400 no se ve; el book-walk es una
-  estimación conservadora. La resolución del libro es 100 ms; la de los prints,
-  1 ms.
-- **Una venue.** No se mide el riesgo de pierna entre venues ni el borrow del
-  spot. La pata short spot requiere borrow, que no se prueba.
-- **Sin funding ni tenencia.** El round trip es inmediato; no se mide funding,
-  borrow ni PnL de la estrategia.
-- **Fees VIP0.** Si la cuenta cambia de tier, el coste cambia; el pre-registro
-  usa los fees de `config/costs.yaml` y los congela.
-- **Transportabilidad.** El coste forward 2026–2027 se aplica a eventos
-  2023–2026; es un puente contrafactual, no una reescritura de la historia. Si
-  T1 y T2 difieren, se usa la distribución más cara **por política** (P1 para
-  maker, P0 para taker).
-- **Muestra.** 40 T2, ≥20 símbolo-días y 40 eventos históricos dan un cribado,
-  no una prueba definitiva. La cola sigue siendo gruesa y el p25 proyectado,
-  negativo. Si la tasa long-basis es <0,11/día, 365 días no alcanzan 40 episodios
-  y el estado es `incomplete`.
-- **Licencia.** La captura continua de datos públicos para investigación interna
-  no está confirmada por escrito; es una precondición, no un supuesto.
+- Counterfactual fills.** No actual orders; the fill is an inference from the
+book and prints under a tail model. It does not prove that an actual order would have
+been filled.
+- Queue without MBO.** Individual orders and cancellations are not visible; I have
+pessimistic scenario is conservative, not a strict limit (there may be hidden liquidity
+or pro-rata rules). The central one is an approximation.
+- 400 levels and 100 ms.** Beyond level 400 you cannot see; the book-walk is a
+conservative estimate. The resolution of the book is 100 ms; that of the prints, 1 ms.
+- One venue.** The leg risk between venues and the borrowing of the venue are not measured.
+spot. The short spot leg requires borrowing, which is not tested.
+- No funding or tenure.** The round trip is immediate; funding is not measured,
+borrow or PnL of the strategy.
+- Fees VIP0.** If the account changes tier, the cost changes; pre-registration
+uses `config/costs.yaml` fees and freezes them.
+- Transportability.** The 2026–2027 forward cost applies to events
+2023–2026; It is a counterfactual bridge, not a rewriting of history. If T1 and T2
+differ, the most expensive distribution is used **per policy** (P1 for maker, P0 for
+taker).
+- Sample.** 40 T2, ≥20 symbol-days and 40 historical events give a screening,
+not a definitive proof. The tail is still thick and the projected p25 is negative. If
+the long-basis rate is <0.11/day, 365 days does not reach 40 episodes and the status is
+`incomplete`.
+- License.** The continuous capture of public data for internal research
+is not confirmed in writing; It is a precondition, not an assumption.
 
-## 15. Relación con la evidencia y qué significaría cada salida
+## 15. Relationship to evidence and what each output would mean
 
-- **`reopen_maker`:** el coste forward cae ≥10 pb y las compuertas pasan. La
-  línea se reabre para un piloto paper, no para producción. El resultado
-  histórico no se reescribe: se añade evidencia forward de que el proxy era
-  conservador. 75/8 se evalúa en un pre-registro separado; este experimento no
-  reabre la regla por sí solo.
-- **`reopen_taker`:** la ruta maker no pasa, pero la taker sí. Se reabre un
-  piloto taker; la conclusión sobre la cola maker es negativa.
-- **`confirmed_closed`:** el coste forward no mejora o la ejecución no es fiable.
-  La conclusión negativa se confirma con datos forward y la línea se cierra; no
-  se buscan variantes.
-- **`no_change`:** el coste mejora algo pero no lo suficiente. La línea sigue
-  cerrada, el proxy se mantiene y la pregunta sigue abierta. No se presenta como
-  validación.
-- **`incomplete`:** no hay muestra o no es transportable. No hay conclusión; no
-  se reabre ni se cierra por un resultado parcial.
+- `reopen_maker`:** the forward cost falls ≥10 bp and the gates pass. The
+line is reopened for a pilot paper, not for production. The historical result is not
+rewritten: forward evidence that the proxy was conservative is added. 75/8 is evaluated
+in a separate pre-registration; This experiment does not reopen the rule by itself.
+- `reopen_taker`:** the maker route does not pass, but the taker does. It reopens a
+taker pilot; the conclusion about the maker queue is negative.
+- `confirmed_closed`:** the forward cost does not improve or the execution is not reliable.
+The negative conclusion is confirmed with forward data and the line is closed; no
+variants are sought.
+- `no_change`:** the cost improves somewhat but not enough. The line continues
+closed, the proxy remains and the question remains open. It is not presented as
+validation.
+- `incomplete`:** there is no sample or it is not transportable. There is no conclusion; No
+is reopened or closed due to a partial result.
 
-## 16. Fuentes
+## 16. Sources
 
-- OKX API v5, order book `books`: snapshot de 400 niveles e incrementos cada 100
-  ms; `seqId`/`prevSeqId`. <https://www.okx.com/docs-v5/en>
-- OKX API v5, `trades`: `sz` en moneda base para spot y en contratos para
-  SWAP/FUTURES; `side` es el lado taker; `count` agrega matches.
-  <https://www.okx.com/docs-v5/en>
-- OKX, WebSocket port 8443 discontinuation: público desde 2026-10-31, solo 443.
-  <https://www.okx.com/docs-v5/log_en>
-  <https://www.okx.com/en-gb/help/okx-websocket-port-8443-discontinuation-announcement>
-- OKX, order book checksum deprecation: desde 2026-06-23 el campo vale 0; usar
-  secuencia.
-  <https://www.okx.com/help/okx-order-book-channels-checksum-field-deprecation>
-- OKX, límites de WebSocket: 480 subscribe/unsubscribe por conexión y hora; 3
-  conexiones por segundo por IP. <https://www.okx.com/docs-v5/en>
-- OKX Historical Data Terms y API Agreement 9.4: uso personal no comercial; no
-  redistribuir ni publicar.
-  <https://www.okx.com/help/historicaldata-terms-and-conditions>
-  <https://www.okx.com/en-us/help/okx-api-agreement>
-- Evidencia del proyecto:
-  [`basis-execution-2026-11-29.json`](evidence/basis-execution-2026-11-29.json),
-  [`basis-execution-book-2026-11-29.json`](evidence/basis-execution-book-2026-11-29.json),
-  [`okx-l2-source-2026-11-29.md`](studies/okx-l2-source-2026-11-29.md),
-  [`basis-execution-book-2026-11-29.md`](studies/basis-execution-book-2026-11-29.md),
-  [`basis-execution-2026-11-29.md`](studies/basis-execution-2026-11-29.md).
+- OKX API v5, order book `books`: snapshot of 400 levels and increments every 100
+ms; `seqId`/`prevSeqId`. <https://www.okx.com/docs-v5/en>
+- OKX API v5, `trades`: `sz` in base currency for spot and in contracts for
+SWAP/FUTURES; `side` is the taker side; `count` adds matches.
+<https://www.okx.com/docs-v5/en>
+- OKX, WebSocket port 8443 discontinuation: public since 2026-10-31, only 443.
+<https://www.okx.com/docs-v5/log_en>
+<https://www.okx.com/en-gb/help/okx-websocket-port-8443-discontinuation-announcement>
+- OKX, order book checksum deprecation: since 2026-06-23 the field is 0; wear
+sequence. <https://www.okx.com/help/okx-order-book-channels-checksum-field-deprecation>
+- OKX, WebSocket limits: 480 subscribe/unsubscribe per connection per hour; 3
+connections per second per IP. <https://www.okx.com/docs-v5/en>
+- OKX Historical Data Terms and API Agreement 9.4: personal non-commercial use; No
+redistribute or publish. <https://www.okx.com/help/historicaldata-terms-and-conditions>
+<https://www.okx.com/en-us/help/okx-api-agreement>
+- Project evidence:
+[`basis-execution-2026-11-29.json`](evidence/basis-execution-2026-11-29.json),
+[`basis-execution-book-2026-11-29.json`](evidence/basis-execution-book-2026-11-29.json),
+[`okx-l2-source-2026-11-29.md`](studies/okx-l2-source-2026-11-29.md),
+[`basis-execution-book-2026-11-29.md`](studies/basis-execution-book-2026-11-29.md),
+[`basis-execution-2026-11-29.md`](studies/basis-execution-2026-11-29.md).
 
-## 17. Qué no se hizo
+## 17. What was not done
 
-No se descargaron datos, no se abrió una conexión WebSocket, no se implementó el
-colector, no se compró ninguna licencia y no se envió ninguna orden. No se
-escribió en `data/lake`. Este documento es un pre-registro de diseño; la
-activación y la captura son pasos posteriores y separados.
+No data was downloaded, no WebSocket connection was opened, no collector was deployed,
+no license was purchased, and no command was sent. It was not written in `data/lake`.
+This document is a pre-registration of design; activation and capture are later and
+separate steps.

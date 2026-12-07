@@ -1,74 +1,72 @@
-# Pre-registro del walk-forward OOS
+# OOS walk-forward pre-registration
 
-Fecha: 2026-11-28. Estado: paper only, `live_enabled=false`.
-Commit base: `671d8c3`. El motor, el reporte y este pre-registro se incorporan en
-el commit de este estudio, posterior a la corrida; no existía un commit previo
-con el pre-registro.
+Date: 2026-11-28. Status: paper only, `live_enabled=false`. Base commit: `671d8c3`. The
+engine, the report and this pre-registration are incorporated in the commit of this
+study, after the run; There was no previous commit with the pre-registration.
 
-## Hipótesis
+## Hypothesis
 
-La selección de pares del gate actual, aplicada sólo con información de la IS y
-ejecutada con costes realistas, produce un PnL neto OOS positivo y superior a un
-benchmark nulo que conserva el mismo horizonte activo, reglas y costes
-(la enmienda de horizonte recorta ambos si el kill se activa).
+The pair selection of the current gate, applied only with information from the IS and
+executed with realistic costs, produces a positive OOS net PnL and higher than a null
+benchmark that preserves the same active horizon, rules and costs (the horizon amendment
+cuts both if the kill is activated).
 
-No se afirma edge si el OOS no supera a los nulos, si el IC bootstrap del Sharpe
-incluye cero o si el resultado desaparece con slippage estresado.
+No edge is asserted if the OOS does not outperform the nulls, if the Sharpe bootstrap IC
+includes zero, or if the result disappears with stressed slippage.
 
-## Diseño congelado antes de mirar OOS
+## Design frozen before looking at OOS
 
-- 41 ventanas: IS 180 días, OOS 30 días, paso 30 días, desde 2023-01-01.
-- La IS corre el `screen` con el gate y el universo actuales; no se cambian
-  umbrales, filtros ni la regla de listado/ADV en este estudio.
-- β se congela con los cierres diarios de la IS; μ y σ se congelan con el spread
-  horario de la IS. El z OOS usa esos parámetros sin reestimar.
-- Señal al cierre; fill al open de la barra siguiente. La variante de delay de
-  dos barras se reporta como sensibilidad, no como estrategia alternativa.
-- Una operación tiene cuatro fills taker (entrada y salida de dos patas).
-- Slippage lineal `alpha × notional / ADV`, con floor y cap de `config/costs.yaml`;
-  el estrés multiplica el slippage por 2.
-- Funding conservador: tasa adversa de `0.0001` por 8 h a cada pata. La variante
-  realizada usa la tasa del venue sólo si el intervalo entero está cubierto; si
-  no, vuelve al conservador. No se mezclan supuestos dentro de un intervalo.
-- Sizing dollar-neutral: 10 % del equity por pata, máximo 5 pares y presupuesto
-  de stop risk agregado de 500 USD.
-- Kill: 40 trades cerrados, 60 días OOS, drawdown máximo 1 000 USD y neto/costes
-  ≥ 2. La muestra mínima se evalúa antes de cualquier conclusión.
-- Nulo: 100 repeticiones de `random_pairs` (pares aleatorios entre candidatos,
-  señales reales) y 100 de `random_all` (pares, entradas y lados aleatorios, con
-  la probabilidad de entrada observada). Semilla 7; misma semilla debe reproducir
-  el mismo resultado bit a bit.
-- Bootstrap móvil por bloques de 10 días sobre retornos diarios; 1 000 repeticiones.
-- Benchmark: BTC buy-and-hold sobre el mismo tramo OOS, sin costes.
+- 41 windows: IS 180 days, OOS 30 days, step 30 days, from 2023-01-01.
+- The IS runs `screen` with the current gate and universe; they are not changed
+thresholds, filters or the listing/ADV rule in this study.
+- β freezes with daily IS closures; μ and σ freeze with the spread
+SI schedule. The z OOS uses those parameters without re-estimation.
+- Signal at closing; fill to the open of the next bar. The delay variant of
+two bars is reported as sensitivity, not as an alternative strategy.
+- An operation has four fills taker (two-legged entry and exit).
+- Linear slippage `alpha × notional / ADV`, with floor and cap of `config/costs.yaml`;
+Stress multiplies the slippage by 2.
+- Conservative funding: adverse rate of `0.0001` for 8 hours in each leg. The variant
+performed uses the venue rate only if the entire interval is covered; If not, return to
+the conservator. Assumptions are not mixed within an interval.
+- Sizing dollar-neutral: 10% of equity per leg, maximum 5 pairs and budget
+de stop risk agregado de 500 USD.
+- Kill: 40 closed trades, 60 OOS days, maximum drawdown 1,000 USD and net/costs
+≥ 2. The minimum sample is evaluated before any conclusion.
+- Null: 100 repetitions of `random_pairs` (random pairs between candidates,
+real signals) and 100 of `random_all` (random pairs, entries and sides, with the
+observed entry probability). Seed 7; same seed must reproduce the same result bit by
+bit.
+- Moving Bootstrap by 10-day blocks on daily returns; 1,000 repetitions.
+- Benchmark: BTC buy-and-hold on the same OOS tranche, without costs.
 
-## Trials y decisiones que no se tocan
+## Trials and decisions that are not touched
 
-No hay búsqueda de umbrales OOS. Se corre una especificación base, una de estrés
-de slippage, una de delay y una de funding realizado. El número de trials es 4;
-cualquier cambio posterior del gate o del universo requiere una nota de decisión
-separada y no puede presentarse como parte de este pre-registro.
+There is no search for OOS thresholds. A base specification, a slippage stress
+specification, a delay specification and a realized funding specification are run. The
+number of trials is 4; Any subsequent gate or universe changes require a separate
+decision note and cannot be submitted as part of this pre-registration.
 
 ## Criterio de lectura
 
-El resultado se reporta con la columna base y estrés, el percentil del nulo, el IC
-bootstrap y el veredicto de kill. Un neto positivo con muestra insuficiente, o que
-no supere a los nulos, se reporta como no concluyente. No se promueve ninguna
-variante a producción con este estudio.
+The result is reported with the base and stress column, the null percentile, the
+bootstrap CI and the kill verdict. A net positive with an insufficient sample, or that
+does not exceed nulls, is reported as inconclusive. No variants are promoted to
+production with this study.
 
-## Límites conocidos
+## Known limits
 
-- La historia de funding de OKX cubre sólo el tramo final; la mayor parte del OOS
-  usa el supuesto conservador. La cobertura y la tasa de break-even se reportan.
-- El stop y el time-stop se evalúan al cierre y se llenan al open siguiente; no
-  hay stop intrabar en esta primera corrida.
-- El universo son los 23 símbolos supervivientes del lake; no incluye símbolos
-  muertos ni un universo point-in-time completo.
-- El benchmark BTC no es una cartera operada ni paga costes.
+- OKX's funding story covers only the final stretch; most of the OOS
+use the conservative assumption. Coverage and break-even rate are reported.
+- The stop and time-stop are evaluated at the close and filled at the next open; no
+There is an intrabar stop in this first run.
+- The universe is the 23 surviving symbols of the lake; does not include symbols
+dead nor a complete point-in-time universe.
+- The BTC benchmark is not an operated portfolio nor does it pay costs.
 
 ## Enmienda de horizonte (2026-11-28)
 
-La corrida completa activó el kill en la ventana 0. Para no comparar 24 días de
-estrategia contra 41 ventanas de nulo/BTC, la comparación primaria se recorta al
-horizonte activo; ver `docs/decisions/walkforward-horizon-2026-11-28.md`. Las 41
-ventanas planificadas siguen en el reporte y no se cambió ningún umbral, el gate
-ni el universo.
+The full run triggered the kill on window 0. In order not to compare 24 days of strategy
+against 41 windows of null/BTC, the primary comparison is clipped to the active horizon;
+see `docs/decisions/walkforward-horizon-2026-11-28.md`. The 41 planned windows are still
+in the report and no threshold, gate or universe was changed.

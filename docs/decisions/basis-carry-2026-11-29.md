@@ -1,190 +1,181 @@
-# Basis y funding carry — evaluación y decisión
+# Basis and funding carry — evaluation and decision
 
-**Fecha:** 2026-11-29. **Modo:** paper, `live_enabled=false`. **Estado:** línea
-separada **pre-registrada y no activa**; no se abre capital, estrategia histórica
-ni ruta de órdenes.
+**Date:** 2026-11-29. **Mode:** paper, `live_enabled=false`. **Status:** separate line
+**pre-registered and not active**; no capital, historical strategy or order path is
+opened.
 
 ## Pregunta y veredicto
 
-¿Conviene abrir basis/funding carry como línea separada, sabiendo que la
-cobertura de funding es corta y que necesita su propio pre-registro?
+Is it advisable to open basis/funding carry as a separate line, knowing that the funding
+coverage is short and that it needs its own pre-registration?
 
-**Sí para una línea separada de investigación prospectiva; no para un backtest
-histórico ni para una estrategia operable.** Si «abrir» significa asignar
-capital o promover una estrategia, la respuesta es **no** con la evidencia
-actual. Si significa estudiar el carry con reglas congeladas y recolección hacia
-adelante, la respuesta es **sí**, en paper y con el pre-registro
+**Yes for a separate line of prospective research; not for a historical backtest nor for
+a tradable strategy.** If “open” means allocating capital or promoting a strategy, the
+answer is **no** with the current evidence. If it means studying carry with frozen rules
+and forward collection, the answer is **yes**, in paper and with pre-registration
 [`docs/preregistration-basis-carry.md`](../preregistration-basis-carry.md).
 
-La razón es doble: el basis por sí solo no cubre los costes, y el funding
-realizado solo existe para 89 días de OKX (2 ventanas OOS completas de 41). Eso
-alcanza para justificar una observación prospectiva, no para afirmar edge.
+The reason is twofold: the basis alone does not cover the costs, and the funding made
+only exists for 89 days of OKX (2 full OOS windows out of 41). That is enough to justify
+a prospective observation, not to affirm edge.
 
 ## Cobertura de funding
 
-Medición sobre `data/lake/okx/perp/*/funding.parquet` al 2026-11-29:
+Measurement on `data/lake/okx/perp/*/funding.parquet` at 2026-11-29:
 
 | Hecho | Valor |
 |---|---:|
-| Series OKX con funding | 23 |
+| OKX Series with funding | 23 |
 | Ventana | 2026-08-31 04:00 a 2026-11-28 16:00 UTC |
-| Días | 89,5 en total; 89,3 en las series de 8 h |
+| Days | 89.5 total; 89.3 in the 8-hour series |
 | Contratos 8 h | 20 series × 269 pagos = 5.380 |
 | Contratos 4 h | 3 series (POL, SEI, TIA) × 538 pagos = 1.614 |
-| Series con tasa media positiva | 17/23 |
+| Series with positive average rate | 17/23 |
 | Tasa anualizada mediana | 2,3 % |
 | Tasa anualizada media | 1,1 % |
 | Rango anualizado | −20,0 % (TRX) a +6,2 % (UNI) |
 | Gate BTC, control | 2026-06-02 a 2026-11-28, 179 d, 4,0 % anualizado, 83 % positivo |
 
-En las 41 ventanas OOS del diseño, **2 tienen funding completo, 1 parcial y 38
-ninguno**; en las IS, **0 completa, 2 parcial y 39 ninguna**. Gate solo cubre
-BTC. No hay funding OKX antes de 2026-08-31 —tampoco en enero–agosto de 2026—:
-cualquier número anterior sería un supuesto, no evidencia histórica.
+In the 41 OOS windows of the design, **2 have full funding, 1 partial and 38 none**; in
+the SIs, **0 complete, 2 partial and 39 none**. Gate only covers BTC. There is no OKX
+funding before 2026-08-31—nor in January–August 2026—: any previous number would be an
+assumption, not historical evidence.
 
-La persistencia del signo es alta (0,65–0,84 entre pagos consecutivos; AR(1)
-0,29–0,67), pero el régimen cambia: en los últimos 30 días, 11 de 23 series
-tienen tasa media negativa. Eso permite una regla prospectiva, no una
-extrapolación de los 89 días.
+The persistence of the sign is high (0.65–0.84 between consecutive payments; AR(1)
+0.29–0.67), but the regime changes: in the last 30 days, 11 of 23 series have a negative
+average rate. That allows for a prospective rule, not an extrapolation of the 89 days.
 
-## Basis solo: no cubre costes
+## Basis only: does not cover costs
 
-Basis diario `perp/spot − 1` en OKX, 2023-01-01 a 2026-11-28, 23 símbolos:
+Daily basis `perp/spot − 1` on OKX, 2023-01-01 to 2026-11-28, 23 symbols:
 
-| Métrica | Promedio por símbolo | Pooled (30.317 días) |
+| Metric | Average per symbol | Pooled (30,317 days) |
 |---|---:|---:|
 | Media | −3,70 pb | −3,23 pb |
 | Mediana | −3,29 pb | −2,63 pb |
 | Amplitud media absoluta | 5,66 pb | 5,25 pb |
-| Desvío estándar | 6,32 pb | 6,77 pb |
-| Días con basis positivo | 27 % | 28,2 % |
+| Standard deviation | 6.32 bp | 6.77 bp |
+| Days with positive basis | 27% | 28.2% |
 | Half-life AR(1) mediana | 1,16 d | — |
 
-El ida y vuelta taker es **30 pb de fees** (spot 10 pb por lado, perp 5 pb por
-lado) **más 4 pb de slippage mínimo**, 34 pb. La amplitud media del basis es
-~5,3 pb y su half-life es de un día: un trade de convergencia tendría que capturar
-más de seis veces la señal media solo para empatar. **La regla incondicional de
-estar siempre en basis no cubre costes.** No se probaron reglas de colas o
-dislocaciones grandes en esta evaluación, así que no se declara que todo basis
-esté descartado. Un estudio separado las probó después: las colas diarias
-tampoco cubren los 34 pb y las dislocaciones horarias con salida fija no dieron
-una regla robusta. La celda de 50 pb/8 h es post-hoc y su media positiva no es
-confirmación. Una salida por banda (±10 pb) o tope de 24 h deja mediana agregada positiva
-en el holdout y con coste estresado, pero el contraste pareado por entrada tiene
-mediana 0,0 pb, el lado bajo (33 de 35 eventos) queda en 0,0 pb, el lado alto
-tiene 3 eventos (la fija 50/8 tiene los mismos 3 con mediana +37,32 pb, mejor
-que +23,31 pb de la banda), acierta el 51,4 % y depende de cinco eventos. La
-mediana deja solo +8,17 pb sobre 34 pb. La revisión de ejecución no demuestra
-que el floor de 4 pb sea un coste real: la mediana de la razón spot/perp por
-evento es 14,5 % (cociente de medianas 10,8 %), 18/43 eventos tienen tick >1 pb
-y el modelo con ADV por pata da 4,63 pb a $2k y 37,36 pb a $25k; 33/43 quedan
-fuera de un filtro trailing de ADV con el proxy y no hay L2.
-Las celdas de 75 pb tienen mediana más alta, pero casi todo su resultado es del
-lado bajo con *borrow*. **No se pre-registra**: la línea de colas se cierra como hipótesis
-operable y el estudio queda como evidencia negativa. La referencia de reapertura
-es 75/8 (17 eventos, equilibrio 80,77 pb), condicionada a datos de ejecución; no
-es un candidato actual y el cierre no es permanente. Ver
-[basis en colas y dislocaciones](../studies/basis-tails-2026-11-29.md).
-El basis se conserva como métrica de riesgo del carry, no como fuente de PnL
-principal.
+The round trip taker is **30 bp of fees** (spot 10 bp per side, perp 5 bp per side)
+**plus 4 bp of minimum slippage**, 34 bp. The average amplitude of the basis is ~5.3 bps
+and its half-life is one day: a convergence trade would have to capture more than six
+times the average signal just to tie. **The unconditional rule of always being on basis
+does not cover costs.** No queue rules or large dislocations were tested in this
+evaluation, so it is not declared that all basis is out of the question. A separate
+study tested them later: the daily queues also do not cover 34 bp and the hourly offsets
+with fixed output did not give a robust rule. The 50 bp/8 h cell is post-hoc and its
+positive mean is not confirmation. An exit per band (±10 bp) or 24 h cap leaves the
+aggregate median positive in the holdout and with stressed cost, but the paired contrast
+per entry has a median of 0.0 bp, the low side (33 of 35 events) remains at 0.0 bp, the
+high side has 3 events (the fixed 50/8 has the same 3 with median +37.32 bp, better than
++23.31 bp of the band), It is 51.4% correct and depends on five events. The median
+leaves only +8.17 bps over 34 bps. The execution review does not demonstrate that the 4
+bp floor is a real cost: the median spot/perp ratio per event is 14.5% (ratio of medians
+10.8%), 18/43 events have a tick >1 bp and the model with ADV per leg gives 4.63 bp at
+$2k and 37.36 bp at $25k; 33/43 are left out of an ADV trailing filter with the proxy
+and there is no L2. The 75 bp cells have a higher median, but almost all of their
+results are on the low side with *borrow*. **Not pre-registered**: the queue line is
+closed as an operable hypothesis and the study remains as negative evidence. The
+reopening reference is 75/8 (17 events, balance 80.77 bp), conditional on execution
+data; is not a current candidate and the closure is not permanent. See [basics on tails
+and dislocations](../studies/basis-tails-2026-11-29.md). Basis is retained as a carry
+risk metric, not as a primary PnL source.
 
-## Carry estático de los 89 días
+## Static carry of the 89 days
 
-Ejercicio descriptivo, no estrategia: long spot / short perp con el mismo
-notional en las 23 series, desde el inicio de la cobertura hasta el 2026-11-28,
-sin selección ni rebalanceo. PnL de basis = `basis_entrada − basis_salida`
-(short basis); el funding positivo lo cobra el perp corto. La ventana común
-empieza a las 08:00 UTC para todas las series; el pago de funding de las 08:00
-no se cuenta porque la posición se abre a ese cierre.
+Descriptive exercise, not strategy: long spot / short perp with the same notional in the
+23 series, from the beginning of coverage until 2026-11-28, without selection or
+rebalancing. basis PnL = `basis_entrada − basis_salida` (short basis); The positive
+funding is collected by the short perp. The common window starts at 08:00 UTC for all
+series; The 08:00 funding payment is not counted because the position is opened at that
+close.
 
 | Componente | Media | Mediana | Positivos |
 |---|---:|---:|---:|
 | Basis | −0,028 % | −0,012 % | 6/23 |
 | Funding | +0,227 % | +0,559 % | 17/23 |
 | Bruto | +0,198 % | +0,586 % | 16/23 |
-| Neto con 34 pb | **−0,142 %** | **+0,246 %** | 13/23 |
-| Neto con 38 pb (estrés) | −0,182 % | +0,206 % | 13/23 |
+| Net with 34 bp | **−0.142 %** | **+0.246 %** | 13/23 |
+| Net with 38 bp (stress) | −0.182% | +0.206% | 13/23 |
 
-La cola negativa está en TRX (−5,41 % bruto), ATOM (−1,51 %), POL (−1,39 %) y
-TIA (−0,26 %); los positivos van de BCH (+0,41 %) a UNI (+1,45 %). La media neta
-es negativa y la mediana apenas positiva: **no hay evidencia de edge neto**. Los
-89 días son un régimen, no una muestra OOS.
+The negative tail is in TRX (−5.41% gross), ATOM (−1.51%), POL (−1.39%) and TIA
+(−0.26%); the positives range from BCH (+0.41%) to UNI (+1.45%). The net mean is
+negative and the median is barely positive: **there is no evidence of a net edge**. The
+89 days are a regimen, not an OOS sample.
 
 ## Lectura
 
-1. **El funding es el único candidato económico.** El basis es demasiado chico
-   frente al costo; el carry vive de la tasa de funding y de su persistencia.
-2. **La cobertura impide un backtest histórico.** Con 2/41 ventanas completas,
-   cualquier Sharpe de funding anterior a 2026-08-31 sería inventado. El modelo conservador
-   del walk-forward no sirve para afirmar un edge de carry: mide el costo de no
-   tener dato.
-3. **El resultado reciente no justifica capital.** Neto medio negativo (−0,14 %)
-   y mediana de +0,25 % en 89 días no compensan el riesgo de basis, funding
-   negativo y concentración.
-4. **Sí justifica una línea separada de observación.** Es una economía distinta
-   de los pares (basis, funding, dos patas spot/perp), con riesgos y datos
-   propios; mezclarla con la selección de pares contaminaría ambas. El
-   pre-registro limita la búsqueda: la cohorte valida prospectivamente una regla
-   post-hoc, no es una confirmación ciega.
+1. 1. **Funding is the only economic candidate.** The basis is too small
+versus cost; The carry lives off the funding rate and its persistence.
+2. 2. **Cover prevents a historical backtest.** With 2/41 complete windows,
+any funding Sharpe prior to 2026-08-31 would be invented. The conservative walk-forward
+model does not serve to affirm a carry edge: it measures the cost of not having data.
+3. 3. **The recent result does not justify capital.** Negative average net (−0.14%)
+and median of +0.25% in 89 days do not compensate for the risk of basis, negative
+funding and concentration.
+4. 4. **It does justify a separate line of observation.** It is a different economy
+of the pairs (basis, funding, two legs spot/perp), with risks and own data; mixing it
+with pair selection would contaminate both. Pre-registration limits the search: the
+cohort prospectively validates a post-hoc rule, it is not a blind confirmation.
 
-## Decisión
+## Decision
 
-- **No** se abre un backtest histórico de funding ni se usa el modelo
-  conservador como si fuera realizado.
-- **No** se abre una estrategia de basis incondicional: no pasa el hurdle de
-  costes. Las colas diarias tampoco lo pasan. En dislocaciones horarias, la
-  salida fija solo muestra una media positiva en una celda post-hoc (50 pb/8 h);
-  la salida por banda deja mediana agregada positiva en el holdout, pero el
-  contraste pareado por entrada no muestra mejora típica, se apoya en 3 eventos
-  del lado alto, el lado bajo queda en 0,0 pb y la media depende de outliers; sin
-  confirmación. El estudio separado documenta el detalle y cierra la línea: no
-  se pre-registra ninguna celda de dislocación; 75/8 queda solo como referencia
-  de reapertura condicionada a datos de ejecución.
-- **Sí** se deja una línea separada **pre-registrada, prospectiva, paper y sin
-  capital** (la de carry; la de colas se cierra). No está activa: la primera observación válida empieza cuando exista
-  el colector y se registre la activación con el hash del pre-registro; los 89
-  días quedan como diagnóstico y no cuentan como OOS.
-- La línea se cierra si no cumple los criterios del pre-registro; no se tunea ni
-  se mezcla con el walk-forward de pares.
+- A historical funding backtest is not opened nor is the model used
+conservative as if it were realized.
+- No** an unconditional basis strategy is opened: it does not pass the hurdle of
+costs. The daily queues don't pass it either. In hourly dislocations, the fixed output
+only shows a positive mean in a post-hoc cell (50 bp/8 h); the exit by band leaves a
+positive aggregate median in the holdout, but the paired contrast by entry does not show
+typical improvement, it is based on 3 events on the high side, the low side remains at
+0.0 bp and the average depends on outliers; without confirmation. The separate study
+documents the detail and closes the line: no dislocation cell is pre-registered; 75/8
+remains only as a reference for reopening conditional on execution data.
+- Yes** a separate line is left **pre-registered, prospective, paper and without
+capital** (the carry one; the tail one closes). Not active: the first valid observation
+begins when the collector exists and the activation is recorded with the
+pre-registration hash; The 89 days remain as a diagnosis and do not count as OOS.
+- The line is closed if it does not meet the pre-registration criteria; it doesn't even tune
+is mixed with the walk-forward of pairs.
 
-## Qué no se hace
+## What is not done
 
-- No se usa funding sintético ni se rellena un hueco con la tasa conservadora
-  para presentarlo como realizado.
-- El umbral de funding se deriva del hurdle de costes, no de una búsqueda sobre
-  los 89 días. El stop de basis es un control de riesgo fijo, no un parámetro de
-  coste. El tramo observado no se usa para elegir la variante.
-- No se agrega una segunda estrategia al walk-forward de pares ni se comparte
-  capital, kill ni ledger con él.
-- La tabla de basis usa los 23 símbolos que sobreviven en el lake actual, no un
-  universo point-in-time; el signo negativo no cambia, pero el nivel no es
-  representativo de todo el período.
-- No se promueve a paper operativo ni a producción: `live_enabled=false`.
+- Synthetic funding is not used nor a gap is filled with the conservative rate
+to present it as done.
+- The funding threshold is derived from the cost hurdle, not from a search on
+the 89 days. The basis stop is a fixed risk control, not a cost parameter. The observed
+section is not used to choose the variant.
+- A second strategy is not added to the peer walk-forward or shared
+capital, kill or ledger with it.
+- The basis table uses the 23 symbols that survive in the current lake, not a
+point-in-time universe; the negative sign does not change, but the level is not
+representative of the entire period.
+- You are not promoted to operational paper or production: `live_enabled=false`.
 
-## Reproducción de la medición
+## Measurement playback
 
-Los números salen de los Parquet del lake, sin descargas nuevas:
+The numbers come from the Parquet lake, without new downloads:
 
-- Precios: `data/lake/okx/{spot,perp}/<symbol>/1h.parquet`, cierres alineados por
-  `open_ts`; basis en pb = `(perp/spot − 1) × 10.000`, muestra diaria a las 00:00
-  UTC.
-- Funding: `data/lake/okx/perp/<symbol>/funding.parquet`, `rate` por pago y
-  `funding_ts`; la anualización usa el intervalo observado (8 h o 4 h), no un
-  supuesto fijo.
-- Carry: ventana `[2026-08-31 08:00, 2026-11-28 16:00)` UTC, con la última marca
-  a las 15:00; coste 30 pb de fees + 4 pb de slippage mínimo; estrés 38 pb. No
-  incluye borrow (spot largo) ni financing de capital.
+- Prices: `data/lake/okx/{spot,perp}/<symbol>/1h.parquet`, closings aligned by
+`open_ts`; basis in pb = `(perp/spot − 1) × 10.000`, daily sample at 00:00 UTC.
+- Funding: `data/lake/okx/perp/<symbol>/funding.parquet`, `rate` for payment and
+`funding_ts`; annualization uses the observed interval (8 h or 4 h), not a fixed
+assumption.
+- Carry: `[2026-08-31 08:00, 2026-11-28 16:00)` UTC window, with the last mark
+at 15:00; cost 30 bp of fees + 4 bp of minimum slippage; stress 38 bp. Does not include
+borrowing (long spot) or capital financing.
 
-El detalle operativo y las reglas congeladas están en el pre-registro. Este
-documento decide **si** se abre la línea; el colector paper vive en
-`src/pares/carry.py` y no activa la cohorte por sí solo.
+The operational detail and frozen rules are in the pre-registration. This document
+decides **if** the line is opened; the paper collector lives in `src/pares/carry.py` and
+does not activate the cohort on its own.
 
 ```bash
 ./.tools/uv run python tools/basis_carry_probe.py \
   --json docs/evidence/basis-carry-2026-11-29.json
 ```
 
-El probe es de solo lectura: no descarga datos, no escribe en el lake y no envía
-órdenes. El JSON es la evidencia canónica (`run_id`, hashes de inputs, config y
-pre-registro): [evidencia](../evidence/basis-carry-2026-11-29.json). Las tablas de
-este documento son un resumen.
+The probe is read-only: it does not download data, it does not write to the lake and it
+does not send orders. The JSON is the canonical evidence (`run_id`, inputs, config and
+pre-registration hashes): [evidencia](../evidence/basis-carry-2026-11-29.json). The
+tables in this document are a summary.

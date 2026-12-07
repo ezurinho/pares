@@ -1,189 +1,184 @@
 # Pre-registro — carry spot/perp prospectivo
 
-**ID:** `carry-spot-perp-okx-2026-11-29`
-**Estado:** `preregistered`; cerrado para lectura, pendiente de colector y **sin
-activar**. No hay cohorte abierta ni observaciones: `docs/evidence/carry-activation.json`
-todavía no existe. **Fecha:**
-2026-11-29. **Modo:** paper, `live_enabled=false`.
-**Relación con el proyecto:** línea separada de la selección de pares. No
-comparte capital, kill, ledger ni pre-registro con el walk-forward de pares.
-**Evaluación que justifica abrirlo:** [decisión](decisions/basis-carry-2026-11-29.md).
+**ID:** `carry-spot-perp-okx-2026-11-29` **Status:** `preregistered`; closed for
+reading, collector pending and **not activated**. There is no open cohort or
+observations: `docs/evidence/carry-activation.json` does not exist yet. **Date:**
+2026-11-29. **Mode:** paper, `live_enabled=false`. **Relation to the project:** separate
+line from peer selection. It does not share capital, kill, ledger or pre-registration
+with peer walk-forward. **Evaluation that justifies opening it:**
+[decision](decisions/basis-carry-2026-11-29.md).
 
-**Naturaleza:** pre-registro **no ciego**. El tramo de 89 días ya fue observado
-para decidir si la línea merece abrirse; las reglas se congelan para la cohorte
-futura y no se presentan como validación de ese tramo. El umbral de funding se
-deriva del hurdle de costes, no de una búsqueda sobre los 89 días.
+**Nature:** pre-registration **non-blind**. The 89-day stretch has already been observed
+to decide if the line deserves to open; the rules are frozen for the future cohort and
+are not presented as validation for that tranche. The funding threshold is derived from
+the cost hurdle, not from a search over 89 days.
 
-## Hipótesis
+## Hypothesis
 
-Una regla simple que mantiene long spot / short perp en los contratos con funding
-positivo persistente, cobrando el funding realizado y pagando costes taker,
-produce PnL neto positivo en una cohorte prospectiva de 180 días. La hipótesis
-nula es que el PnL neto es ≤ 0 después de costes y que el resultado se explica
-por el régimen de funding de una sola ventana.
+A simple rule that maintains long spot/short perp on contracts with persistent positive
+funding, collecting the realized funding and paying taker costs, produces positive net
+PnL in a 180-day prospective cohort. The null hypothesis is that the net PnL is ≤ 0
+after costs and that the result is explained by the single-window funding regime.
 
-No se afirma edge por el ejercicio descriptivo de los 89 días previos: ese tramo
-es diagnóstico y queda fuera de la cohorte. No se usa funding sintético.
+Edge is not stated due to the descriptive exercise of the previous 89 days: that section
+is diagnostic and is outside the cohort. Synthetic funding is not used.
 
-## Por qué es una línea separada
+## Why is it a separate line
 
-El carry tiene dos patas spot/perp, exposiciones de basis y funding, y un riesgo
-de financiamiento distinto del arbitraje estadístico entre dos perps. Mezclarlo
-con la selección de pares cambiaría el universo, el kill y la lectura del
-walk-forward. Esta línea se evalúa sola y no promueve nada a producción.
+The carry has two spot/perp legs, basis and funding exposures, and a financing risk
+different from the statistical arbitrage between two perps. Mixing it with pair
+selection would change the universe, the kill and the walk-forward reading. This line is
+evaluated alone and does not promote anything to production.
 
 ## Datos y cobertura
 
-- Precios OKX spot y perp de 1 h; funding OKX realizado por contrato.
-- **Regla de cobertura:** una posición solo se abre si en los últimos 30 días al
-  menos 95 % de los pagos esperados del contrato están presentes y el intervalo
-  (4 h u 8 h) es conocido. Si falta un pago durante la tenencia, la posición se
-  marca `coverage_gap` y se cierra al siguiente open; no se interpola ni se
-  sustituye por la tasa conservadora.
-- El tramo histórico 2026-08-31 a 2026-11-28 (23 series, 89 días) es
-  diagnóstico y **no** se usa como OOS. Gate BTC (179 días) es solo un control
-  de que la tasa existe en otra fuente, no un segundo universo.
-- La cohorte empieza en el primer lunes 00:00 UTC con el colector corriendo y
-  este pre-registro congelado. No se rellenan fechas anteriores.
+- OKX spot and 1h perp prices; OKX funding carried out by contract.
+- Hedge rule:** a position is only opened if in the last 30 days at
+At least 95% of the expected contract payments are present and the interval (4 h or 8 h)
+is known. If a payment is missed during the holding, the position is marked
+`coverage_gap` and is closed at the next open; It is not interpolated or replaced by the
+conservative rate.
+- The historical section from 2026-08-31 to 2026-11-28 (23 series, 89 days) is
+diagnostic and **not** used as OOS. Gate BTC (179 days) is just a check that the rate
+exists in another source, not a second universe.
+- The cohort starts on the first Monday 00:00 UTC with the collector running and
+this frozen pre-registration. Previous dates are not filled in.
 
-## Activación verificable
+## Verifiable activation
 
-El estado pasa de `preregistered` a `active` solo cuando exista
-`docs/evidence/carry-activation.json` con:
+The state changes from `preregistered` to `active` only when
+`docs/evidence/carry-activation.json` exists with:
 
-- `preregistration_sha256`: SHA-256 de este archivo antes de la primera marca;
+- `preregistration_sha256`: SHA-256 of this file before the first mark;
 - `activated_at`, `commit`, `collector_run_id` y `first_data_ts`;
-- `observations_before_activation: 0` y la lista de series/intervalos cubiertos.
+- `observations_before_activation: 0` and the list of series/intervals covered.
 
-No se acepta ninguna marca anterior a `first_data_ts`. Si el colector cambia una
-regla, se cierra esta cohorte y se abre un pre-registro nuevo; no se edita este
-archivo después de activar.
+Any brand older than `first_data_ts` is not accepted. If the collector changes a rule,
+this cohort is closed and a new pre-registration is opened; This file is not edited
+after activating.
 
-## Contrato mínimo del colector
+## Minimum collector contract
 
-El colector debe escribir, como mínimo, un JSONL diario a las 00:00 UTC con:
-`ts`, `symbol`, `spot_close`, `perp_close`, `basis_bp`, `funding_expected`,
-`funding_actual`, `coverage_ok`, `position_id` y `event`. Las barras faltantes se
-marcan; no se interpolan precios ni funding. Un `coverage_ok=false` impide abrir
-una posición y obliga a cerrar al siguiente open si ya existe. El colector no
-ejecuta órdenes ni usa credenciales.
+The collector must write at least one JSONL daily at 00:00 UTC with: `ts`, `symbol`,
+`spot_close`, `perp_close`, `basis_bp`, `funding_expected`, Missing bars are marked;
+Prices and funding are not interpolated. An `coverage_ok=false` prevents opening a
+position and forces the next open to close if it already exists. The collector does not
+execute commands or use credentials.
 
 ## Universo
 
-En cada revisión semanal, un símbolo es elegible si:
+In each weekly review, a symbol is eligible if:
 
-1. tiene spot y perp en OKX;
-2. listado ≥365 días y ADV 30 d del perp ≥25 M USD (la misma regla del proyecto);
-3. tiene ≥95 % de los pagos de funding esperados en los últimos 30 días;
-4. el intervalo de funding es 4 h u 8 h y está observado, no inferido del
-   default de `instruments`.
+1. 1. has spot and perp on OKX;
+2. 2. listing ≥365 days and ADV 30 d of perp ≥25 M USD (same project rule);
+3. 3. has ≥95% of expected funding payments in the last 30 days;
+4. 4. the funding interval is 4 hours or 8 hours and is observed, not inferred from
+default de `instruments`.
 
-Se usan como máximo 5 símbolos. No se agregan símbolos muertos ni un universo
-point-in-time que no esté en el lake.
+A maximum of 5 symbols are used. No dead symbols or a point-in-time universe that is not
+in the lake is added.
 
-## Señal y ejecución
+## Signal and execution
 
-Revisión semanal, lunes 00:00 UTC. Para cada elegible se calcula la mediana de
-los últimos 7 días de funding **normalizada a 8 h**:
+Weekly review, Monday 00:00 UTC. For each eligible, the median of the last 7 days of
+funding **normalized to 8 hours** is calculated:
 
 `r_8h = rate × 8 / intervalo_h`.
 
-Entra long spot / short perp en los 5 símbolos con `mediana_7d(r_8h) > 0,0001`
-(1 pb por 8 h, ≈10,95 % anualizado) y mayor mediana. Si hay menos de 5, entra
-menos. La entrada es al open de la barra siguiente; nunca al close de la señal.
+Enter long spot / short perp on all 5 symbols with `mediana_7d(r_8h) > 0,0001` (1bp per
+8h, ≈10.95% annualized) and higher median. If there are less than 5, less enters. Entry
+is to the open of the next bar; never close the signal.
 
-- Tamaño: 2.000 USD por pata y símbolo; máximo 5 símbolos (10.000 USD spot y
-  10.000 USD perp, sobre 20.000 USD de equity). Dollar-neutral por símbolo.
-- Salida: revisión semanal; sale si la mediana 7 d cae a ≤0 o al cumplir 30 días
-  de tenencia, al open siguiente. Si los 30 días vencen antes de una revisión,
-  sale en la primera barra horaria después del vencimiento, al open.
-- Stop de basis: se marca al cierre diario de 00:00 UTC; si el basis sube 100 pb
-  desde la entrada (el perp se encarece frente al spot), cierra al open de la
-  barra siguiente. Si falta la barra de marca, no se inventa el precio: se usa la
-  última marca válida y se reporta el hueco. Es un control de riesgo fijo, no un
-  parámetro a optimizar.
-- Reentrada: tras un stop de basis, el símbolo queda fuera 7 días y no vuelve
-  antes de la revisión semanal siguiente. Tras una salida normal, puede volver en
-  la siguiente revisión si cumple la señal.
-- No hay stop de precio ni tiempo discrecional fuera de esas reglas.
+- Size: 2,000 USD per leg and symbol; maximum 5 symbols (10,000 USD spot and
+10,000 USD perp, over 20,000 USD of equity). Dollar-neutral per symbol.
+- Output: weekly review; exits if the median 7 d falls to ≤0 or after 30 days
+of tenure, to the following open. If the 30 days expire before a review, it appears in
+the first time bar after the expiration, at open.
+- Basis Stop: marked at the daily close of 00:00 UTC; if the basis rises 100 bp
+from the entry (the perp becomes more expensive compared to the spot), closes at the
+open of the next bar. If the mark bar is missing, the price is not invented: the last
+valid mark is used and the gap is reported. It is a fixed risk control, not a parameter
+to optimize.
+- Re-entry: after a basis stop, the symbol is out for 7 days and does not return
+before the next weekly review. After a normal exit, you can return at the next checkup
+if you comply with the signal.
+- There is no price stop or discretionary time outside of those rules.
 
 ## Costes
 
-- Fees taker: spot 10 pb por lado; perp 5 pb por lado; cuatro fills por
-  operación (entrada y salida de dos patas).
-- Slippage: modelo lineal `alpha × notional / ADV`, con `alpha = 0,15`, floor
-  1 pb por fill y cap 50 pb por fill; estrés ×2. Son los valores de
-  `config/costs.yaml` y se congelan en la activación; si cambian, la cohorte se
-  cierra y se abre un pre-registro nuevo.
-- Funding realizado con convención estándar: el perp corto cobra tasa positiva y
-  paga tasa negativa. No se usa borrow (la pata spot es larga) ni se financia el
-  capital.
+- Fees taker: spot 10 bp per side; perp 5 sc per side; four fills per
+operation (two-legged entry and exit).
+- Slippage: linear model `alpha × notional / ADV`, with `alpha = 0,15`, floor
+1 sc per fill and cap 50 sc per fill; stress ×2. They are the values ​​of
+`config/costs.yaml` and are frozen on activation; If they change, the cohort is closed
+and a new pre-registration is opened.
+- Funding carried out with standard convention: the short perp charges a positive rate and
+pay negative rate. Borrowing is not used (the spot leg is long) nor is capital financed.
 
-## Métricas y decisión
+## Metrics and decision
 
-Se reportan PnL neto, retorno sobre capital bruto, funding capturado, PnL de
-basis, costes, MaxDD, cobertura por posición y resultados por mes. `MaxDD` es
-mark-to-market diario a las 00:00 UTC sobre 20.000 USD de capital bruto. La
-decisión se toma a los 180 días o 6 cohortes mensuales, lo que ocurra después.
-Si el drawdown marcado alcanza 5 % en cualquier día, se cierra todo al open
-siguiente, no se reabre y la cohorte termina como `closed_maxdd` (fallo).
+Net PnL, return on gross capital, captured funding, basis PnL, costs, MaxDD, coverage
+per position and results per month are reported. `MaxDD` is daily mark-to-market at
+00:00 UTC on $20,000 of gross capital. The decision is made after 180 days or 6 monthly
+cohorts, whichever occurs later. If the marked drawdown reaches 5% on any day,
+everything is closed at the next open, it is not reopened and the cohort ends as
+`closed_maxdd` (failure).
 
-**Controles obligatorios**, con los mismos costes y timing, pero **forzando la
-posición** en los 5 elegibles aunque su funding sea ≤0 (el filtro de señal es el
-tratamiento que se quiere medir):
+**Mandatory controls**, with the same costs and timing, but **forcing the position** in
+the 5 eligible even if their funding is ≤0 (the signal filter is the treatment that we
+want to measure):
 
-- carry equal-weight de los 5 símbolos elegibles con mayor ADV (sin ranking de
-  funding);
-- 100 selecciones aleatorias de 5 elegibles, semilla 7, reportando la
-  distribución del PnL neto;
-- efectivo 0 % como referencia de capital no invertido.
+- carry equal-weight of the 5 eligible symbols with the highest ADV (without ranking of
+funding);
+- 100 random selections of 5 eligible, seed 7, reporting the
+distribution of net PnL;
+- 0% cash as a reference for uninvested capital.
 
-La regla solo puede continuar si su PnL neto supera el percentil 95 de las 100
-selecciones aleatorias y no es inferior al carry equal-weight de los 5 mayores
-por ADV. Un resultado positivo que no supere esos controles es régimen, no
-selección. Los benchmarks se reportan siempre, aunque la regla falle.
+The rule can only continue if your net PnL exceeds the 95th percentile of the 100 random
+selections and is not lower than the carry equal-weight of the top 5 by ADV. A positive
+result that does not pass these controls is a regime, not selection. Benchmarks are
+always reported, even if the rule fails.
 
-**Continuar** solo si se cumplen todas:
+**Continue** only if all are met:
 
-1. PnL neto base > 0 y PnL neto con slippage estresado > 0;
-2. cobertura de funding ≥95 % de los pagos esperados en las posiciones;
-3. MaxDD ≤5 % del capital bruto;
-4. al menos 4 de 6 meses con PnL neto positivo;
-5. ningún símbolo concentra >50 % del PnL neto.
-6. supera el percentil 95 de las 100 selecciones aleatorias y no es inferior al
-   carry equal-weight de los 5 mayores por ADV.
+1. 1. Base net PnL > 0 and stressed slippage net PnL > 0;
+2. 2. funding coverage ≥95% of the expected payments in the positions;
+3. 3. MaxDD ≤5% of gross capital;
+4. 4. at least 4 of 6 months with net positive PnL;
+5. 5. no symbol concentrates >50% of the net PnL.
+6. 6. exceeds the 95th percentile of the 100 random selections and is not lower than the
+carry equal-weight of the 5 largest by ADV.
 
-Si falla cualquiera, la línea se cierra y se documenta. Si hay <120 días válidos
-por falta de cobertura, el estado es `incomplete`, no `continue`. No se alarga
-por resultados ni se cambia el umbral, el universo o el stop después de mirar la
-cohorte; una variante exige un pre-registro nuevo.
+If either fails, the line is closed and documented. If there are <120 valid gap days,
+the status is `incomplete`, not `continue`. It is not lengthened by results nor is the
+threshold, universe or stop changed after looking at the cohort; one variant requires a
+new pre-registration.
 
 ## Trials y archivo
 
-Una especificación base y una de estrés de slippage: **2 trials**. Los controles
-aleatorios son benchmarks, no trials de estrategia. No hay barrido de umbrales,
-semillas, ventanas ni símbolos. El colector debe guardar `run_id`,
-commit, hashes de configuración y datos, cobertura y una entrada en
-`docs/evidence/runs.jsonl` cuando exista. Este pre-registro no crea una corrida
-ni modifica `runs.jsonl`.
+A base specification and a slippage stress specification: **2 trials**. Random controls
+are benchmarks, not strategy trials. There is no sweep of thresholds, seeds, windows or
+symbols. The collector must save `run_id`, commit, configuration and data hashes,
+coverage, and an entry in `docs/evidence/runs.jsonl` when it exists. This
+pre-registration does not create a run or modify `runs.jsonl`.
 
-## Límites
+## Limits
 
-- Cohorte de 180 días: es un piloto operativo, no una prueba de significación
-  estadística; no se reportará como edge demostrado.
-- Un solo venue (OKX) y funding realizado de 4/8 h; Gate BTC es control, no
-  universo alternativo.
-- El universo se construye con los símbolos presentes en el lake; no hay
-  reconstrucción point-in-time de listados y delistados, así que hay sesgo de
-  supervivencia en la elegibilidad histórica.
-- El carry es sensible a funding negativo, basis y liquidez; el stop de 100 pb
-  puede realizarse con slippage en una dislocación.
-- No incluye borrow, financing de capital, impacto de tamaño grande ni
-  ejecución maker.
-- No hay órdenes reales ni credenciales; todo queda en paper.
+- 180-day cohort: it is an operational pilot, not a significance test
+statistics; will not be reported as edge demonstrated.
+- A single venue (OKX) and funding carried out in 4/8 hours; Gate BTC is control, not
+universo alternativo.
+- The universe is built with the symbols present in the lake; there is not
+point-in-time reconstruction of listings and delists, so there is survival bias in
+historical eligibility.
+- Carry is sensitive to negative funding, basis and liquidity; the 100 bp stop
+can be performed with slippage on a dislocation.
+- Does not include borrowing, capital financing, large impact or
+maker execution.
+- There are no royal orders or credentials; everything remains on paper.
 
 ## Criterio de lectura
 
-Un resultado positivo en 180 días solo habilita seguir observando o pasar a un
-pre-registro OOS más largo; no habilita producción. Un resultado negativo cierra
-la línea sin buscar la variante ganadora.
+A positive result in 180 days only enables further observation or moving to a longer OOS
+pre-registration; does not enable production. A negative result closes the line without
+searching for the winning variant.
