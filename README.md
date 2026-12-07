@@ -345,3 +345,14 @@ pares.exe serve
 The Windows release starts the packaged dashboard on a loopback port and
 requires both `/api/health` and `/` before uploading. It does not need a
 populated lake and does not place a trade.
+
+### Upgrade and rollback
+
+`pares.exe` is stateless: configuration stays in `config/`, data in `data/`
+and evidence in the paths `config/settings.yaml` names. Replace the old
+`pares.exe` with the new one and keep those folders; an upgrade never rewrites
+the YAML files. Back up `config/` and `data/ledger/` before a release that
+changes the configuration shape. To roll back, keep the previous `pares.exe`
+(or download the previous release) and run it against the same folders; a newer
+schema may not open in an older build, so restore the backup if the rollback
+must read data written by the newer version.

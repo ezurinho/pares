@@ -4,6 +4,34 @@
 
 - The coverage gate checks line (71%) and branch (52%) coverage separately.
 
+## 0.2.6 - 2026-12-06
+
+- Finish the English CLI text and generated stability report.
+- Every entry point accepts `--version` and prints the packaged version.
+
+## 0.2.5 - 2026-12-06
+
+- Make the carry CLI English and print the version from the installed package.
+- Keep the English refusal path and bind errors readable in narrow terminals.
+
+## 0.2.4 - 2026-12-06
+
+- Keep the dashboard on loopback and report a bind refusal without a traceback.
+- Reject non-finite prices and funding, duplicate marks and settlements, a
+  manifest that names other data, and a slippage floor above its cap.
+- Pin the action set and check workflow hygiene in CI.
+
+## 0.2.3 - 2026-12-06
+
+- Read the package version from installed metadata when the package is not on
+  the source path.
+
+## 0.2.2 - 2026-12-06
+
+- Package the dashboard from the repository root, normalize evidence paths on
+  Windows and prove the packaged health endpoint before publishing.
+- Keep the lockfile version in step with `pyproject.toml`.
+
 ## 0.2.1 - 2026-12-05
 
 - Move past two audited advisories: pytest 9.0.3 and pyarrow 23.0.1.
