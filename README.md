@@ -331,9 +331,9 @@ MIT. See [LICENSE](LICENSE).
 
 ## Download for Windows
 
-GitHub Releases carries `pares.exe` and `Pares-*-windows-x64.zip`, plus
-`SHA256SUMS.txt`. It is an unsigned one-file preview of the paper-only CLI.
-Windows SmartScreen can warn because no trusted certificate is configured.
+GitHub Releases carries `Pares-*-windows-x64.zip`, plus `SHA256SUMS.txt`. It is
+an unsigned preview of the paper-only CLI. Windows SmartScreen can warn because
+no trusted certificate is configured.
 
 Unzip the release and run it from that folder:
 
@@ -342,6 +342,10 @@ pares.exe --version
 pares.exe serve
 ```
 
+The zip carries `config.default/`, which the packaged build uses when no
+`config/` exists. That makes a fresh download runnable without a checkout; copy
+it to `config/` only when you want to edit the settings.
+
 The Windows release starts the packaged dashboard on a loopback port and
 requires both `/api/health` and `/` before uploading. It does not need a
 populated lake and does not place a trade.
@@ -349,9 +353,10 @@ populated lake and does not place a trade.
 ### Upgrade and rollback
 
 `pares.exe` is stateless: configuration stays in `config/`, data in `data/`
-and evidence in the paths `config/settings.yaml` names. Replace the old
-`pares.exe` with the new one and keep those folders; an upgrade never rewrites
-the YAML files. Back up `config/` and `data/ledger/` before a release that
+and evidence in the paths `config/settings.yaml` names. A `config/` directory
+always wins over the shipped `config.default/`. Replace the old `pares.exe`
+with the new one and keep those folders; an upgrade never rewrites a user
+configuration. Back up `config/` and `data/ledger/` before a release that
 changes the configuration shape. To roll back, keep the previous `pares.exe`
 (or download the previous release) and run it against the same folders; a newer
 schema may not open in an older build, so restore the backup if the rollback

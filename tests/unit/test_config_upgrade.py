@@ -10,6 +10,19 @@ import yaml
 from pares.config.loaders import load_config
 
 
+def test_a_packaged_default_is_used_when_no_config_exists(
+    tmp_path: Path, monkeypatch
+) -> None:
+    source = Path(__file__).resolve().parents[2] / "config"
+    shutil.copytree(source, tmp_path / "config.default")
+    monkeypatch.chdir(tmp_path)
+
+    loaded = load_config()
+
+    assert loaded.root == tmp_path
+    assert loaded.settings.mode == "paper"
+
+
 def test_settings_without_later_path_keys_use_their_defaults(tmp_path: Path) -> None:
     config = tmp_path / "config"
     shutil.copytree(Path("config"), config)

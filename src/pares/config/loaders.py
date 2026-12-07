@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import sys
 
 import yaml
 
@@ -53,8 +54,23 @@ def _read_yaml(path: Path) -> dict:
     return payload
 
 
+def _resolve_config_dir(config_dir: Path | str) -> Path:
+    """Prefer a user's config; a packaged build falls back to its template."""
+    path = Path(config_dir)
+    if path.is_dir() or path != Path("config"):
+        return path
+
+    candidates = [Path("config.default")]
+    if getattr(sys, "frozen", False):
+        candidates.append(Path(sys.executable).resolve().parent / "config.default")
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    return path
+
+
 def load_config(config_dir: Path | str = Path("config")) -> AppConfig:
-    config_path = Path(config_dir)
+    config_path = _resolve_config_dir(config_dir)
     if not config_path.is_dir():
         raise ConfigError(f"config directory not found: {config_path}")
     root = config_path.resolve().parent

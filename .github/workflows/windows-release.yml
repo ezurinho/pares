@@ -73,13 +73,43 @@ jobs:
           New-Item -ItemType Directory -Force -Path $bundle | Out-Null
           Copy-Item $exe $bundle/
           Copy-Item README.md, LICENSE $bundle/
+          Copy-Item config "$bundle/config.default" -Recurse
           Compress-Archive -Path "$bundle/*" -DestinationPath "dist/Pares-$version-windows-x64.zip"
-          $hashes = foreach ($file in @($exe, "dist/Pares-$version-windows-x64.zip")) {
+          $hashes = foreach ($file in @("dist/Pares-$version-windows-x64.zip")) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
             "$hash  $(Split-Path $file -Leaf)"
           }
           $hashes | Set-Content -Encoding ascii dist/SHA256SUMS.txt
           Get-Content dist/SHA256SUMS.txt
+      - name: Prove the extracted zip starts without a checkout
+        shell: pwsh
+        run: |
+          $version = (Get-Content pyproject.toml | Select-String '^version = ').ToString().Split('"')[1]
+          $check = Join-Path $env:RUNNER_TEMP "pares-zip-check"
+          Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive "dist/Pares-$version-windows-x64.zip" $check -Force
+          if (Test-Path (Join-Path $check "config")) { throw "the zip must not replace an existing config directory" }
+          if (-not (Test-Path (Join-Path $check "config.default"))) { throw "the zip is missing config.default" }
+          $process = Start-Process -FilePath (Join-Path $check "pares.exe") `
+            -ArgumentList "serve", "--port", "8092" -WorkingDirectory $check -PassThru
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $health = Invoke-RestMethod "http://127.0.0.1:8092/api/health" -TimeoutSec 2
+                $page = Invoke-WebRequest "http://127.0.0.1:8092/" -TimeoutSec 2
+                if ($health.status -eq "ok" -and $page.StatusCode -eq 200 -and $page.Content -match "Pares") {
+                  $ready = $true
+                  break
+                }
+              } catch { }
+            }
+            if (-not $ready) { throw "The extracted zip did not answer /api/health and /" }
+            Write-Output "extracted zip answered /api/health and / with config.default"
+          } finally {
+            if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
       - name: Publish the unsigned Windows preview
         shell: pwsh
         env:
@@ -93,11 +123,10 @@ jobs:
           $notes = @"
           Unsigned Windows preview build for Pares $version.
 
-          This is a working one-file .exe for the paper-only CLI, not a signed production release. It does not enable live trading or real orders. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
+          This is a working zip for the paper-only CLI, not a signed production release. Extract it and run pares.exe from that folder. It carries config.default/; the app uses it when no config/ exists, so a fresh download starts without a checkout and an existing config is never replaced. It does not enable live trading or real orders. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
           "@
           $notes | Set-Content -Encoding utf8 dist/RELEASE_NOTES.txt
           $files = @(
-            "dist/pares.exe",
             "dist/Pares-$version-windows-x64.zip",
             "dist/SHA256SUMS.txt",
             "dist/RELEASE_NOTES.txt",
@@ -105,6 +134,7 @@ jobs:
           )
           if (gh release view $tag 2>$null) {
             gh release upload $tag $files --clobber
+            gh release edit $tag --title "Pares $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           } else {
             gh release create $tag $files --title "Pares $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           }

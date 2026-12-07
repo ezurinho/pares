@@ -4,6 +4,14 @@
 
 - The coverage gate checks line (71%) and branch (52%) coverage separately.
 
+## 0.2.7 - 2026-12-07
+
+- The Windows zip carries `config.default/`, and a packaged build uses it when
+  no `config/` exists. A fresh download can run `pares.exe serve` without a
+  repository checkout, while an existing config is never overwritten.
+- The release test now extracts the zip into an empty folder and checks the
+  dashboard there, and the bare exe is no longer published on its own.
+
 ## 0.2.6 - 2026-12-06
 
 - Finish the English CLI text and generated stability report.
