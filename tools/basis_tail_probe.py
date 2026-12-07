@@ -364,7 +364,7 @@ def hourly_band_events(
     if not 0.0 <= band_bp < threshold:
         raise ValueError("la banda debe ser no negativa y menor que el umbral")
     if max_hours <= 0:
-        raise ValueError("el máximo de horas debe ser positivo")
+        raise ValueError("max hours must be positive")
     rows: list[dict[str, Any]] = []
     for item in items:
         frame = item["frame"]
@@ -485,7 +485,7 @@ def _require_grid_cell(
     holds: tuple[int, ...],
 ) -> None:
     if threshold not in thresholds or hold not in holds:
-        raise ValueError(f"la celda {name} no está en la grilla de sensibilidad")
+        raise ValueError(f"cell {name} is not in the sensitivity grid")
 
 
 def _sensitivity(
@@ -860,7 +860,7 @@ def main() -> int:
             "periods": {
                 "is": (
                     f"{START.date()} a {OOS_START.date() - pd.Timedelta(days=1)}; "
-                    "también exploratorio, no un IS congelado"
+                    "also exploratory, not a frozen IS"
                 ),
                 "oos": (
                     f"holdout retrospectivo {OOS_START.date()} a {END.date()}; "

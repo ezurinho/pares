@@ -326,7 +326,7 @@ def test_data_gap_audit_checks_1m_and_orderbook_columns(tmp_path: Path) -> None:
     assert not any(
         path.endswith("prints.parquet") for path in gaps["orderbook_files"]
     )
-    assert gaps["scope"] == "lake local; no se consultó un proveedor externo"
+    assert gaps["scope"] == "local lake; no external provider was queried"
 
 
 def test_orderbook_filename_without_depth_is_only_a_candidate(tmp_path: Path) -> None:

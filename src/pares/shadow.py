@@ -769,7 +769,7 @@ def _frozen_sim_pairs(
     errors: list[str] = []
     for frozen in entry.get("frozen_pairs", []):
         if not isinstance(frozen, dict):
-            errors.append("frozen_pair inválido")
+            errors.append("invalid frozen_pair")
             continue
         a = str(frozen["a"])
         b = str(frozen["b"])
@@ -841,7 +841,7 @@ def settle_shadow(
             pending.append(
                 {
                     "id": record["id"],
-                    "reason": f"OOS aún no completo hasta {_day(oos_end_ms)}",
+                    "reason": f"OOS not complete until {_day(oos_end_ms)}",
                 }
             )
             continue
@@ -904,8 +904,8 @@ def settle_shadow(
                     record["id"],
                     "selection_changed",
                     error=(
-                        "la selección o el universo cambiaron entre la apertura y la "
-                        "liquidación; no se calcula PnL"
+                        "the selection or universe changed between open and "
+                        "settlement; PnL is not computed"
                     ),
                     freeze_manifest=_book_ref(book_path, manifest_path),
                 )
@@ -924,8 +924,8 @@ def settle_shadow(
                         record["id"],
                         "data_changed",
                         error=(
-                            "beta/mu/sigma o el ADV de la IS cambiaron entre la apertura "
-                            "y la liquidación; no se calcula PnL"
+                            "beta/mu/sigma or the IS ADV changed between open and "
+                            "settlement; PnL is not computed"
                         ),
                         freeze_manifest=_book_ref(book_path, manifest_path),
                     )
@@ -948,8 +948,8 @@ def settle_shadow(
                     record["id"],
                     "data_changed",
                     error=(
-                        "las barras IS usadas para congelar la cohorte cambiaron "
-                        "entre la apertura y la liquidación; no se calcula PnL"
+                        "the IS bars used to freeze the cohort changed between open "
+                        "and settlement; PnL is not computed"
                     ),
                     freeze_manifest=_book_ref(book_path, manifest_path),
                 )

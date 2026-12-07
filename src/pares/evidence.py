@@ -240,7 +240,7 @@ def record_run(
     """
     run_id = meta.get("run_id")
     if not isinstance(run_id, str) or not run_id:
-        raise EvidenceError("el reporte no tiene run_id de evidencia")
+        raise EvidenceError("the report has no evidence run_id")
     path = Path(report_path)
     registry = Path(evidence_dir) / REGISTRY_NAME
     if registry.is_file():
@@ -426,7 +426,7 @@ def classify_report(path: Path, reports_dir: Path) -> TrialReport:
             bytes=stat.st_size,
             modified_at=modified,
             metrics={},
-            error=f"JSON inválido o ilegible: {exc}",
+            error=f"Invalid or unreadable JSON: {exc}",
         )
     if not isinstance(payload, dict):
         return TrialReport(
@@ -443,7 +443,7 @@ def classify_report(path: Path, reports_dir: Path) -> TrialReport:
             bytes=stat.st_size,
             modified_at=modified,
             metrics={},
-            error="el reporte no es un objeto JSON",
+            error="the report is not a JSON object",
         )
 
     meta = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
@@ -558,9 +558,9 @@ def read_registry(path: Path | str) -> list[dict[str, Any]]:
         try:
             payload = json.loads(line)
         except json.JSONDecodeError as exc:
-            raise EvidenceError(f"registro inválido en {registry}:{line_number}: {exc}") from exc
+            raise EvidenceError(f"invalid registry entry at {registry}:{line_number}: {exc}") from exc
         if not isinstance(payload, dict) or not payload.get("run_id"):
-            raise EvidenceError(f"entrada de registro inválida en {registry}:{line_number}")
+            raise EvidenceError(f"invalid registry entry at {registry}:{line_number}")
         entries.append(payload)
     return entries
 
@@ -657,23 +657,23 @@ def inventory_reports(
         "generated_at": utc_now(),
         "definitions": {
             "oos_performance": (
-                "Variantes con PnL OOS del walk-forward. Es el único grupo que "
-                "entra en un ajuste por selección de trials."
+                "Variants with walk-forward OOS PnL. This is the only group "
+                "that enters a selection-adjusted trial count."
             ),
-            "is_selection": "Corridas de screen sobre la ventana IS; no son PnL OOS.",
+            "is_selection": "Screen runs on the IS window; these are not OOS PnL.",
             "is_sensitivity": (
-                "Base, grilla de sensibilidad y curvas de potencia del estudio de "
-                "estabilidad; son diagnósticos IS, no trials OOS."
+                "Base, sensitivity grid and power curves from the stability study; "
+                "these are IS diagnostics, not OOS trials."
             ),
-            "other": "Reportes no clasificados o ilegibles.",
+            "other": "Unclassified or unreadable reports.",
             "replicates": (
-                "Las repeticiones nulas, bootstrap y placebo no se cuentan como "
-                "trials de estrategia; están registradas en los reportes."
+                "Null, bootstrap and placebo repetitions are not counted as "
+                "strategy trials; they are recorded in the reports."
             ),
             "coverage": (
-                "Los reportes JSON son los trials; `runs.jsonl` es el registro "
-                "append-only de corridas nuevas. Los logs son intentos y se listan "
-                "aparte, sin entrar en el total."
+                "JSON reports are the trials; `runs.jsonl` is the append-only "
+                "registry of new runs. Logs are attempts and are listed separately, "
+                "without entering the total."
             ),
         },
         "reports": report_payloads,
@@ -886,39 +886,39 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
         "",
         "## Resumen",
         "",
-        "| Grupo | Trials |",
+        "| Group | Trials |",
         "| --- | ---: |",
         f"| OOS performance | {summary['oos_performance_trials']} |",
-        f"| — pre-registrados | {summary['pre_registered_oos_trials']} |",
-        f"| — exploratorios | {summary['exploratory_oos_trials']} |",
+        f"| — pre-registered | {summary['pre_registered_oos_trials']} |",
+        f"| — exploratory | {summary['exploratory_oos_trials']} |",
         f"| Screen IS | {summary['is_selection_trials']} |",
-        f"| Sensibilidad/potencia IS | {summary['is_sensitivity_trials']} |",
-        f"| Otros | {summary['other_trials']} |",
-        f"| — solo registro (reporte ausente) | {summary['registry_only_trials']} |",
-        f"| — registro obsoleto (reporte sobrescrito) | {summary['stale_registry_trials']} |",
+        f"| IS sensitivity/power | {summary['is_sensitivity_trials']} |",
+        f"| Other | {summary['other_trials']} |",
+        f"| — registry only (report missing) | {summary['registry_only_trials']} |",
+        f"| — stale registry (report overwritten) | {summary['stale_registry_trials']} |",
         f"| **Total** | **{summary['trials_total']}** |",
         "",
-        f"Procedencia: config/código {summary['reports_with_provenance']}/{summary['reports']} "
-        f"· datos {summary['reports_with_data_hash']}/{summary['reports']} "
-        f"· pre-registro {summary['reports_with_preregistration_hash']}/{summary['reports']}.",
+        f"Provenance: config/code {summary['reports_with_provenance']}/{summary['reports']} "
+        f"· data {summary['reports_with_data_hash']}/{summary['reports']} "
+        f"· pre-registration {summary['reports_with_preregistration_hash']}/{summary['reports']}.",
         f"Manifests: {summary['manifests_checked']} verified / "
         f"{summary['manifests_missing']} missing / "
         f"{summary['manifests_invalid']} mismatched.",
         "",
-        "## Reportes",
+        "## Reports",
         "",
-        "| Reporte | Tipo | Trials | OOS | Pre-registrado | Commit | Prov. | Registro |",
+        "| Report | Kind | Trials | OOS | Pre-registered | Commit | Prov. | Registry |",
         "| --- | --- | ---: | :---: | :---: | --- | :---: | :---: |",
     ]
     for report in payload["reports"]:
-        oos = "sí" if report["bucket"] == BUCKET_OOS else "no"
-        declared = "sí" if report["pre_registered"] else "no"
+        oos = "yes" if report["bucket"] == BUCKET_OOS else "no"
+        declared = "yes" if report["pre_registered"] else "no"
         commit = report["commit"] or "—"
-        provenance = "sí" if report["metrics"].get("provenance") == "recorded" else "no"
+        provenance = "yes" if report["metrics"].get("provenance") == "recorded" else "no"
         if report["registered"] and report["registry_matches_current"]:
-            registered = "sí"
+            registered = "yes"
         elif report["registered"]:
-            registered = "obsoleto"
+            registered = "stale"
         else:
             registered = "no"
         lines.append(
@@ -928,7 +928,7 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## Qué cuenta y qué no",
+            "## What counts and what does not",
             "",
             f"- {payload['definitions']['oos_performance']}",
             f"- {payload['definitions']['is_selection']}",
@@ -941,11 +941,11 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
     if payload["stale_registry"]:
         lines.extend(
             [
-                "## Reportes que cambiaron después de registrarse",
+                "## Reports that changed after registration",
                 "",
-                "El nombre coincide con una entrada de `runs.jsonl`, pero el hash del "
-                "JSON ya no coincide. La corrida registrada no se debe confundir con "
-                "el archivo actual.",
+                "The name matches an entry in `runs.jsonl`, but the JSON hash no longer "
+                "matches. The registered run must not be confused with the current "
+                "file.",
                 "",
             ]
         )
@@ -958,10 +958,10 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
     if payload["registry_only"]:
         lines.extend(
             [
-                "## Entradas del registro cuyo reporte ya no existe",
+                "## Registry entries whose report no longer exists",
                 "",
-                "Estas corridas quedaron en `runs.jsonl` aunque el JSON fue sobrescrito "
-                "o borrado; son la razón de tener un registro append-only.",
+                "These runs remain in `runs.jsonl` even though the JSON was overwritten "
+                "or deleted; they are the reason for an append-only registry.",
                 "",
             ]
         )
@@ -974,25 +974,24 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
     if summary["reports_without_provenance"]:
         lines.extend(
             [
-                f"{summary['reports_without_provenance']} reporte(s) no tienen "
-                "`meta.evidence` con hashes de config/código; se listan, pero su "
-                "provenance no se puede reconstruir. Las corridas nuevas sí lo "
-                "registran.",
+                f"{summary['reports_without_provenance']} report(s) have no "
+                "`meta.evidence` with config/code hashes; they are listed, but their "
+                "provenance cannot be reconstructed. New runs do record it.",
                 "",
             ]
         )
     if payload["run_logs"]:
         lines.extend(
             [
-                "## Logs de corrida",
+                "## Run logs",
                 "",
-                "| Log | Bytes | Reporte | EXIT:0 | SHA-256 |",
+                "| Log | Bytes | Report | EXIT:0 | SHA-256 |",
                 "| --- | ---: | --- | :---: | --- |",
             ]
         )
         for log in payload["run_logs"]:
-            report = log.get("report") or "sin manifiesto"
-            exit_ok = "sí" if log.get("exit_ok") else "no"
+            report = log.get("report") or "no manifest"
+            exit_ok = "yes" if log.get("exit_ok") else "no"
             lines.append(
                 f"| `{log['path']}` | {log['bytes']} | `{report}` | {exit_ok} | "
                 f"{log['sha256'][:16]}… |"
@@ -1000,17 +999,17 @@ def render_inventory_markdown(payload: dict[str, Any]) -> str:
         lines.extend(
             [
                 "",
-                "Los logs asociados a un reporte documentan una corrida guardada; los "
-                "que no tienen reporte son intentos no registrados. Ningún log cuenta "
-                "como trial de estrategia ni entra en el total.",
+                "Logs tied to a report document a saved run; logs without a report "
+                "are unregistered attempts. No log counts as a strategy trial or "
+                "enters the total.",
                 "",
             ]
         )
     if summary["unreadable_reports"]:
         lines.extend(
             [
-                f"Advertencia: {summary['unreadable_reports']} reporte(s) no se pudieron leer; "
-                "revisa el campo `error` del JSON.",
+                f"Warning: {summary['unreadable_reports']} report(s) could not be read; "
+                "check the JSON `error` field.",
                 "",
             ]
         )
@@ -1119,11 +1118,11 @@ def load_freeze(path: Path | str) -> dict[str, Any]:
     try:
         payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise EvidenceError(f"no se pudo leer el freeze {manifest_path}: {exc}") from exc
+        raise EvidenceError(f"could not read freeze {manifest_path}: {exc}") from exc
     if not isinstance(payload, dict) or payload.get("version") != FREEZE_VERSION:
-        raise EvidenceError(f"freeze con versión desconocida: {manifest_path}")
+        raise EvidenceError(f"freeze with unknown version: {manifest_path}")
     if not isinstance(payload.get("files"), dict):
-        raise EvidenceError(f"freeze sin hashes de archivos: {manifest_path}")
+        raise EvidenceError(f"freeze without file hashes: {manifest_path}")
     return payload
 
 
@@ -1138,26 +1137,26 @@ def verify_freeze(
     for name in CONFIG_FILES:
         path = directory / name
         if not path.is_file():
-            mismatches.append(f"falta {name}")
+            mismatches.append(f"missing {name}")
             continue
         actual = sha256_file(path)
         if expected.get(name) != actual:
             mismatches.append(
-                f"{name}: esperado {str(expected.get(name))[:12]}…, actual {actual[:12]}…"
+                f"{name}: expected {str(expected.get(name))[:12]}…, actual {actual[:12]}…"
             )
 
     expected_source = payload.get("source")
     if not isinstance(expected_source, dict):
-        mismatches.append("freeze legacy sin hash de código")
+        mismatches.append("legacy freeze without a code hash")
     else:
         current_source = collect_source_hashes(directory.resolve().parent)
         for name, digest in expected_source.items():
             if name not in current_source:
-                mismatches.append(f"falta código congelado: {name}")
+                mismatches.append(f"missing frozen code: {name}")
             elif current_source[name] != digest:
-                mismatches.append(f"código modificado: {name}")
+                mismatches.append(f"modified code: {name}")
         for name in sorted(set(current_source) - set(expected_source)):
-            mismatches.append(f"código nuevo sin congelar: {name}")
+            mismatches.append(f"new code outside the freeze: {name}")
     return mismatches
 
 
@@ -1176,14 +1175,14 @@ def verify_freeze_git(freeze_path: Path | str, root: Path | str) -> list[str]:
         return []
     current = _git_state(Path(root))
     if not current.get("commit"):
-        return ["no se pudo leer el commit actual de git"]
+        return ["could not read the current git commit"]
     if current["commit"] != expected:
         return [
-            f"commit: congelado {expected}, actual {current['commit']}"
+            f"commit: frozen {expected}, current {current['commit']}"
         ]
     recorded_dirty = recorded.get("dirty")
     if recorded_dirty is False and current.get("dirty"):
-        return ["hay cambios tracked sin commitear sobre el código congelado"]
+        return ["there are tracked changes on top of the frozen code"]
     return []
 
 
@@ -1227,7 +1226,7 @@ def freeze_config(
         existing = load_freeze(archive)
         if existing.get("combined_sha256") != manifest.combined_sha256:
             raise EvidenceError(
-                f"colisión de freeze_id para {manifest.freeze_id}; no se sobrescribe"
+                f"freeze_id collision for {manifest.freeze_id}; not overwriting"
             )
     else:
         _atomic_write(archive, _json_text(payload))

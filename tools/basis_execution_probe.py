@@ -522,7 +522,7 @@ def main() -> int:
             "note": (
                 "el probe de colas no aplica el filtro por ventana del walk-forward; "
                 "los eventos medidos bajo el umbral y los que no tienen historia "
-                "suficiente no habrían pasado un filtro trailing de 25 M, no el "
+                "enough would not have passed a 25 M trailing filter, not the "
                 "filtro por ventana"
             ),
         },
@@ -642,7 +642,7 @@ def main() -> int:
                 block["tick_gt_floor_share"],
             ),
         )
-    print("\nModelo por nociónal (medidos)")
+    print("\nPer-notional model (measured)")
     for notional in notionals:
         key = str(int(notional))
         block = payload["model"]["all"][key]

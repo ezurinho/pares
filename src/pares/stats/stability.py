@@ -281,7 +281,7 @@ def jaccard_summary(values: Sequence[float]) -> str:
     """Linea de la CLI con media y mediana real, no la de arriba."""
     return (
         f"media {sum(values) / len(values):.2f} · mediana {median(values):.2f} · "
-        f"mín {min(values):.2f} · máx {max(values):.2f}"
+        f"min {min(values):.2f} · max {max(values):.2f}"
     )
 
 

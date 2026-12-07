@@ -317,7 +317,7 @@ def test_activation_rejects_duplicate_and_empty_series(tmp_path: Path) -> None:
 
 def test_git_state_counts_untracked_files(tmp_path: Path) -> None:
     if shutil.which("git") is None:
-        pytest.skip("git no está disponible")
+        pytest.skip("git is not available")
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / "tracked.txt").write_text("one\n", encoding="utf-8")
     subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True)
@@ -453,7 +453,7 @@ def test_activation_wraps_missing_config_as_carry_error(tmp_path: Path) -> None:
 
 def test_activation_accepts_a_clean_git_checkout(tmp_path: Path) -> None:
     if shutil.which("git") is None:
-        pytest.skip("git no está disponible")
+        pytest.skip("git is not available")
     paths = _paths(tmp_path)
     mark = _ms("2026-09-01T00:00:00Z")
     _bars(paths.lake_dir, "spot", "BTC", mark_ts=mark, price=100.0)

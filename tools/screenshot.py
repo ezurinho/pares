@@ -50,12 +50,12 @@ EDGE_SCAN = """() => {
 
 def empty_graph_reason(chip: str) -> str | None:
     """Why the graph must not be published, or None when it has content."""
-    match = re.search(r"(\d+)\s*símbolos\s*·\s*(\d+)\s*enlaces", chip)
+    match = re.search(r"(\d+)\s*symbols\s*·\s*(\d+)\s*links", chip)
     if not match:
         return f"no pude leer el estado del grafo ({chip!r})"
     nodes, edges = int(match.group(1)), int(match.group(2))
     if not nodes or not edges:
-        return f"el grafo está vacío ({nodes} símbolos, {edges} enlaces)"
+        return f"the graph is empty ({nodes} symbols, {edges} links)"
     return None
 
 
@@ -83,7 +83,7 @@ def main() -> int:
             browser.close()
             return 1
         if page.evaluate(EDGE_SCAN):
-            print("El grafo toca el borde del canvas: revisá fit() en web/graph.js.", file=sys.stderr)
+            print("The graph touches the canvas edge: check fit() in web/graph.js.", file=sys.stderr)
             browser.close()
             return 1
         panel = page.locator(".panel-graph")

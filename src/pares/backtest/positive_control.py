@@ -439,7 +439,7 @@ def run_positive_control(
     except (ValueError, ArithmeticError) as exc:
         return PositiveControlResult(
             spec=spec,
-            checks=(_check("Pipeline sintético preparado", False, str(exc)),),
+            checks=(_check("Synthetic pipeline prepared", False, str(exc)),),
             windows=(),
             selected_windows=(),
             negative_selected_windows=(),
@@ -485,33 +485,33 @@ def run_positive_control(
     checks.extend(
         (
             _check(
-                "prepare_windows prepara todo el plan",
+                "prepare_windows prepares the whole plan",
                 len(windows) == expected_windows
                 and all(window.error is None for window in windows),
-                f"{len(windows)}/{expected_windows} ventanas; "
-                f"{sum(1 for window in windows if window.error)} con error",
+                f"{len(windows)}/{expected_windows} windows; "
+                f"{sum(1 for window in windows if window.error)} with errors",
             ),
             _check(
-                "El par plantado pasa el gate en la mayoría de las ventanas",
+                "The planted pair passes the gate in most windows",
                 len(selected) >= minimum_selected,
-                f"{len(selected)}/{expected_windows} ventanas; "
-                f"mínimo={minimum_selected}",
+                f"{len(selected)}/{expected_windows} windows; "
+                f"minimum={minimum_selected}",
             ),
             _check(
-                "La selección no agrega pares ajenos al control",
+                "The selection does not add pairs outside the control",
                 not extra_selected,
-                f"pares extra={sorted(tuple(sorted(pair)) for pair in extra_selected)}",
+                f"extra pairs={sorted(tuple(sorted(pair)) for pair in extra_selected)}",
             ),
             _check(
-                "El panel sin edge no selecciona A–B",
+                "The no-edge panel does not select A–B",
                 not negative_selected,
-                f"ventanas con A–B={list(negative_selected)}",
+                f"windows with A–B={list(negative_selected)}",
             ),
             _check(
-                "El panel sin edge no produce operaciones",
+                "The no-edge panel produces no trades",
                 negative_result.trades_count == 0,
                 f"trades={negative_result.trades_count}; "
-                f"neto={negative_result.net_usd:,.2f} USD",
+                f"net={negative_result.net_usd:,.2f} USD",
             ),
         )
     )
@@ -519,14 +519,14 @@ def run_positive_control(
     pair = panel.planted_pair
     checks.append(
         _check(
-            "El par plantado tiene parámetros recuperables",
+            "The planted pair has recoverable parameters",
             pair is not None
             and abs(pair.beta - spec.beta) <= 0.25
             and abs(pair.half_life_days - spec.half_life_days) <= 1.0,
             (
                 f"β={pair.beta:.3f}; HL={pair.half_life_days:.2f} d"
                 if pair is not None
-                else "A–B no fue seleccionado"
+                else "A–B was not selected"
             ),
         )
     )
@@ -587,7 +587,7 @@ def run_positive_control(
                 _check(
                     "El motor ejecuta operaciones",
                     base.trades_count >= 10,
-                    f"{base.trades_count} trades (mínimo 10)",
+                    f"{base.trades_count} trades (minimum 10)",
                 ),
                 _check(
                     (
@@ -598,39 +598,39 @@ def run_positive_control(
                     (kill.passed if spec.kill_enabled else True)
                     and base.killed_ts is None,
                     (
-                        f"kill={'activo' if spec.kill_enabled else 'desactivado'}; "
-                        f"detenido={base.killed_ts}; "
-                        + ("; ".join(kill.reasons) if kill.reasons else "todos los checks")
+                        f"kill={'active' if spec.kill_enabled else 'disabled'}; "
+                        f"stopped={base.killed_ts}; "
+                        + ("; ".join(kill.reasons) if kill.reasons else "all checks")
                     ),
                 ),
                 _check(
-                    "El edge plantado sobrevive a costes",
+                    "The planted edge survives costs",
                     base.net_usd > 0 and gross_usd > base.costs_usd,
-                    f"neto={base.net_usd:,.2f} USD; bruto={gross_usd:,.2f}; "
-                    f"costes={base.costs_usd:,.2f}",
+                    f"net={base.net_usd:,.2f} USD; gross={gross_usd:,.2f}; "
+                    f"costs={base.costs_usd:,.2f}",
                 ),
                 _check(
-                    "El edge sobrevive al estrés de slippage",
+                    "The edge survives slippage stress",
                     stress.net_usd > 0,
-                    f"neto estrés={stress.net_usd:,.2f} USD",
+                    f"stress net={stress.net_usd:,.2f} USD",
                 ),
                 _check(
-                    "Sharpe base positivo",
+                    "Base Sharpe is positive",
                     math.isfinite(base_perf.sharpe) and base_perf.sharpe > 0,
                     f"Sharpe={base_perf.sharpe:.2f}",
                 ),
                 _check(
-                    "Sharpe estrés positivo",
+                    "Stress Sharpe is positive",
                     math.isfinite(stress_perf.sharpe) and stress_perf.sharpe > 0,
                     f"Sharpe={stress_perf.sharpe:.2f}",
                 ),
                 _check(
-                    "Los fills se ejecutan al open de su barra",
+                    "Fills execute at their bar's open",
                     fills_ok,
                     fills_detail,
                 ),
                 _check(
-                    "Mutación del futuro no cambia ninguna entrada",
+                    "Future mutation changes no entry",
                     lookahead_ok,
                     lookahead_detail,
                 ),
@@ -736,14 +736,14 @@ def positive_control_payload(result: PositiveControlResult) -> dict[str, Any]:
             for check in result.checks
         ],
         "limits": [
-            "Panel sintético determinista; no es una muestra de mercado.",
-            "Funding vacío: el control usa el modelo conservador, no tasas realizadas.",
+            "Deterministic synthetic panel; not a market sample.",
+            "Empty funding: the control uses the conservative model, not realized rates.",
             (
-                f"Kill {'activo' if result.spec.kill_enabled else 'desactivado'} "
-                f"con el mismo engine; plan sintético {result.spec.windows}×"
+                f"Kill {'active' if result.spec.kill_enabled else 'disabled'} "
+                f"with the same engine; synthetic plan {result.spec.windows}×"
                 f"{result.spec.oos_days} (IS {result.spec.is_days} d)."
             ),
-            "No lee el lake, no escribe el registro de trials y no envía órdenes.",
+            "It does not read the lake, write the trial registry or send orders.",
         ],
         "error": result.error,
     }

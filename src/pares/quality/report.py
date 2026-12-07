@@ -86,4 +86,4 @@ def print_report(report: QualityReport) -> None:
             for reason in result.failures:
                 console.print(f"  · [bold]{result.name}[/bold]: {reason}")
     else:
-        console.print("\n[green]Todas las series superan el gate de admisión.[/green]")
+        console.print("\n[green]All series pass the admission gate.[/green]")

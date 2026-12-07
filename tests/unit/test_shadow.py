@@ -362,7 +362,7 @@ def test_settle_keeps_a_cohort_pending_until_its_oos_closes(
     result = settle_shadow(cfg, config_dir=Path("config"), book_path=book)
     assert result["settled"] == []
     assert result["pending"][0]["id"] == "sh-1"
-    assert "no completo" in result["pending"][0]["reason"]
+    assert "not complete" in result["pending"][0]["reason"]
     assert [event["event"] for event in read_shadow_events(book)] == ["opened"]
 
 

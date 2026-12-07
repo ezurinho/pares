@@ -172,7 +172,7 @@ def test_band_exit_uses_first_close_inside_band_and_blocks_overlap() -> None:
     assert stats["at_cap_share"] == 0.0
     with pytest.raises(ValueError, match="banda"):
         probe.hourly_band_events(items, band_bp=60.0)
-    with pytest.raises(ValueError, match="máximo"):
+    with pytest.raises(ValueError, match="max hours"):
         probe.hourly_band_events(items, max_hours=0)
 
 
@@ -372,9 +372,9 @@ def test_reported_cells_must_belong_to_their_grids(monkeypatch) -> None:
     probe = _load_probe()
     monkeypatch.setattr(probe, "HOURLY_HOLD", 12)
 
-    with pytest.raises(ValueError, match="no está en la grilla"):
+    with pytest.raises(ValueError, match="not in the sensitivity grid"):
         probe.hourly_selection(_hourly_sensitivity(probe), _primary_hourly())
-    with pytest.raises(ValueError, match="no está en la grilla"):
+    with pytest.raises(ValueError, match="not in the sensitivity grid"):
         probe._require_grid_cell(
             "diaria", 2.75, 10, probe.DAILY_GRID_THRESHOLDS_Z, probe.DAILY_GRID_HOLDS_D
         )

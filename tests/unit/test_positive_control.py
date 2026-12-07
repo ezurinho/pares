@@ -58,7 +58,7 @@ def test_the_same_panel_without_the_planted_edge_is_not_selected(control) -> Non
     assert result.negative_trades == 0
     assert result.negative_net_usd == 0
     assert any(
-        check.label == "La selección no agrega pares ajenos al control"
+        check.label == "The selection does not add pairs outside the control"
         and check.passed
         for check in result.checks
     )
@@ -90,7 +90,7 @@ def test_control_payload_is_marked_as_a_control_not_a_trial(control) -> None:
     assert payload["synthetic"]["windows"] == 41
     assert payload["synthetic"]["oos_days"] == 30
     assert payload["engine"]["kill_passed"] is True
-    assert "no lee el lake" in " ".join(payload["limits"]).lower()
+    assert "does not read the lake" in " ".join(payload["limits"]).lower()
 
 
 def test_a_planted_edge_too_small_to_cover_costs_fails_the_control(

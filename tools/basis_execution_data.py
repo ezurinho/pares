@@ -183,5 +183,5 @@ def audit_data_gaps(lake: Path) -> dict[str, Any]:
         "trade_columns": trade_columns,
         "has_trade_prints": nonnull > 0 or bool(trade_files and trade_columns),
         "trade_files": trade_files,
-        "scope": "lake local; no se consultó un proveedor externo",
+        "scope": "local lake; no external provider was queried",
     }
