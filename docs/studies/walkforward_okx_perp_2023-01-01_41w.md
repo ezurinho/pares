@@ -1,16 +1,19 @@
-# Walk-forward OOS con costes, nulo y funding
+# Walk-forward OOS with costs, null and funding
 
 Generado: 2026-11-28 22:31 UTC · commit base `671d8c3` · paper, `live_enabled=false`.
-Pre-registro: `docs/preregistration.md` · enmienda de horizonte: `docs/decisions/walkforward-horizon-2026-11-28.md`.
+Pre-registro: `docs/preregistration.md` · enmienda de horizonte:
+`docs/decisions/walkforward-horizon-2026-11-28.md`.
 
-Plan: 41 ventanas, IS 180 d, OOS 30 d, paso 30 d; OOS 2023-06-30 → 2026-11-11. β, μ y σ se congelan en la IS; el z se estima sobre el spread horario; el fill va al open de la barra siguiente.
+Plan: 41 windows, IS 180 d, OOS 30 d, step 30 d; OOS 2023-06-30 → 2026-11-11. β, μ and σ
+are frozen in the IS; z is estimated on the hourly spread; the fill goes to the open of
+the next bar.
 
-Horizonte activo de la estrategia: 1 de 41 ventanas, hasta 2023-07-24 (24 días OOS). El nulo y BTC se recortan al mismo horizonte para que el percentil sea comparable.
-Kill: activo.
+Strategy active horizon: 1 of 41 windows, until 2023-07-24 (24 days OOS). The null and
+BTC are clipped to the same horizon so that the percentile is comparable. Kill: active.
 
 ## Resultado base
 
-| Métrica | Base | Estrés 2× slippage | Delay 2 barras |
+| Metric | Base | Stress 2× slippage | Delay 2 bars |
 |---|---:|---:|---:|
 | Neto | -977.18 USD | -981.02 USD | -234.10 USD |
 | Retorno total | -4.89% | -4.91% | -1.17% |
@@ -24,13 +27,17 @@ Kill: activo.
 | Half-life IS / OOS (mediana) | 4.06 / 4.66 d | 4.06 / 4.66 d | 4.06 / 4.66 d |
 | Neto/costes | -1.30 | -1.22 | -0.60 |
 
-Costes base: fees 615.37 USD, slippage 123.13 USD, funding -13.18 USD. Bruto -225.50 USD; neto -977.18 USD. Turnover 229.97× el capital por año (una pata; ambas patas duplican el giro).
+Base costs: fees 615.37 USD, slippage 123.13 USD, funding -13.18 USD. Gross -225.50 USD;
+net -977.18 USD. Turnover 229.97× the capital per year (one leg; both legs double the
+turn).
 
-Con funding realizado donde hay cobertura completa, el neto es -977.18 USD (delta 0.00 USD contra el conservador).
+With funding done where there is full coverage, the net is -977.18 USD (delta 0.00 USD
+against conservative).
 
 ## Primer resultado OOS
 
-Ventana 0: OOS 2023-06-30 → 2023-07-30 · 13 símbolos · 2 pares en el shortlist · neto -977.18 USD · 195 trades · MaxDD 1,000.81 USD.
+Window 0: OOS 2023-06-30 → 2023-07-30 · 13 symbols · 2 pairs in the shortlist · net
+-977.18 USD · 195 trades · MaxDD 1,000.81 USD.
 
 | Par | β | Half-life IS | q |
 |---|---:|---:|---:|
@@ -39,51 +46,65 @@ Ventana 0: OOS 2023-06-30 → 2023-07-30 · 13 símbolos · 2 pares en el shortl
 
 ## Nulo integrado
 
-El nulo usa las mismas reglas y costes y se recorta al mismo horizonte activo que la estrategia. `random_pairs` elige pares al azar entre los candidatos de cada ventana y conserva las señales reales; `random_all` también aleatoriza entradas y lados, con la probabilidad de entrada observada en la estrategia.
+The null uses the same rules and costs and cuts to the same active horizon as the
+strategy. `random_pairs` chooses random pairs among the candidates in each window and
+retains the real signals; `random_all` also randomizes entries and sides, with the entry
+probability observed in the strategy.
 
-| Nulo | Reps | Percentil neto | p (neto) | Percentil Sharpe | p (Sharpe) | Mediana neto | P95 neto | Mejor neto | Sin trades |
+| Null | Reps | Net percentile | p (net) | Sharpe Percentile | p (Sharpe) | Net median | P95 net | Best net | No trades |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Pares aleatorios | 100 | 2.00% | 0.980 | 4.26% | 0.958 | -1.23% | 1.05% | 1.49% | 6 |
 | Entradas y lados aleatorios | 100 | 1.00% | 0.990 | 3.41% | 0.966 | -0.60% | 1.05% | 1.69% | 12 |
 
-La estrategia queda en el percentil 2.00% del nulo de pares aleatorios y en el 1.00% del nulo que también aleatoriza entradas y lados. Un percentil bajo (cerca de 0) significa que la estrategia quedó peor que casi todos los nulos; un percentil alto, por sí solo, tampoco alcanza si el IC bootstrap incluye cero.
+The strategy is at the 2.00% percentile of the null of random pairs and at the 1.00% of
+the null that also randomizes inputs and sides. A low percentile (close to 0) means that
+the strategy performed worse than almost all of the nulls; a high percentile, by itself,
+is also not enough if the bootstrap CI includes zero.
 
 ## Bootstrap y benchmark
 
-Bootstrap por bloques de 10 días, 1000 repeticiones: Sharpe IC 95 % [-30.45, -14.76], mediana -22.02; retorno IC 95 % [-7.17%, -3.88%].
+Bootstrap by 10-day blocks, 1000 repetitions: Sharpe 95% CI [-30.45, -14.76], median
+-22.02; return 95% CI [-7.17%, -3.88%].
 
-BTC buy-and-hold en el mismo tramo OOS: retorno -4.15%, Sharpe -2.10, MaxDD 7.73%, neto -830.56 USD sobre el capital inicial.
+BTC buy-and-hold in the same OOS tranche: return -4.15%, Sharpe -2.10, MaxDD 7.73%, net
+-830.56 USD on initial capital.
 
 ## Funding
 
-Eventos de funding por pata: 0 realizados de 128 (0.00%). Ventanas con algún evento realizado: 0/41. Funding conservador: -13.18 USD. Tasa de funding por 8 h que lleva el neto a cero: -73.16 pb.
+Funding events per leg: 0 carried out out of 128 (0.00%). Windows with an event carried
+out: 0/41. Conservative funding: -13.18 USD. Funding rate for 8 hours that takes the net
+to zero: -73.16 bp.
 
-La mayor parte del OOS no tiene historia de funding completa. El modelo conservador cobra la tasa adversa a ambas patas; la columna realizada solo reemplaza ese supuesto cuando el intervalo entero está cubierto. No se mezclan tasas dentro de un mismo intervalo.
+Most of the OOS does not have a complete funding history. The conservative model charges
+the adverse rate to both legs; the realized column only replaces that assumption when
+the entire interval is covered. Rates are not mixed within the same interval.
 
 ## Kill criteria
 
 | Criterio | Estado | Detalle |
 |---|---|---|
-| Muestra mínima de trades cerrados | cumple | 195 de 40 |
-| Días OOS | no cumple | 24 de 60 |
-| Drawdown máximo | no cumple | 1,004.02 USD de 1,000.00 USD |
-| Neto/costes | no cumple | -1.30 de 2.00 |
+| Minimum sample of closed trades | meets | 195 of 40 |
+| OOS days | does not comply | 24 of 60 |
+| Maximum Drawdown | does not comply | 1,004.02 USD from 1,000.00 USD |
+| Net/costs | does not comply | -1.30 out of 2.00 |
 
-Kill global: **no cumple** (Días OOS; Drawdown máximo; Neto/costes)
-El drawdown del kill se mide en USD desde el pico de equity de la corrida; el MaxDD porcentual usa ese mismo pico como denominador.
+Global Kill: **does not comply** (OOS Days; Maximum Drawdown; Net/Costs) Kill drawdown
+is measured in USD from the peak equity of the run; the percentage MaxDD uses that same
+peak as the denominator.
 
 ## Veredicto
 
-Sin edge OOS: el neto de la estrategia es negativo después de costes. No se promueve ninguna variante.
+Without edge OOS: the strategy net is negative after costs. No variant is promoted.
 
-## Límites
+## Limits
 
-- Funding conservador en casi todo el OOS: solo las ventanas con cobertura completa usan tasa realizada.
-- El stop y el time-stop se evalúan al cierre y se llenan al open siguiente; no hay stop intrabar.
-- El benchmark BTC es buy-and-hold sin costes, no una cartera operada.
-- El nulo random_all usa las probabilidades de entrada observadas en la estrategia, no una distribución independiente perfecta.
-- El gate y el universo no se cambiaron en este estudio.
-- No se implementaron el drawdown por par ni el margen libre mínimo: el kill usa el drawdown agregado y la muestra mínima.
-- El pre-registro está en docs/preregistration.md y se incorporó en el mismo commit que el motor, después de la corrida; no es un pre-registro commiteado antes de mirar OOS.
+- Conservative funding in almost all OOS: only fully hedged windows use realized rate.
+- The stop and time-stop are evaluated at the close and filled at the next open; there is no intrabar stop.
+- The BTC benchmark is a no-cost buy-and-hold, not an operated portfolio.
+- The null random_all uses the observed entry probabilities in the strategy, not a perfect independent distribution.
+- The gate and the universe were not changed in this study.
+- Pair drawdown and minimum free margin were not implemented: kill uses aggregate drawdown and minimum sample.
+- The pre-registration is in docs/preregistration.md and was incorporated in the same commit as the engine, after the run; It's not a pre-registration committed before looking at OOS.
 
-Este reporte no cambia el gate ni el universo. La corrida es paper: no hay ruta de ejecución real, credenciales ni órdenes.
+This report does not change the gate or the universe. The run is paper: there is no real
+execution path, credentials or orders.

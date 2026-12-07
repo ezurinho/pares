@@ -1,17 +1,16 @@
 # Errata — Estudio de estabilidad 2026-11-28
 
-El [estudio original](stability-2026-11-28.md) se conserva **byte a byte** porque
-es uno de los insumos congelados de
-[`docs/preregistration-autopsy.md`](../preregistration-autopsy.md). No se edita:
-su hash `0c4e33bf…` sigue siendo el que declara el pre-registro.
+The [original study](stability-2026-11-28.md) is preserved **byte by byte** because it
+is one of the frozen inputs of
+[`docs/preregistration-autopsy.md`](../preregistration-autopsy.md). It is not edited:
+your `0c4e33bf…` hash is still the one declared by the pre-registration.
 
-Ese texto describe el estado del 2026-11-28. En particular, la frase «no se
-re-corrieron» y las cifras de 15 símbolos fijos con HL ≤30 d ya no describen la
-evidencia vigente. El 2026-11-29 se ejecutó una repetición explícita con gate de
-5 d y universo por ventana; sus resultados están en
-[`stability-2026-11-29.md`](stability-2026-11-29.md) y su JSON en
-`data/reports/stability_okx_perp_2023-01-01_41w_universe.json`.
+That text describes the status of 2026-11-28. In particular, the phrase “did not run”
+and the figures for 15 fixed symbols with HL ≤30 d no longer describe the current
+evidence. On 2026-11-29 an explicit repetition was executed with a 5 d gate and universe
+per window; its results are in [`stability-2026-11-29.md`](stability-2026-11-29.md) and
+its JSON in `data/reports/stability_okx_perp_2023-01-01_41w_universe.json`.
 
-Para decidir persistencia se usa el estudio nuevo. El original queda como
-comparación histórica y como input del pre-registro de la autopsia, no como
-estado actual del universo ni del gate.
+To decide persistence, the new study is used. The original remains as a historical
+comparison and as input to the autopsy pre-record, not as the current state of the
+universe or the gate.

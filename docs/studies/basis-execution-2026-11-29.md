@@ -1,186 +1,175 @@
-# Ejecución de dislocaciones de basis — revisión separada
+# Execution of basis dislocations — separate review
 
-**Fecha:** 2026-11-29. **Modo:** paper, `live_enabled=false`. **Estado:**
-diagnóstico de solo lectura; no es una estrategia, un pre-registro ni una
-cohorte confirmatoria. No se mezcla con el carry, con el walk-forward de pares
-ni con las reglas de colas.
+**Date:** 2026-11-29. **Mode:** paper, `live_enabled=false`. **Status:** read-only
+diagnostic; It is not a strategy, a pre-registration or a confirmatory cohort. It is not
+mixed with carry, pair walk-forward or queuing rules.
 
-**Actualización (2026-11-29):** se añadió un probe separado de order book
-histórico público de OKX. Midió 43/43 eventos; el coste medido es mayor que el
-modelo de volumen y la conclusión negativa se mantiene. Ver
-[`basis-execution-book-2026-11-29.md`](basis-execution-book-2026-11-29.md). La
-cobertura, el costo y la licencia de la fuente están evaluados en
+**Update (2026-11-29):** Added a separate OKX public historical order book probe. He
+measured 43/43 events; the measured cost is greater than the volume model and the
+negative conclusion holds. See
+[`basis-execution-book-2026-11-29.md`](basis-execution-book-2026-11-29.md). Font
+coverage, cost and license are evaluated in
 [`okx-l2-source-2026-11-29.md`](okx-l2-source-2026-11-29.md).
 
 ## Pregunta y veredicto
 
-¿Las dislocaciones de 50–300 pb son ejecutables? El precio solo no lo responde:
-haría falta ver el spread y la profundidad. El lake local no tiene L2, quotes ni
-prints, así que esta revisión mide volumen quote, ADV por pata y tick, y aplica
-el `CostModel` del proyecto. El order book histórico público de OKX se midió en
-un probe separado (estudio enlazado): confirma que el coste es mayor que el
-modelo. **No se demuestra que sean ejecutables.** El floor de 4 pb es optimista a
-$2k y claramente insuficiente a $25k; el veredicto depende del tamaño y no hay
-probabilidad de fill.
+Are 50–300 bp dislocations executable? The price alone does not answer it: it would be
+necessary to see the spread and the depth. The local lake does not have L2, quotes or
+prints, so this review measures quote volume, ADV per leg and tick, and applies the
+project's `CostModel`. OKX's public historical order book was measured in a separate
+probe (linked study): confirms that the cost is higher than the model. **Not proven
+enforceable.** The 4bp floor is optimistic at $2k and clearly insufficient at $25k; The
+verdict depends on the size and there is no chance of fill.
 
 ## Datos y muestra
 
-- 46 series de 1 h (1.456.220 barras); la columna `trades` está vacía en todas,
-  no hay 1 m ni L2, quotes o prints en el lake. El `open` es un print, no un
-  quote ejecutable. El libro histórico se obtuvo aparte, de OKX, y se documenta
-  en el estudio enlazado.
-- 43 eventos `hourly_both` con `50 <= |basis| <= 300` pb: 3 altos y 40 bajos.
-  No es la tabla high-only de colas (5 full; 3 OOS: AVAX/DOGE/XRP); no se
-  mezclan sus medianas.
-- De los 43, 12 no tienen 25 días completos de ADV y 21 de los 31 medidos están
-  bajo el piso de 25 M USD del perp; con este proxy trailing, **33/43 no
-  habrían pasado un filtro de 25 M USD**. El filtro por ventana del
-  walk-forward no se aplicó, así que la muestra no es el universo del
-  walk-forward.
-- El snapshot canónico de colas se generó con 727.530 barras alineadas y 30.317
-  filas diarias. La evidencia de ejecución usa ese snapshot de eventos y el lake
-  local; `source_sha256` identifica los insumos. La reproducción con el lake
-  actual se detalla abajo.
+- 46 sets of 1 hour (1,456,220 bars); column `trades` is empty in all,
+there are no 1 m or L2, quotes or prints in the lake. The `open` is a print, not an
+executable quote. The historical book was obtained separately, from OKX, and is
+documented in the linked study.
+- 43 `hourly_both` events with `50 <= |basis| <= 300` pb: 3 highs and 40 lows.
+It is not the high-only queue table (5 full; 3 OOS: AVAX/DOGE/XRP); Their medians do not
+mix.
+- Of the 43, 12 do not have 25 complete days of ADV and 21 of the 31 measured are
+below the 25 M USD perp floor; With this trailing proxy, **33/43 would not have passed a
+25 M USD filter**. The walk-forward window filter was not applied, so the sample is not
+the walk-forward universe.
+- The canonical queue snapshot was generated with 727,530 aligned bars and 30,317
+daily lines. The execution evidence uses that event snapshot and the local lake;
+`source_sha256` identifies the inputs. Playback with the current lake is detailed below.
 
-## Reproducción con el lake actual (2026-11-29)
+## Playback with current lake (2026-11-29)
 
-Se reprocesó la muestra con el lake actual, sin sobrescribir la evidencia
-canónica:
+The sample was reprocessed with the current lake, without overwriting the canonical
+evidence:
 
-| Comprobación | Canónico | Lake actual |
+| Check | Canonical | Current Lake |
 |---|---:|---:|
 | Barras alineadas | 727.530 | 727.852 |
 | Filas diarias | 30.317 | 30.340 |
 | Eventos `hourly_both` | 67 | 67 |
 | Eventos filtrados 50–300 pb | 43 | 43 |
 | Altas / bajas de eventos | — | 0 / 0 |
-| Diferencias de campos por evento | — | 0 |
-| Liquidez y modelo | — | idénticos |
+| Field differences by event | — | 0 |
+| Liquidity and model | — | identical |
 
-Los 43 eventos, sus campos, la liquidez por pata y el modelo de costes son
-idénticos; no hay cambios de números que actualizar. La corrida nueva está en
+The 43 events, their fields, the liquidity per leg and the cost model are identical;
+There are no number changes to update. The new run is in
 [`basis-execution-2026-11-29-current.json`](../evidence/basis-execution-2026-11-29-current.json)
-y la comparación con hashes y `run_id` en
+and the comparison with hashes and `run_id` in
 [`basis-execution-2026-11-29-current-comparison.json`](../evidence/basis-execution-2026-11-29-current-comparison.json).
-El comparador es
-[`tools/basis_execution_compare.py`](../../tools/basis_execution_compare.py);
-comprueba los 67 eventos de cola y los 43 de ejecución campo por campo.
-El `source_sha256` cambia porque incluye el lake, la evidencia de colas y el
-snapshot de instrumentos; el lake aportó 322 barras y 23 filas diarias. Sus
-`run_id` incluyen `generated_at`, así que la identidad de contenido se apoya en
-los hashes de archivo y `source_sha256`, no en el `run_id`. `data_gaps` sigue en
-1.456.220 barras de 1 h, 46 archivos, 69 parquet y sin L2; esa cifra cuenta filas
-crudas de los parquet, mientras que las 727.852 barras alineadas cuentan 23
-series, no el mismo denominador. Las tablas publicadas siguen siendo el snapshot
-canónico; la corrida actual es una reproducción, no una nueva fuente de verdad.
+The comparator is
+[`tools/basis_execution_compare.py`](../../tools/basis_execution_compare.py); checks all
+67 queue events and 43 execution events field by field. The `source_sha256` changes
+because it includes the lake, the queue evidence and the instrument snapshot; The lake
+provided 322 bars and 23 lines daily. Your `run_id` includes `generated_at`, so the
+content identity relies on the file hashes and `source_sha256`, not the `run_id`.
+`data_gaps` remains at 1,456,220 1-hour bars, 46 files, 69 parquet and no L2; that
+figure counts raw rows of the parquet, while the 727,852 aligned bars count 23 series,
+not the same denominator. The published tables remain the canonical snapshot; the
+current bullfight is a reproduction, not a new source of truth.
 
-## Volumen y ADV por pata
+## Volume and ADV per leg
 
-| Métrica (43 eventos, 50–300 pb) | Spot | Perp | Spot/perp (mediana por evento) |
+| Metric (43 events, 50–300 bp) | Spot | Perp | Spot/perp (median per event) |
 |---|---:|---:|---:|
-| Volumen quote mediano en la hora de entrada | 1,04 M | 9,65 M | 14,5 % |
-| ADV trailing mediano (31 con ADV medido) | 2,28 M | 15,71 M | 14,1 % |
-| Volumen mediano del lado alto (3 eventos) | 14,06 M | 43,83 M | 34,6 % |
-| Volumen mediano del lado bajo (40 eventos) | 0,93 M | 8,40 M | 13,6 % |
+| Median quote volume at entry time | 1.04M | 9.65M | 14.5% |
+| medium trailing ADV (31 with measured ADV) | 2.28M | 15.71M | 14.1% |
+| Medium High Side Volume (3 Events) | 14.06M | 43.83M | 34.6% |
+| Medium Low Side Volume (40 events) | 0.93M | 8.40M | 13.6% |
 
-La última columna es la mediana de las razones spot/perp **por evento**, no el
-cociente de medianas; el cociente de medianas de volumen es 10,8 % (todos),
-32,1 % (alto) y 11,0 % (bajo), y el de ADV es 14,5 %, 14,7 % y 16,8 %. La
-mediana por evento es la que se usa en el texto porque no la dominan los
-eventos extremos.
+The last column is the median of the spot/perp ratios **per event**, not the quotient of
+medians; the median ratio for volume is 10.8% (all), 32.1% (high), and 11.0% (low), and
+that for ADV is 14.5%, 14.7%, and 16.8%. The median per event is the one used in the
+text because it is not dominated by extreme events.
 
-El spot es la pata fina en **43/43** eventos. No son horas muertas: el
-percentil mediano del volumen spot en la hora de entrada es **0,913**; el
-problema es estructural (spot más fino que perp), no que la dislocación ocurra
-con poco volumen. El universo del proyecto mide el ADV del perp para cada
-símbolo; si ese valor se aplicara a la pata spot, sobreestimaría su liquidez.
-Este probe aplica el ADV de cada pata.
+The spot is the thin leg in **43/43** events. They are not dead hours: the median
+percentile of spot volume at the entry time is **0.913**; The problem is structural
+(spot finer than perp), not that the dislocation occurs with little volume. The project
+universe measures the perp ADV for each symbol; If that value were applied to the spot
+leg, it would overestimate its liquidity. This probe applies the ADV of each leg.
 
-A tamaño de proyecto ($2k por pata, 10 % de 20k), el slippage total mediano es
-**4,63 pb** frente al floor de 4 pb; 18/31 eventos superan el floor y el p75 es
-6,79 pb. A $25k sube a **37,36 pb** (26/31 por encima del floor) y a $100k a
-**113,25 pb** (28/31). De los 22 eventos con neto positivo usando el floor,
-pasan a no positivo 1/22 a $2k, 10/22 a $25k y 14/22 a $100k. El lado bajo
-medido (29 eventos) tiene 4,70 pb a $2k (62,1 % sobre el floor) y 37,56 pb a
-$25k; el lado alto medido (2 eventos, AVAX/DOGE; ARB no tiene ADV) queda en
-4,00 pb a $2k, 4,12 pb a $25k y 7,50 pb a $100k. La asimetría es la tesis: el
-lado sin *borrow* tiene 2 medidos líquidos (AVAX/DOGE) y 1 sin ADV (ARB), pero
-son 3 eventos; el lado con *borrow* es el 40/43.
+At project size ($2k per leg, 10% of 20k), the median total slippage is **4.63 bps**
+versus the floor of 4 bps; 18/31 events exceed the floor and the p75 is 6.79 bp. At $25k
+it rises to **37.36 bp** (26/31 above the floor) and at $100k it rises to **113.25 bp**
+(28/31). Of the 22 events with net positive using the floor, 1/22 at $2k, 10/22 at $25k
+and 14/22 at $100k become non-positive. The measured low side (29 events) has 4.70 bps
+at $2k (62.1% above the floor) and 37.56 bps at $25k; the measured high side (2 events,
+AVAX/DOGE; ARB has no ADV) remains at 4.00 bps at $2k, 4.12 bps at $25k and 7.50 bps at
+$100k. The asymmetry is the thesis: the side without *borrow* has 2 liquid measures
+(AVAX/DOGE) and 1 without ADV (ARB), but there are 3 events; the side with *borrow* is
+40/43.
 
 ## Tick
 
-En los eventos, 18/43 (42 %) tienen tick >1 pb: 18/40 del lado bajo y 0/3 del
-alto; mediana spot 0,85 pb y máximo spot 8,48 pb (8,54 pb en el perp, SOL en
-ambos). Para esos eventos, 1 pb por fill es menos que un tick: el floor no es
-representable. El tick usado es el del snapshot actual aplicado al precio del
-evento; el tick histórico puede diferir. En el lado alto el tick es <1 pb; el
-problema del lado alto no es el tick, es que solo hay 3 eventos.
+In events, 18/43 (42%) have tick >1 bp: 18/40 on the low side and 0/3 on the high side;
+median spot 0.85 bp and maximum spot 8.48 bp (8.54 bp in the perp, SOL in both). For
+those events, 1 bp per fill is less than one tick: the floor is not representable. The
+tick used is that of the current snapshot applied to the event price; the historical
+tick may differ. On the high side the tick is <1 bp; the high side problem is not the
+tick, it's that there are only 3 events.
 
-## Participación
+## Participation
 
-El volumen quote es notional negociado, no profundidad. La capacidad al 1 % es
-una cota superior; la participación se calcula sobre el volumen de la hora
-completa, es ex post, incluye flujo posterior al open y no está disponible al
-entrar. A $2k, la pata cuello de botella tiene una participación mediana de
-0,19 % (p90 2,33 %), 8/43 eventos superan el 1 % y 8/43 tienen capacidad al 1 %
-por debajo de $2k. A $25k la mediana es 2,40 %, 18,6 % de los eventos superan
-el 10 % y 1/43 supera el 100 %. A $100k la mediana es 9,61 %, 48,8 % superan el
-10 % y 7/43 superan el 100 %. La capacidad no es independiente del tamaño: el
-floor de 4 pb solo es plausible para un trade pequeño y líquido.
+The quote volume is notional traded, not depth. Capacity at 1% is an upper bound;
+participation is calculated on the volume of the entire hour, is ex post, includes
+post-open flow and is not available upon entry. At $2k, the bottleneck leg has a median
+share of 0.19% (p90 2.33%), 8/43 events are above 1%, and 8/43 are at 1% capacity below
+$2k. At $25k the median is 2.40%, 18.6% of events exceed 10% and 1/43 events exceed
+100%. At $100k the median is 9.61%, 48.8% exceed 10% and 7/43 exceed 100%. Capacity is
+not independent of size: the 4 bp floor is only plausible for a small and liquid trade.
 
 ## Order book
 
-El lake local no tiene L2. El probe separado descargó el order book histórico
-público de OKX (400 niveles, 72/72 archivos) y midió los 43 eventos: spread total
-mediano 7,40 pb; profundidad mediana a 10 pb $2.152; round-trip proxy mediano
-18,42 pb a $2k, 87,04 pb a $25k y 150,70 pb a $100k. En la muestra común el
-modelo de volumen daba 4,63, 37,46 y 113,25 pb; el libro es peor en la mediana y
-en 76,7–93,5 % de los eventos. A $2k, 21/43 no tienen $2k de profundidad a 10 pb y
-24/43 quedan positivos; a $25k, 11/42; a $100k, 4/30. El detalle, la calidad y
-los límites están en
-[`basis-execution-book-2026-11-29.md`](basis-execution-book-2026-11-29.md). Las
-dos patas deben ejecutarse simultáneamente; el libro histórico no mide
-probabilidad de fill ni riesgo de pierna, y no se modela *borrow* para el lado
-bajo ni funding para el perp.
+The local lake does not have L2. The separate probe downloaded OKX's public historical
+order book (400 levels, 72/72 files) and measured all 43 events: median total spread
+7.40 bps; medium depth at 10 bp $2,152; round-trip median proxy 18.42 bps at $2k, 87.04
+bps at $25k and 150.70 bps at $100k. In the common sample the volume model gave 4.63,
+37.46 and 113.25 bp; the book is worse in the median and in 76.7–93.5% of events. At
+$2k, 21/43 are not $2k deep at 10 bps and 24/43 remain positive; at $25k, 11/42; at
+$100k, 4/30. The detail, quality and limits are in
+[`basis-execution-book-2026-11-29.md`](basis-execution-book-2026-11-29.md). The two legs
+must be executed simultaneously; The historical book does not measure fill probability
+or leg risk, and *borrow* is not modeled for the low side or funding for the perp.
 
-## Conclusión
+## Conclusion
 
-No se demuestra que las dislocaciones de 50–300 pb sean ejecutables, y el
-veredicto depende del tamaño. A $2k, el floor no está verificado: 18/31 eventos
-superan el floor del modelo, 18/43 tienen tick >1 pb y 8/43 no absorben $2k al
-1 %. El libro medido es más caro: round-trip mediano 18,42 pb, 21/43 sin $2k de
-profundidad a 10 pb, 34/43 sin $2k a 5 pb y 24/43 con neto positivo; el p25 del
-neto es −33,07 pb. Los 2 altos con ADV medido (AVAX/DOGE) quedan en el floor; el
-tercero (ARB) no tiene ADV. En los 29 bajos medidos, 62 % superan el floor y 1/20
-eventos positivos pasa a no positivo; el floor es optimista, pero no elimina a la
-mayoría de los 50/8. A $25k el floor es claramente insuficiente: en el lado bajo,
-10/20 eventos positivos pasan a no positivos y la mediana de slippage del modelo
-es 37,36 pb; el libro sube a 87,04 pb y solo 11/42 quedan positivos. A $100k el
-libro da 150,70 pb y 4/30 positivos. El floor de 4 pb solo es una cota para un
-trade pequeño, líquido y alto; no es un coste universal. Esto no prueba que sea
-imposible: elimina la afirmación de que sea ejecutable.
+Dislocations of 50–300 bp are not proven to be executable, and the verdict depends on
+the size. At $2k, the floor is not verified: 18/31 events exceed the model floor, 18/43
+have tick >1 bp and 8/43 do not absorb $2k at 1%. The measured book is more expensive:
+medium round-trip 18.42 bp, 21/43 without $2k depth at 10 bp, 34/43 without $2k at 5 bp
+and 24/43 with net positive; the p25 of the net is −33.07 bp. The 2 highs with measured
+ADV (AVAX/DOGE) remain on the floor; the third party (ARB) does not have ADV. In the 29
+lows measured, 62% exceed the floor and 1/20 positive events become non-positive; the
+floor is optimistic, but does not eliminate the majority of the 50/8. At $25k the floor
+is clearly insufficient: on the low side, 10/20 positive events become non-positive and
+the median slippage of the model is 37.36 bp; the book rises to 87.04 bp and only 11/42
+remain positive. At $100k the book gives 150.70 bps and 4/30 positives. The 4 bp floor
+is only a limit for a small, liquid and high trade; It is not a universal cost. This
+does not prove that it is impossible: it eliminates the claim that it is executable.
 
-La comparación con la salida por banda y las celdas de 50/8 y 75/8 pertenece al
-estudio de colas; aquí solo se mide la ejecutabilidad de las dos patas.
+The comparison with the band output and the 50/8 and 75/8 cells belongs to the queuing
+study; here only the executability of the two legs is measured.
 
-## Qué no hace
+## What it doesn't do
 
-No evalúa carry, funding ni *borrow*; no descarga datos, no escribe en el lake
-y no genera órdenes. No mide probabilidad de fill. El libro histórico se mide en
-el probe separado, que tampoco simula fills. Es un diagnóstico de liquidez con
-volumen quote, no una prueba de ejecución real. El experimento forward que
-mediría fills, cola, latencia y riesgo de pierna está diseñado en
+It does not evaluate carry, funding or *borrow*; It does not download data, does not
+write to the lake and does not generate orders. It does not measure the probability of
+fill. The historical book is measured on the separate probe, which also does not
+simulate fills. It is a liquidity diagnosis with quote volume, not a real execution
+test. The forward experiment that would measure fills, tail, latency and leg risk is
+designed in
 [`preregistration-forward-execution.md`](../preregistration-forward-execution.md).
 
-## Reproducción
+## Playback
 
 ```bash
 ./.tools/uv run python tools/basis_execution_probe.py \
   --json docs/evidence/basis-execution-2026-11-29.json
 ```
 
-Para la reproducción con el lake actual, primero se regenera la muestra de
-colas y luego se ejecuta el probe sobre esa muestra:
+For playback with the current lake, the queue sample is first regenerated and then the
+probe is run on that sample:
 
 ```bash
 ./.tools/uv run python tools/basis_tail_probe.py \
@@ -190,37 +179,36 @@ colas y luego se ejecuta el probe sobre esa muestra:
   --json docs/evidence/basis-execution-2026-11-29-current.json
 ```
 
-La evidencia canónica es
-[`basis-execution-2026-11-29.json`](../evidence/basis-execution-2026-11-29.json).
-Incluye los 43 eventos, el detalle por pata, ADV trailing, tick, participación y
-el modelo con el `CostModel` del proyecto. El JSON es la fuente canónica y no
-incluye una tabla por símbolo ni el notional de $1M: la primera no aportaba a
-la tesis y el segundo satura el tope de slippage.
+The canonical evidence is
+[`basis-execution-2026-11-29.json`](../evidence/basis-execution-2026-11-29.json). It
+includes the 43 events, the detail per leg, ADV trailing, tick, participation and the
+model with the `CostModel` of the project. The JSON is the canonical source and does not
+include a table per symbol or the $1M notional: the first did not contribute to the
+thesis and the second saturates the slippage limit.
 
-El probe de libro se reproduce con:
+The book test is reproduced with:
 
 ```bash
 ./.tools/uv run python tools/basis_execution_book_probe.py \
   --json docs/evidence/basis-execution-book-2026-11-29.json
 ```
 
-Su evidencia es
+Your evidence is
 [`basis-execution-book-2026-11-29.json`](../evidence/basis-execution-book-2026-11-29.json);
-no escribe en el lake y no genera órdenes. La reproducción con el lake actual
-confirmó los mismos 43 eventos y campos, así que la evidencia de libro sigue
-anclada a la muestra canónica; ver
+It does not write to the lake and does not generate orders. Reproduction with the
+current lake confirmed the same 43 events and fields, so the book evidence remains
+anchored to the canonical sample; see
 [`basis-execution-2026-11-29-current-comparison.json`](../evidence/basis-execution-2026-11-29-current-comparison.json).
 
-`code_sha256` cubre `basis_execution_probe.py`, `basis_execution_data.py` y
-`probe_common.py`; `probe_sha256` se conserva por compatibilidad. Los cuatro
-hashes se recomputan desde la raíz del repositorio. `source_sha256` y
-`config_sha256` incluyen la ruta de los archivos, así que se reproducen con las
-rutas canónicas del checkout; `code_sha256` es independiente de la ruta.
+`code_sha256` covers `basis_execution_probe.py`, `basis_execution_data.py` and
+`probe_common.py`; `probe_sha256` is retained for compatibility. The four hashes are
+recomputed from the root of the repository. `source_sha256` and `config_sha256` include
+the file path, so they are played with the canonical checkout paths; `code_sha256` is
+path independent.
 
-El insumo de eventos es el snapshot canónico de colas
-([`basis-tails-2026-11-29.json`](../evidence/basis-tails-2026-11-29.json)),
-generado con 727.530 barras alineadas y 30.317 filas diarias. La reproducción
-con el lake actual (727.852 y 30.340) no cambió los 43 eventos ni sus campos, y
-la liquidez y el modelo son idénticos; la evidencia canónica se conserva y la
-corrida nueva queda separada en
+The event input is the canonical queue snapshot
+([`basis-tails-2026-11-29.json`](../evidence/basis-tails-2026-11-29.json)), generated
+with 727,530 aligned bars and 30,317 daily rows. Replaying with the current lake
+(727,852 and 30,340) did not change the 43 events or their fields, and the liquidity and
+model are identical; the canonical evidence is preserved and the new run is separated in
 [`basis-execution-2026-11-29-current.json`](../evidence/basis-execution-2026-11-29-current.json).

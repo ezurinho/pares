@@ -1,12 +1,14 @@
-# Estabilidad de la selección — 2023-01-01 + 41 ventanas
+# Selection stability — 2023-01-01 + 41 windows
 
-*Generado 2026-11-29 03:39 UTC · commit `0f78bca` + cambios locales · run `run-743c8a5c718d4025` · okx/perp · IS 180 d, paso 30 d*
+*Generado 2026-11-29 03:39 UTC · commit `0f78bca` + cambios locales · run
+`run-743c8a5c718d4025` · okx/perp · IS 180 d, paso 30 d*
 
-Screening in-sample repetido en cada ventana. No hay OOS, no hay costes y no se congela ningún parámetro: mide si la selección es estable, no si hay edge.
+Repeated in-sample screening in each window. There is no OOS, there are no costs and no
+parameters are frozen: it measures if the selection is stable, not if there is an edge.
 
-## Parámetros
+## Parameters
 
-| Parámetro | Valor |
+| Parameter | Value |
 |---|---:|
 | `min_corr` | 0.5 |
 | `min_obs` | 150 |
@@ -19,21 +21,25 @@ Screening in-sample repetido en cada ventana. No hay OOS, no hay costes y no se 
 | `adf_alpha` | 0.05 |
 | `kpss_alpha` | 0.05 |
 
-Universo declarado: 23 símbolos (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, DOT, LTC, BCH, TRX, ATOM, NEAR, APT, SUI, SEI, TIA, INJ, ARB, OP, POL, UNI); filtro de listado/ADV por ventana: sí. Unión efectiva: 21 símbolos (ADA, APT, ARB, ATOM, AVAX, BCH, BTC, DOGE, DOT, ETH, LINK, LTC, NEAR, OP, POL, SOL, SUI, TIA, TRX, UNI, XRP).
+Declared universe: 23 symbols (BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, DOT, LTC, BCH,
+TRX, ATOM, NEAR, APT, SUI, SEI, TIA, INJ, ARB, OP, POL, UNI); listing/ADV filter per
+window: yes. Effective union: 21 symbols (ADA, APT, ARB, ATOM, AVAX, BCH, BTC, DOGE,
+DOT, ETH, LINK, LTC, NEAR, OP, POL, SOL, SUI, TIA, TRX, UNI, XRP).
 
-## Reproducción
+## Playback
 
 ```bash
 pares stability --from 2023-01-01 --windows 41 --universe-filter --grid --null-reps 100 --power-reps 30 --placebo-reps 20 --report docs/studies/stability-2026-11-29.md --output data/reports/stability_okx_perp_2023-01-01_41w_universe.json
 ```
 
-Semilla 7 · placebo 8 · potencia 9 · nulo 100 reps · potencia 30 reps · placebo 20 · bloque del bootstrap 10 · grilla True.
+Seed 7 · placebo 8 · power 9 · null 100 reps · power 30 reps · placebo 20 · bootstrap
+block 10 · True grid.
 
-## Por ventana
+## Through window
 
-41 ventanas · media 1.76 pares · mediana 0 · máx 19 · 29 vacías.
+41 windows · mean 1.76 pairs · median 0 · max 19 · 29 empty.
 
-| # | Inicio | Símbolos | ρ | EG | BH | OU | ADF/KPSS | Pasan |
+| # | Home | Symbols | ρ | EG | BH | OU | ADF/KPSS | They pass |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 2023-01-01 | 13 | 73 | 16 | 9 | 6 | 3 | **2** |
 | 1 | 2023-01-31 | 13 | 61 | 5 | 0 | 0 | 0 | **0** |
@@ -79,9 +85,10 @@ Semilla 7 · placebo 8 · potencia 9 · nulo 100 reps · potencia 30 reps · pla
 
 ## Persistencia
 
-Un par cuenta como presente si pasa el embudo completo en esa ventana. `tested` es en cuántas ventanas llegó a la familia de tests (ρ ≥ min_corr).
+A pair counts as present if it passes the entire funnel in that window. `tested` is how
+many windows it reached the test family (ρ ≥ min_corr).
 
-| Par | Ventanas | % 41 | Tested | % tested | HL mediana | q mediana | β mediana | Primera | Última |
+| Pair | Windows | % 41 | Tested | % tested | Medium HL | q median | median β | First | Last |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|
 | DOT–ARB | 4 | 10% | 18 | 22% | 2.9 d | 0.051 | 0.93 | 2024-06-24 | 2024-12-21 |
 | ADA–DOT | 3 | 7% | 34 | 9% | 2.6 d | 0.010 | 0.68 | 2024-11-21 | 2025-01-20 |
@@ -138,15 +145,17 @@ Un par cuenta como presente si pasa el embudo completo en esa ventana. `tested` 
 | AVAX–NEAR | 1 | 2% | 31 | 3% | 4.4 d | 0.093 | 0.74 | 2024-04-25 | 2024-04-25 |
 | ETH–BCH | 1 | 2% | 32 | 3% | 3.5 d | 0.100 | 0.85 | 2024-07-24 | 2024-07-24 |
 
-Pasaron **54 de 202** pares testeados; 148 no pasaron. La unión de símbolos da 210 combinaciones y 8 nunca entraron a la familia de tests (lista completa al final).
+**54 of 202** pairs tested passed; 148 did not pass. The union of symbols gives 210
+combinations and 8 never entered the test family (full list at the end).
 
-## Jaccard entre ventanas
+## Jaccard between windows
 
-Incluyendo ventanas vacías (vacío–vacío cuenta como 1): media 0.61, mediana 1.00, mín 0.00, máx 1.00.
+Including empty windows (empty–empty counts as 1): mean 0.61, median 1.00, min 0.00, max
+1.00.
 
-Solo pares de ventanas ambas no vacías (6): media 0.24, mediana 0.24, mín 0.00, máx 0.58.
+Only pairs of windows, both non-empty (6): mean 0.24, median 0.24, min 0.00, max 0.58.
 
-| Lag (ventanas) | Jaccard medio (con vacíos) | Jaccard medio (sin vacíos) |
+| Lag (windows) | Medium Jaccard (with gaps) | Medium Jaccard (no gaps) |
 |---:|---:|---:|
 | 1 | 0.61 | 0.24 |
 | 2 | 0.49 | 0.10 |
@@ -159,7 +168,7 @@ Solo pares de ventanas ambas no vacías (6): media 0.24, mediana 0.24, mín 0.00
 | 9 | 0.47 | 0.00 |
 | 10 | 0.48 | 0.00 |
 
-## Sensibilidad a los umbrales
+## Sensitivity to thresholds
 
 | Grilla | Pares/ventana | Distintos | SOL–ADA | AVAX–DOT | NEAR–UNI | ETH–XRP |
 |---|---:|---:|---:|---:|---:|---:|
@@ -191,23 +200,25 @@ Solo pares de ventanas ambas no vacías (6): media 0.24, mediana 0.24, mín 0.00
 | ρ≥0.6 · q≤0.20 · HL≤5d | 2.20 | 60 | 1 | 2 | 0 | 0 |
 | ρ≥0.6 · q≤0.20 · HL≤8d | 2.76 | 74 | 1 | 3 | 0 | 1 |
 
-Cada celda de la derecha es en cuántas de las ventanas aparece ese par con esa grilla.
+Each cell on the right is how many of the windows that pair with that grid appears in.
 
-## Nulo con factor común
+## Null with common factor
 
-100 paneles sintéticos con factor de mercado y sin cointegración. Paneles con al menos un pase: **29** (29.0%). Pases totales: **93**.
+100 synthetic panels with market factor and without cointegration. Panels with at least
+one pass: **29** (29.0%). Total passes: **93**.
 
-| Etapa | Media por panel |
+| Stage | Average per panel |
 |---|---:|
-| Pares con ρ ≥ umbral | 112.5 |
+| Pairs with ρ ≥ threshold | 112.5 |
 | EG p ≤ 0,05 | 9.32 |
 | q(BH) ≤ 0,10 | 1.76 |
 | Pasan OU | 1.19 |
 | Pasan todo | 0.930 |
 
-De los 93 pases, 40 tienen q ≤ 0,02 y 65 q ≤ 0,06: el nulo también produce pases con q chico, no solo al borde del 0,10.
+Of the 93 passes, 40 have q ≤ 0.02 and 65 have q ≤ 0.06: the null also produces passes
+with small q, not just on the edge of 0.10.
 
-| Pares que pasan en un panel | Paneles |
+| Couple passing on a panel | Panels |
 |---:|---:|
 | 0 | 71 |
 | 1 | 11 |
@@ -220,19 +231,24 @@ De los 93 pases, 40 tienen q ≤ 0,02 y 65 q ≤ 0,06: el nulo también produce 
 | 11 | 1 |
 | 13 | 1 |
 
-Paneles con 4 o más pares: **9/100** (9%).
+Panels with 4 or more pairs: **9/100** (9%).
 
-Paneles con 4 o más pases y todos con q ≤ 0,06: **7/100**.
+Panels with 4 or more passes and all with q ≤ 0.06: **7/100**.
 
-Pares que aparecieron (top 10): SOL–DOT ×4, ADA–NEAR ×3, ATOM–OP ×3, DOGE–ATOM ×3, DOT–ATOM ×3, LTC–BCH ×3, ADA–LTC ×2, ADA–OP ×2, ADA–UNI ×2, ATOM–APT ×2. En total, 63 pares distintos.
+Pairs that appeared (top 10): SOL–DOT ×4, ADA–NEAR ×3, ATOM–OP ×3, DOGE–ATOM ×3,
+DOT–ATOM ×3, LTC–BCH ×3, ADA–LTC ×2, ADA–OP ×2, ADA–UNI ×2, ATOM–APT ×2. In total, 63
+different pairs.
 
-Placebo con caminatas independientes: 0.0 pares pasan el filtro de correlación y 0 el embudo. Confirma que ese nulo sería vacuo: el pre-filtro lo elimina antes de testear.
+Placebo with independent walks: 0.0 pairs pass the correlation filter and 0 the funnel.
+Confirm that this null would be empty: the pre-filter eliminates it before testing.
 
 ## Potencia
 
-Par plantado como `y = β·x + s`, con `s` AR(1) de half-life conocido. Cada fila es la tasa de detección sobre las repeticiones indicadas.
+Pair planted as `y = β·x + s`, with `s` AR(1) known half-life. Each row is the detection
+rate over the indicated repetitions.
 
-La curva es una cota inferior genérica (β=1, σ del spread 3 %), no la potencia exacta de cada par del baseline.
+The curve is a generic lower bound (β=1, σ of spread 3%), not the exact power of each
+baseline pair.
 
 | HL plantado | Reps | ρ | EG | BH | OU | ADF/KPSS | Detectado | IC 95 % | HL estimada |
 |---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
@@ -243,13 +259,16 @@ La curva es una cota inferior genérica (β=1, σ del spread 3 %), no la potenci
 | 15 d | 30 | 30 | 6 | 1 | 1 | 1 | **1 (3%)** | 1%–17% | 7.7 d |
 | 30 d | 30 | 30 | 7 | 1 | 0 | 0 | **0 (0%)** | 0%–11% | 11.6 d |
 
-## Potencia del walk-forward
+## Walk-forward power
 
-**12 ventanas activas** (con al menos un par; es un techo, no ventanas que necesariamente operan) de 41 planificadas, 30 d cada una = 0.99 años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, es ±2.22.
+**12 active windows** (with at least a pair; it's a roof, not windows that necessarily
+operate) out of 41 planned, 30 d each = 0.99 years. The 95% CI of the annualized Sharpe,
+under iid windows, is ±2.22.
 
-Con las 41 planificadas el IC sería ±1.10; ese número es un mejor caso, no el que va a tener el walk-forward con las ventanas vacías.
+With the 41 planned the CI would be ±1.10; That number is a better case, not the one the
+walk-forward will have with empty windows.
 
-| Sharpe anualizado verdadero | Potencia al 5 % |
+| True Annualized Sharpe | 5% power |
 |---:|---:|
 | 0.00 | 5% |
 | 0.25 | 5% |
@@ -264,29 +283,59 @@ Con las 41 planificadas el IC sería ±1.10; ese número es un mejor caso, no el
 | 3.50 | 89% |
 | 4.00 | 95% |
 
-Sharpe mínimo detectable al 80 %: **3.11**.
+Minimum detectable Sharpe at 80%: **3.11**.
 
-Ventanas activas necesarias al 80 % de potencia: SR 0.5 → 383, SR 1.0 → 96, SR 1.5 → 43.
+Active windows required at 80% power: SR 0.5 → 383, SR 1.0 → 96, SR 1.5 → 43.
 
 ## Veredicto
 
-54 pares distintos pasaron al menos una vez; 0 aparecen en ≥30 % de las 41 ventanas; 29/41 ventanas vacías y 148/202 pares testeados nunca pasaron; 8 combinaciones de la unión no se testearon. SOL–ADA: 1/41 ventanas AVAX–DOT: 1/41 ventanas NEAR–UNI: 0/41 ventanas ETH–XRP: 0/41 ventanas Nulo: 29/100 paneles con al menos un pase (93 pares); 40 con q≤0,02 y 65 con q≤0,06; 9/100 paneles con 4 o más y 7/100 con 4 o más y todos q≤0,06. 15/93 pases del nulo (16%) tienen q en el rango del baseline (0.011–0.043). La ventana real más cargada tuvo 19 pares (2024-02-25). 7/100 paneles del nulo tienen 4 o más pases con q≤0,06: una ventana de 4 pares no es atípica. Potencia de detección (cota inferior genérica): 23% con HL 4 d y 10% con HL 8 d. Walk-forward: 12 ventanas con selección de 41; detecta al 80 % un Sharpe anualizado ≥ 3.11 (IC 95 % ±2.22). Son un techo: si un par no opera en su OOS, hay menos ventanas y el mínimo sube; con 29/41 vacías, el kill de 40 trades cerrados es difícil de alcanzar. Con las 41 planned: ≥ 1.61 (IC ±1.10).
+54 different pairs passed at least once; 0 appear in ≥30% of the 41 windows; 29/41 empty
+windows and 148/202 tested pairs never passed; 8 combinations of the union were not
+tested. SOL–ADA: 1/41 windows AVAX–DOT: 1/41 windows NEAR–UNI: 0/41 windows ETH–XRP:
+0/41 windows Null: 29/100 panels with at least one pass (93 pairs); 40 with q≤0.02 and
+65 with q≤0.06; 9/100 panels with 4 or more and 7/100 with 4 or more and all q≤0.06.
+15/93 null passes (16%) have q in the baseline range (0.011–0.043). The most loaded
+actual window had 19 pairs (2024-02-25). 7/100 panels of the null have 4 or more passes
+with q≤0.06: a window of 4 pairs is not atypical. Detection power (generic lower bound):
+23% with HL 4 d and 10% with HL 8 d. Walk-forward: 12 windows with selection of 41;
+detects at 80% an annualized Sharpe ≥ 3.11 (95% CI ±2.22). They are a ceiling: if a pair
+does not trade at its OOS, there are fewer windows and the low goes up; With 29/41
+empty, the kill of 40 closed trades is difficult to achieve. With the 41 planned: ≥ 1.61
+(CI ±1.10).
 
-## Apéndice: pares que nunca pasaron
+## Appendix: pairs that never passed
 
-ADA–ATOM, ADA–ETH, ADA–LINK, ADA–POL, ADA–SUI, ADA–TRX, ADA–XRP, APT–ARB, APT–ATOM, APT–BCH, APT–DOGE, APT–ETH, APT–LINK, APT–LTC, APT–NEAR, APT–OP, APT–SOL, APT–SUI, APT–TIA, APT–TRX, APT–UNI, APT–XRP, ARB–ATOM, ARB–AVAX, ARB–BTC, ARB–ETH, ARB–LINK, ARB–OP, ARB–SOL, ARB–SUI, ARB–TIA, ARB–TRX, ARB–UNI, ATOM–AVAX, ATOM–BCH, ATOM–DOT, ATOM–ETH, ATOM–LINK, ATOM–NEAR, ATOM–SOL, ATOM–SUI, ATOM–TIA, ATOM–UNI, ATOM–XRP, AVAX–DOGE, AVAX–ETH, AVAX–LINK, AVAX–POL, AVAX–SUI, AVAX–TIA, AVAX–TRX, AVAX–UNI, BCH–DOT, BCH–LINK, BCH–NEAR, BCH–OP, BCH–POL, BCH–SOL, BCH–SUI, BCH–TIA, BCH–UNI, BCH–XRP, BTC–POL, BTC–SOL, BTC–SUI, BTC–TIA, BTC–TRX, BTC–XRP, DOGE–DOT, DOGE–ETH, DOGE–LINK, DOGE–NEAR, DOGE–POL, DOGE–SOL, DOGE–SUI, DOGE–TIA, DOGE–TRX, DOGE–UNI, DOGE–XRP, DOT–ETH, DOT–LINK, DOT–LTC, DOT–OP, DOT–POL, DOT–SOL, DOT–SUI, DOT–TIA, DOT–TRX, DOT–UNI, DOT–XRP, ETH–LINK, ETH–LTC, ETH–NEAR, ETH–OP, ETH–POL, ETH–SOL, ETH–SUI, ETH–TIA, ETH–TRX, ETH–UNI, ETH–XRP, LINK–LTC, LINK–NEAR, LINK–OP, LINK–POL, LINK–SOL, LINK–SUI, LINK–TIA, LINK–TRX, LINK–UNI, LINK–XRP, LTC–POL, LTC–SOL, LTC–SUI, LTC–TRX, LTC–UNI, LTC–XRP, NEAR–OP, NEAR–POL, NEAR–SOL, NEAR–SUI, NEAR–TIA, NEAR–TRX, NEAR–UNI, NEAR–XRP, OP–SOL, OP–SUI, OP–TIA, OP–TRX, OP–UNI, OP–XRP, POL–SOL, POL–SUI, POL–UNI, POL–XRP, SOL–SUI, SOL–TIA, SOL–TRX, SOL–UNI, SUI–TIA, SUI–TRX, SUI–UNI, SUI–XRP, TIA–TRX, TIA–UNI, TRX–UNI, TRX–XRP, UNI–XRP.
+ADA–ATOM, ADA–ETH, ADA–LINK, ADA–POL, ADA–SUI, ADA–TRX, ADA–XRP, APT–ARB, APT–ATOM,
+APT–BCH, APT–DOGE, APT–ETH, APT–LINK, APT–LTC, APT–NEAR, APT–OP, APT–SOL, APT–SUI,
+APT–TIA, APT–TRX, APT–UNI, APT–XRP, ARB–ATOM, ARB–AVAX, ARB–BTC, ARB–ETH, ARB–LINK,
+ARB–OP, ARB–SOL, ARB–SUI, ARB–TIA, ARB–TRX, ARB–UNI, ATOM–AVAX, ATOM–BCH, ATOM–DOT,
+ATOM–ETH, ATOM–LINK, ATOM–NEAR, ATOM–SOL, ATOM–SUI, ATOM–TIA, ATOM–UNI, ATOM–XRP,
+AVAX–DOGE, AVAX–ETH, AVAX–LINK, AVAX–POL, AVAX–SUI, AVAX–TIA, AVAX–TRX, AVAX–UNI,
+BCH–DOT, BCH–LINK, BCH–NEAR, BCH–OP, BCH–POL, BCH–SOL, BCH–SUI, BCH–TIA, BCH–UNI,
+BCH–XRP, BTC–POL, BTC–SOL, BTC–SUI, BTC–TIA, BTC–TRX, BTC–XRP, DOGE–DOT, DOGE–ETH,
+DOGE–LINK, DOGE–NEAR, DOGE–POL, DOGE–SOL, DOGE–SUI, DOGE–TIA, DOGE–TRX, DOGE–UNI,
+DOGE–XRP, DOT–ETH, DOT–LINK, DOT–LTC, DOT–OP, DOT–POL, DOT–SOL, DOT–SUI, DOT–TIA,
+DOT–TRX, DOT–UNI, DOT–XRP, ETH–LINK, ETH–LTC, ETH–NEAR, ETH–OP, ETH–POL, ETH–SOL,
+ETH–SUI, ETH–TIA, ETH–TRX, ETH–UNI, ETH–XRP, LINK–LTC, LINK–NEAR, LINK–OP, LINK–POL,
+LINK–SOL, LINK–SUI, LINK–TIA, LINK–TRX, LINK–UNI, LINK–XRP, LTC–POL, LTC–SOL, LTC–SUI,
+LTC–TRX, LTC–UNI, LTC–XRP, NEAR–OP, NEAR–POL, NEAR–SOL, NEAR–SUI, NEAR–TIA, NEAR–TRX,
+NEAR–UNI, NEAR–XRP, OP–SOL, OP–SUI, OP–TIA, OP–TRX, OP–UNI, OP–XRP, POL–SOL, POL–SUI,
+POL–UNI, POL–XRP, SOL–SUI, SOL–TIA, SOL–TRX, SOL–UNI, SUI–TIA, SUI–TRX, SUI–UNI,
+SUI–XRP, TIA–TRX, TIA–UNI, TRX–UNI, TRX–XRP, UNI–XRP.
 
-## Apéndice: combinaciones sin test
+## Appendix: combinations without test
 
-Combinaciones de la unión que nunca coincidieron en una ventana con correlación suficiente y por eso no entraron a la familia de tests: APT–POL, ARB–POL, ATOM–POL, ATOM–TRX, BCH–TRX, OP–POL, POL–TIA, POL–TRX.
+Combinations of the union that never coincided in a window with sufficient correlation
+and therefore did not enter the test family: APT–POL, ARB–POL, ATOM–POL, ATOM–TRX,
+BCH–TRX, OP–POL, POL–TIA, POL–TRX.
 
-## Límites
+## Limits
 
-- Es in-sample y diario: no dice si hay edge, dice si la selección es estable.
-- El filtro de universo se aplica al inicio de cada ventana IS (listado, ADV y spot+perp); la unión de símbolos puede variar entre ventanas.
-- El nulo y la potencia usan un modelo de factores ajustado a toda la historia; es calibración del embudo, no una señal operable.
-- La curva de potencia usa un par plantado con β=1 y σ del spread de 3 %; no es la potencia exacta de cada par del baseline, es una curva de detección.
-- El Jaccard con vacíos cuenta vacío–vacío como 1: esa media no es acuerdo de selección; la media entre vecinas no vacías se reporta arriba.
-- `fraction` usa las ventanas planificadas (incluye las vacías); `fraction_tested` usa solo las ventanas en que el par llegó a la familia de tests.
-- Esta corrida es una repetición explícita fuera del pre-registro de autopsia: no reemplaza sus inputs congelados ni alimenta D1–D5.
-- La potencia del walk-forward usa las ventanas con selección (12), no las 41 planificadas. Son un techo: cuenta ventanas con al menos un par, no ventanas que necesariamente operan; si un par no alcanza z=2 en su OOS, hay menos y el mínimo detectable es aún más alto. Asume ventanas iid.
+- It is in-sample and daily: it does not say if there is an edge, it says if the selection is stable.
+- The universe filter is applied at the beginning of each IS window (list, ADV and spot+perp); symbol binding may vary between windows.
+- The null and power use a factor model adjusted to the entire history; It is funnel calibration, not an operable signal.
+- The power curve uses a planted pair with β=1 and σ spread of 3%; It is not the exact power of each baseline pair, it is a detection curve.
+- The Jaccard with gaps counts empty–empty as 1: that average is not a selection agreement; the mean across non-empty neighbors is reported above.
+- `fraction` uses scheduled windows (includes empty ones); `fraction_tested` uses only the windows in which the pair arrived in the test family.
+- This run is an explicit replay outside of the autopsy pre-record: it does not replace its frozen inputs nor feed D1–D5.
+- The walk-forward power uses the windows with selection (12), not the planned 41. They are a roof: it has windows with at least a pair, not windows that necessarily operate; if a pair does not reach z=2 in its OOS, there are fewer of them and the detectable minimum is even higher. Assumes windows iid.
