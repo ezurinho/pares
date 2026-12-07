@@ -276,15 +276,15 @@ def walkforward(
 
     first = study.base.windows[0]
     first_selection = study.windows[0]
-    console.print("\n[bold]Primer resultado OOS[/bold]")
+    console.print("\n[bold]First OOS result[/bold]")
     console.print(
-        f"Ventana 0 · OOS {first.plan.oos_start} → {first.plan.oos_end} · "
-        f"{len(first_selection.symbols)} símbolos · "
-        f"{len(first_selection.shortlist)} pares en el shortlist"
+        f"Window 0 · OOS {first.plan.oos_start} → {first.plan.oos_end} · "
+        f"{len(first_selection.symbols)} symbols · "
+        f"{len(first_selection.shortlist)} pairs in the shortlist"
     )
     if first_selection.shortlist:
         first_table = Table(box=None, pad_edge=False, header_style="bold")
-        first_table.add_column("Par")
+        first_table.add_column("Pair")
         first_table.add_column("β", justify="right")
         first_table.add_column("HL IS", justify="right")
         first_table.add_column("q", justify="right")

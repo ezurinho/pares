@@ -20,17 +20,17 @@ app.add_typer(shadow_app, name="shadow")
 
 def evidence_inventory(
     reports_dir: Path | None = typer.Option(
-        None, "--reports-dir", help="Directorio de reportes; por defecto, el de settings."
+        None, "--reports-dir", help="Reports directory; defaults to the one in settings."
     ),
     out_dir: Path | None = typer.Option(
-        None, "--out-dir", help="Directorio de evidencia; por defecto, docs/evidence."
+        None, "--out-dir", help="Evidence directory; defaults to docs/evidence."
     ),
     check: bool = typer.Option(
         False, "--check", help="Exit with an error when the registry and reports disagree."
     ),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Inventariar los trials guardados y separar OOS de diagnósticos IS."""
+    """Inventory saved trials and separate OOS runs from IS diagnostics."""
     from pares.evidence import (
         REGISTRY_NAME,
         EvidenceError,
@@ -168,12 +168,12 @@ def evidence_manifests(
 
 def evidence_freeze(
     evidence_dir: Path | None = typer.Option(
-        None, "--evidence-dir", help="Directorio de evidencia; por defecto, docs/evidence."
+        None, "--evidence-dir", help="Evidence directory; defaults to docs/evidence."
     ),
-    force: bool = typer.Option(False, "--force", help="Rotar un freeze activo distinto."),
+    force: bool = typer.Option(False, "--force", help="Rotate a different active freeze."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Congelar las hashes de configuración y el commit de git."""
+    """Freeze the configuration hashes and the git commit."""
     from pares.evidence import EvidenceError, freeze_config
 
     cfg = _load(config_dir)
@@ -186,7 +186,7 @@ def evidence_freeze(
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
 
-    table = Table(title="Freeze de configuración", header_style="bold")
+    table = Table(title="Configuration freeze", header_style="bold")
     table.add_column("Archivo")
     table.add_column("SHA-256")
     for name, digest in payload["files"].items():
@@ -195,7 +195,7 @@ def evidence_freeze(
     console.print(f"Freeze: [bold]{payload['freeze_id']}[/bold]")
     console.print(f"Config combinada: {payload['combined_sha256']}")
     console.print(
-        f"Código: {len(payload.get('source') or {})} archivos · "
+        f"Code: {len(payload.get('source') or {})} files · "
         f"{str(payload.get('source_combined_sha256') or '—')[:16]}…"
     )
     git = payload.get("git") or {}
@@ -218,7 +218,7 @@ def evidence_verify(
     evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Comprobar que la configuración actual sigue siendo la congelada."""
+    """Check that the current configuration still matches the freeze."""
     from pares.evidence import EvidenceError, verify_freeze, verify_freeze_git
 
     cfg = _load(config_dir)
@@ -233,11 +233,11 @@ def evidence_verify(
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
     if mismatches:
-        console.print("[red]La configuración o el código cambiaron desde el freeze:[/red]")
+        console.print("[red]The configuration or code changed since the freeze:[/red]")
         for mismatch in mismatches:
             console.print(f"  - {mismatch}")
         raise typer.Exit(code=1)
-    console.print(f"[green]Freeze válido:[/green] {_shown(path)}")
+    console.print(f"[green]Freeze valid:[/green] {_shown(path)}")
 
 
 def register() -> None:

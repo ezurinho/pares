@@ -77,7 +77,7 @@ def backfill(
             windows = plan_windows(first, last, start_ms, end_ms, step)
             if not windows:
                 console.print(
-                    f"[dim]{spec.symbol:5s} {market.value:4s} al día "
+                    f"[dim]{spec.symbol:5s} {market.value:4s} per day "
                     f"({_fmt_day(first)} → {_fmt_day(last)})[/dim]"
                 )
                 continue
@@ -121,8 +121,8 @@ def backfill(
                 funding_start = max(start_ms, end_ms - lookback_days * 24 * 3600 * 1000)
                 if funding_start > start_ms:
                     console.print(
-                        f"[dim]{spec.symbol} funding: el venue solo publica "
-                        f"{lookback_days} días ({_fmt_day(funding_start)} en adelante)[/dim]"
+                        f"[dim]{spec.symbol} funding: the venue only publishes "
+                        f"{lookback_days} days (from {_fmt_day(funding_start)})[/dim]"
                     )
             try:
                 rates = client.funding(

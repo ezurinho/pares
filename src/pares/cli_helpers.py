@@ -109,25 +109,25 @@ def _shown(path: Path) -> str:
 
 def _universe_status(selection: UniverseSelection, decision) -> str:
     if decision.reason == INCLUDED:
-        return "entra"
+        return "included"
     if decision.reason == NO_PERP:
-        return "fuera: sin instrumento perp"
+        return "out: no perp instrument"
     if decision.reason == NO_SPOT:
-        return "fuera: sin instrumento spot"
+        return "out: no spot instrument"
     if decision.reason == LISTED_UNKNOWN:
-        return "fuera: listTime desconocido"
+        return "out: listTime unknown"
     if decision.reason == LISTED_SHORT:
         days = decision.listed_days if decision.listed_days is not None else 0.0
         if days < 0:
-            return "fuera: listado posterior a la ventana"
-        return f"fuera: listado {days:,.0f} d < {selection.min_listed_days} d"
+            return "out: listed after the window"
+        return f"out: listed {days:,.0f} d < {selection.min_listed_days} d"
     if decision.reason == ADV_UNMEASURED:
-        return f"fuera: ADV sin {selection.min_adv_days} d completos"
+        return f"out: ADV without {selection.min_adv_days} complete days"
     if decision.reason == ADV_LOW:
         adv = decision.adv_usd or 0.0
         floor = selection.min_adv_usd / 1e6
-        return f"fuera: ADV {adv / 1e6:,.1f} M < {floor:,.0f} M"
-    return f"fuera: {decision.reason}"
+        return f"out: ADV {adv / 1e6:,.1f} M < {floor:,.0f} M"
+    return f"out: {decision.reason}"
 
 def _window_has_bars(
     reader: LakeReader,
@@ -153,15 +153,15 @@ def _window_has_bars(
 def _print_universe(selection: UniverseSelection) -> None:
     table = Table(
         title=(
-            f"Universo de la ventana "
+            f"Window universe "
             f"({len(selection.symbols)}/{len(selection.decisions)})"
         ),
         header_style="bold",
     )
-    table.add_column("Símbolo")
-    table.add_column("Listado", justify="right")
+    table.add_column("Symbol")
+    table.add_column("Listed", justify="right")
     table.add_column(f"ADV {selection.adv_days} d", justify="right")
-    table.add_column("Estado")
+    table.add_column("Status")
     for decision in selection.decisions:
         listed = (
             "—"
@@ -260,7 +260,7 @@ def _record_trial(
             pre_registered=pre_registered,
         )
     except (EvidenceError, OSError) as exc:
-        console.print(f"[red]No se pudo registrar el trial: {exc}[/red]")
+        console.print(f"[red]Could not record the trial: {exc}[/red]")
         raise typer.Exit(code=1) from exc
 
 def _evidence_dir(cfg: AppConfig, override: Path | None) -> Path:

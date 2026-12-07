@@ -422,27 +422,27 @@ def kill_summary(
     ratio = base.net_cost_ratio
     checks = (
         KillCheck(
-            "Muestra mínima de trades cerrados",
+            "Minimum closed trades",
             base.trades_count >= min_closed_trades,
-            f"{base.trades_count} de {min_closed_trades}",
+            f"{base.trades_count} of {min_closed_trades}",
         ),
         KillCheck(
-            "Días OOS",
+            "OOS days",
             oos_days >= min_oos_days,
-            f"{oos_days:.0f} de {min_oos_days}",
+            f"{oos_days:.0f} of {min_oos_days}",
         ),
         KillCheck(
-            "Drawdown máximo",
+            "Maximum drawdown",
             drawdown <= max_drawdown_usd,
-            f"{drawdown:,.2f} USD de {max_drawdown_usd:,.2f} USD",
+            f"{drawdown:,.2f} USD of {max_drawdown_usd:,.2f} USD",
         ),
         KillCheck(
-            "Neto/costes",
+            "Net/costs",
             ratio is not None and ratio >= min_net_cost_ratio,
             (
-                f"{ratio:.2f} de {min_net_cost_ratio:.2f}"
+                f"{ratio:.2f} of {min_net_cost_ratio:.2f}"
                 if ratio is not None
-                else "sin costes"
+                else "no costs"
             ),
         ),
     )
@@ -462,19 +462,19 @@ def _verdict(
     net = base.net_micro
     if net <= 0:
         return (
-            "Sin edge OOS: el neto de la estrategia es negativo después de costes. "
-            "No se promueve ninguna variante."
+            "No OOS edge: the strategy net is negative after costs. "
+            "No variant is promoted."
         )
     if not kill.passed:
         return (
-            "Neto positivo, pero no cumple el kill de muestra/riesgo: "
+            "Positive net, but it fails the sample/risk kill criteria: "
             + ", ".join(kill.reasons)
-            + ". No alcanza para afirmar un edge."
+            + ". That is not enough to claim an edge."
         )
     if not np.isfinite(bootstrap.sharpe_low) or bootstrap.sharpe_low <= 0:
         return (
-            "Neto positivo, pero el IC bootstrap del Sharpe incluye cero: "
-            "el resultado no se distingue de ruido con esta muestra."
+            "Positive net, but the Sharpe bootstrap CI includes zero: "
+            "the result cannot be distinguished from noise with this sample."
         )
     if (
         not np.isfinite(null_pairs.p_value)
@@ -482,19 +482,19 @@ def _verdict(
         or (null_pairs.p_value > 0.05 and null_all.p_value > 0.05)
     ):
         return (
-            "Neto positivo y kill cumplido, pero no hay un nulo válido que "
-            "permita descartar ruido: no se afirma edge."
+            "Positive net and kill criteria met, but no valid null supports "
+            "ruling out noise: no edge is claimed."
         )
     if stress.net_micro <= 0:
         return (
-            "El neto base es positivo, pero desaparece con slippage estresado: "
-            "el resultado depende del supuesto de costes."
+            "The baseline net is positive but disappears under stressed slippage: "
+            "the result depends on the cost assumption."
         )
     return (
-        "Candidato OOS condicionado: neto positivo, kill cumplido, IC bootstrap "
-        "sobre cero y supera al menos un nulo. No es una aprobación de producción; "
-        "falta la validación con datos de funding más completos y una revisión "
-        "independiente."
+        "Conditional OOS candidate: positive net, kill criteria met, bootstrap CI "
+        "above zero and it beats at least one null. This is not production approval; "
+        "validation with more complete funding data and an independent review are "
+        "still missing."
     )
 
 
@@ -964,13 +964,13 @@ def study_payload(
             "reasons": list(study.kill.reasons),
         },
         "limits": [
-            "Funding conservador en casi todo el OOS: solo las ventanas con cobertura completa usan tasa realizada.",
-            "El stop y el time-stop se evalúan al cierre y se llenan al open siguiente; no hay stop intrabar.",
-            "El benchmark BTC es buy-and-hold sin costes, no una cartera operada.",
-            "El nulo random_all usa las probabilidades de entrada observadas en la estrategia, no una distribución independiente perfecta.",
-            "El gate y el universo no se cambiaron en este estudio.",
-            "No se implementaron el drawdown por par ni el margen libre mínimo: el kill usa el drawdown agregado y la muestra mínima.",
-            "El pre-registro está en docs/preregistration.md y se incorporó en el mismo commit que el motor, después de la corrida; no es un pre-registro commiteado antes de mirar OOS.",
+            "Conservative funding across almost the whole OOS: only windows with complete coverage use the realized rate.",
+            "The stop and time stop are evaluated at the close and filled at the next open; there is no intrabar stop.",
+            "The BTC benchmark is buy-and-hold without costs, not a traded portfolio.",
+            "The random_all null uses the entry probabilities observed in the strategy, not a perfectly independent distribution.",
+            "The gate and the universe were not changed in this study.",
+            "Per-pair drawdown and minimum free margin were not implemented: the kill uses aggregate drawdown and the minimum sample.",
+            "The pre-registration lives in docs/preregistration.md and was added in the same commit as the engine, after the run; it is not a pre-registration committed before looking at OOS.",
         ],
     }
     if positive_control is not None:
@@ -1012,60 +1012,60 @@ def render_markdown(payload: dict[str, object]) -> str:
             return "—"
 
     lines: list[str] = [
-        "# Walk-forward OOS con costes, nulo y funding",
+        "# Walk-forward OOS with costs, null and funding",
         "",
-        f"Generado: {meta['generated']} · commit base `{meta['commit']}` · paper, `live_enabled=false`.",
-        f"Pre-registro: `{meta['preregistration']}` · enmienda de horizonte: `{meta['amendment']}`.",
+        f"Generated: {meta['generated']} · base commit `{meta['commit']}` · paper, `live_enabled=false`.",
+        f"Pre-registration: `{meta['preregistration']}` · horizon amendment: `{meta['amendment']}`.",
         "",
-        f"Plan: {meta['plan']['windows']} ventanas, IS {meta['plan']['is_days']} d, "
-        f"OOS {meta['plan']['oos_days']} d, paso {meta['plan']['step_days']} d; "
+        f"Plan: {meta['plan']['windows']} windows, IS {meta['plan']['is_days']} d, "
+        f"OOS {meta['plan']['oos_days']} d, step {meta['plan']['step_days']} d; "
         f"OOS {meta['plan']['oos_start']} → {meta['plan']['oos_end']}. "
-        "β, μ y σ se congelan en la IS; el z se estima sobre el spread horario; "
-        "el fill va al open de la barra siguiente.",
+        "β, μ and σ are frozen in the IS; z is estimated from the hourly spread; "
+        "the fill is at the next bar open.",
         "",
     ]
     if meta.get("diagnostic"):
         lines += [
-            "**Corrida diagnóstica:** el plan o el mercado no coincide con la "
-            "autopsia de referencia 41×30 perp; el control positivo no la certifica.",
+            "**Diagnostic run:** the plan or the market does not match the "
+            "41×30 perp reference autopsy; the positive control does not certify it.",
             "",
         ]
     lines += [
-        f"Horizonte activo de la estrategia: {summary['active_windows']} de "
-        f"{meta['plan']['windows']} ventanas, hasta {summary['active_end']} "
-        f"({summary['active_days']:.0f} días OOS). El nulo y BTC se recortan al "
-        "mismo horizonte para que el percentil sea comparable.",
-        f"Kill: {'activo' if meta['engine'].get('kill_enabled', True) else 'desactivado (diagnóstico)'}.",
+        f"Active strategy horizon: {summary['active_windows']} of "
+        f"{meta['plan']['windows']} windows, through {summary['active_end']} "
+        f"({summary['active_days']:.0f} OOS days). The null and BTC are trimmed to the "
+        "same horizon so the percentile is comparable.",
+        f"Kill: {'active' if meta['engine'].get('kill_enabled', True) else 'disabled (diagnostic)'}.",
         "",
-        "## Resultado base",
+        "## Baseline result",
         "",
-        "| Métrica | Base | Estrés 2× slippage | Delay 2 barras |",
+        "| Metric | Base | 2× slippage stress | 2-bar delay |",
         "|---|---:|---:|---:|",
-        f"| Neto | {usd(summary['net_usd'])} USD | {usd(stress['trades']['net_usd'])} USD | {usd(delay['trades']['net_usd'])} USD |",
-        f"| Retorno total | {pct(base['total_return'])} | {pct(stress['total_return'])} | {pct(delay['total_return'])} |",
-        f"| Sharpe anualizado | {num(base['sharpe'])} | {num(stress['sharpe'])} | {num(delay['sharpe'])} |",
+        f"| Net | {usd(summary['net_usd'])} USD | {usd(stress['trades']['net_usd'])} USD | {usd(delay['trades']['net_usd'])} USD |",
+        f"| Total return | {pct(base['total_return'])} | {pct(stress['total_return'])} | {pct(delay['total_return'])} |",
+        f"| Annualized Sharpe | {num(base['sharpe'])} | {num(stress['sharpe'])} | {num(delay['sharpe'])} |",
         f"| Sortino | {num(base['sortino'])} | {num(stress['sortino'])} | {num(delay['sortino'])} |",
         f"| MaxDD MTM | {pct(base['max_drawdown'])} | {pct(stress['max_drawdown'])} | {pct(delay['max_drawdown'])} |",
         f"| Calmar | {num(base['calmar'])} | {num(stress['calmar'])} | {num(delay['calmar'])} |",
         f"| Trades | {base['trades']['count']} | {stress['trades']['count']} | {delay['trades']['count']} |",
         f"| Hit rate | {pct(base['trades']['hit_rate'])} | {pct(stress['trades']['hit_rate'])} | {pct(delay['trades']['hit_rate'])} |",
-        f"| Holding medio | {num(base['trades']['avg_holding_days'])} d | {num(stress['trades']['avg_holding_days'])} d | {num(delay['trades']['avg_holding_days'])} d |",
-        f"| Half-life IS / OOS (mediana) | {num(base['trades']['median_half_life_is_days'])} / {num(base['trades']['median_half_life_oos_days'])} d | {num(stress['trades']['median_half_life_is_days'])} / {num(stress['trades']['median_half_life_oos_days'])} d | {num(delay['trades']['median_half_life_is_days'])} / {num(delay['trades']['median_half_life_oos_days'])} d |",
-        f"| Neto/costes | {num(base['net_cost_ratio'])} | {num(stress['net_cost_ratio'])} | {num(delay['net_cost_ratio'])} |",
+        f"| Average holding | {num(base['trades']['avg_holding_days'])} d | {num(stress['trades']['avg_holding_days'])} d | {num(delay['trades']['avg_holding_days'])} d |",
+        f"| Half-life IS / OOS (median) | {num(base['trades']['median_half_life_is_days'])} / {num(base['trades']['median_half_life_oos_days'])} d | {num(stress['trades']['median_half_life_is_days'])} / {num(stress['trades']['median_half_life_oos_days'])} d | {num(delay['trades']['median_half_life_is_days'])} / {num(delay['trades']['median_half_life_oos_days'])} d |",
+        f"| Net/costs | {num(base['net_cost_ratio'])} | {num(stress['net_cost_ratio'])} | {num(delay['net_cost_ratio'])} |",
         "",
-        f"Costes base: fees {usd(base['trades']['fees_usd'])} USD, slippage "
+        f"Baseline costs: fees {usd(base['trades']['fees_usd'])} USD, slippage "
         f"{usd(base['trades']['slippage_usd'])} USD, funding "
-        f"{usd(base['trades']['funding_usd'])} USD. Bruto "
-        f"{usd(base['trades']['gross_usd'])} USD; neto {usd(base['trades']['net_usd'])} USD. "
-        f"Turnover {num(base['trades']['turnover_x'])}× el capital por año "
-        "(una pata; ambas patas duplican el giro).",
+        f"{usd(base['trades']['funding_usd'])} USD. Gross "
+        f"{usd(base['trades']['gross_usd'])} USD; net {usd(base['trades']['net_usd'])} USD. "
+        f"Turnover {num(base['trades']['turnover_x'])}× capital per year "
+        "(one leg; both legs double the turnover).",
         "",
     ]
     if realized is not None:
         lines += [
-            f"Con funding realizado donde hay cobertura completa, el neto es "
+            f"With realized funding where coverage is complete, the net is "
             f"{usd(realized['trades']['net_usd'])} USD (delta "
-            f"{usd(funding['realized_delta_usd'])} USD contra el conservador).",
+            f"{usd(funding['realized_delta_usd'])} USD versus the conservative model).",
             "",
         ]
 
@@ -1073,17 +1073,17 @@ def render_markdown(payload: dict[str, object]) -> str:
     first_window = first.get("window") if isinstance(first, dict) else None
     if isinstance(first_window, dict):
         lines += [
-            "## Primer resultado OOS",
+            "## First OOS result",
             "",
-            f"Ventana 0: OOS {first_window['oos_start']} → {first_window['oos_end']} · "
-            f"{first_window['symbols']} símbolos · {first_window['passed']} pares en el shortlist · "
-            f"neto {usd(first_window['net_usd'])} USD · {first_window['trades']} trades · "
+            f"Window 0: OOS {first_window['oos_start']} → {first_window['oos_end']} · "
+            f"{first_window['symbols']} symbols · {first_window['passed']} pairs in the shortlist · "
+            f"net {usd(first_window['net_usd'])} USD · {first_window['trades']} trades · "
             f"MaxDD {usd(first_window['max_drawdown_usd'])} USD.",
             "",
         ]
         pairs = first.get("pairs") if isinstance(first, dict) else None
         if pairs:
-            lines += ["| Par | β | Half-life IS | q |", "|---|---:|---:|---:|"]
+            lines += ["| Pair | β | Half-life IS | q |", "|---|---:|---:|---:|"]
             for pair in pairs:
                 lines.append(
                     f"| {pair['pair']} | {num(pair['beta'])} | "
@@ -1092,21 +1092,21 @@ def render_markdown(payload: dict[str, object]) -> str:
             lines.append("")
 
     lines += [
-        "## Nulo integrado",
+        "## Integrated null",
         "",
-        "El nulo usa las mismas reglas y costes y se recorta al mismo horizonte "
-        "activo que la estrategia. `random_pairs` elige pares al azar entre los "
-        "candidatos de cada ventana y conserva las señales reales; `random_all` "
-        "también aleatoriza entradas y lados, con la probabilidad de entrada "
-        "observada en la estrategia.",
+        "The null uses the same rules and costs and is trimmed to the same active "
+        "horizon as the strategy. `random_pairs` picks random pairs from each "
+        "window's candidates and keeps the real signals; `random_all` also "
+        "randomizes entries and sides with the entry probability observed in the "
+        "strategy.",
         "",
     ]
     if null["random_pairs"]["reps"]:
         lines += [
-            "| Nulo | Reps | Percentil neto | p (neto) | Percentil Sharpe | p (Sharpe) | Mediana neto | P95 neto | Mejor neto | Sin trades |",
+            "| Null | Reps | Net percentile | p (net) | Sharpe percentile | p (Sharpe) | Median net | P95 net | Best net | No trades |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
-        for key, label in (("random_pairs", "Pares aleatorios"), ("random_all", "Entradas y lados aleatorios")):
+        for key, label in (("random_pairs", "Random pairs"), ("random_all", "Random entries and sides")):
             row = null[key]
             lines.append(
                 f"| {label} | {row['reps']} | {pct(row['percentile'])} | "
@@ -1116,50 +1116,49 @@ def render_markdown(payload: dict[str, object]) -> str:
             )
         lines += [
             "",
-            f"La estrategia queda en el percentil {pct(null['random_pairs']['percentile'])} "
-            f"del nulo de pares aleatorios y en el {pct(null['random_all']['percentile'])} "
-            "del nulo que también aleatoriza entradas y lados. Un percentil bajo "
-            "(cerca de 0) significa que la estrategia quedó peor que casi todos los "
-            "nulos; un percentil alto, por sí solo, tampoco alcanza si el IC bootstrap "
-            "incluye cero.",
+            f"The strategy sits at percentile {pct(null['random_pairs']['percentile'])} "
+            f"of the random-pairs null and {pct(null['random_all']['percentile'])} "
+            "of the null that also randomizes entries and sides. A low percentile "
+            "(near 0) means the strategy did worse than almost every null; a high "
+            "percentile alone is not enough if the bootstrap CI includes zero.",
         ]
     else:
-        lines.append("Nulo no ejecutado en esta corrida diagnóstica (`--null-reps 0`).")
+        lines.append("Null not run in this diagnostic run (`--null-reps 0`).")
     lines += [
         "",
-        "## Bootstrap y benchmark",
+        "## Bootstrap and benchmark",
         "",
-        f"Bootstrap por bloques de {bootstrap['block_days']} días, "
-        f"{bootstrap['reps']} repeticiones: Sharpe IC 95 % "
+        f"Block bootstrap of {bootstrap['block_days']} days, "
+        f"{bootstrap['reps']} repeats: Sharpe 95% CI "
         f"[{num(bootstrap['sharpe_low'])}, {num(bootstrap['sharpe_high'])}], "
-        f"mediana {num(bootstrap['sharpe_median'])}; retorno IC 95 % "
+        f"median {num(bootstrap['sharpe_median'])}; return 95% CI "
         f"[{pct(bootstrap['return_low'])}, {pct(bootstrap['return_high'])}].",
         "",
     ]
     if benchmark is not None:
         lines.append(
-            f"BTC buy-and-hold en el mismo tramo OOS: retorno "
+            f"BTC buy-and-hold over the same OOS span: return "
             f"{pct(benchmark['total_return'])}, Sharpe {num(benchmark['sharpe'])}, "
-            f"MaxDD {pct(benchmark['max_drawdown'])}, neto "
-            f"{usd(benchmark['net_usd'])} USD sobre el capital inicial."
+            f"MaxDD {pct(benchmark['max_drawdown'])}, net "
+            f"{usd(benchmark['net_usd'])} USD on the initial capital."
         )
     else:
-        lines.append("BTC buy-and-hold: no disponible en el lake para este tramo.")
+        lines.append("BTC buy-and-hold: not available in the lake for this span.")
     lines += [
         "",
         "## Funding",
         "",
-        f"Eventos de funding por pata: {funding['actual_events']} realizados de "
-        f"{funding['events']} ({pct(funding['coverage'])}). Ventanas con algún "
-        f"evento realizado: {funding['windows_with_actual']}/{funding['windows']}. "
-        f"Funding conservador: {usd(funding['base_funding_usd'])} USD. "
-        f"Tasa de funding por 8 h que lleva el neto a cero: "
-        f"{num(funding['break_even_8h_bps'])} pb.",
+        f"Funding events per leg: {funding['actual_events']} realized of "
+        f"{funding['events']} ({pct(funding['coverage'])}). Windows with a realized "
+        f"event: {funding['windows_with_actual']}/{funding['windows']}. "
+        f"Conservative funding: {usd(funding['base_funding_usd'])} USD. "
+        f"Funding rate per 8 h that brings net to zero: "
+        f"{num(funding['break_even_8h_bps'])} bp.",
         "",
-        "La mayor parte del OOS no tiene historia de funding completa. El modelo "
-        "conservador cobra la tasa adversa a ambas patas; la columna realizada "
-        "solo reemplaza ese supuesto cuando el intervalo entero está cubierto. "
-        "No se mezclan tasas dentro de un mismo intervalo.",
+        "Most of the OOS has no complete funding history. The conservative model "
+        "charges the adverse rate to both legs; the realized column only replaces "
+        "that assumption when the whole interval is covered. Rates are not mixed "
+        "within one interval.",
         "",
         "## Kill criteria",
         "",
@@ -1168,15 +1167,15 @@ def render_markdown(payload: dict[str, object]) -> str:
     ]
     for check in kill["checks"]:
         lines.append(
-            f"| {check['label']} | {'cumple' if check['passed'] else 'no cumple'} | "
+            f"| {check['label']} | {'pass' if check['passed'] else 'fail'} | "
             f"{check['detail']} |"
         )
     lines += [
         "",
-        f"Kill global: **{'cumple' if kill['passed'] else 'no cumple'}**"
+        f"Global kill: **{'pass' if kill['passed'] else 'fail'}**"
         + (f" ({'; '.join(kill['reasons'])})" if kill["reasons"] else "."),
-        "El drawdown del kill se mide en USD desde el pico de equity de la "
-        "corrida; el MaxDD porcentual usa ese mismo pico como denominador.",
+        "Kill drawdown is measured in USD from the run's equity peak; the "
+        "percentage MaxDD uses that same peak as its denominator.",
         "",
     ]
 
@@ -1210,18 +1209,18 @@ def render_markdown(payload: dict[str, object]) -> str:
         lines += ["", "---", ""]
 
     lines += [
-        "## Veredicto",
+        "## Verdict",
         "",
         summary["verdict"],
         "",
-        "## Límites",
+        "## Limits",
         "",
     ]
     lines += [f"- {limit}" for limit in payload["limits"]]  # type: ignore[union-attr]
     lines += [
         "",
-        "Este reporte no cambia el gate ni el universo. La corrida es paper: no "
-        "hay ruta de ejecución real, credenciales ni órdenes.",
+        "This report changes neither the gate nor the universe. The run is paper: "
+        "there is no real execution path, credentials or orders.",
         "",
     ]
     return "\n".join(lines)

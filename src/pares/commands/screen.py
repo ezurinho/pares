@@ -197,50 +197,50 @@ def screen(
         _print_universe(universe_selection)
     else:
         console.print(
-            "[yellow]Filtro de universo desactivado: se usan los símbolos "
-            f"declarados ({len(symbols)}).[/yellow]"
+            "[yellow]Universe filter off: using the declared symbols "
+            f"({len(symbols)}).[/yellow]"
         )
     if result.no_data:
         console.print(
-            f"[dim]Sin datos en la ventana (no cotizaban o el lake no llega): "
+            f"[dim]No data in the window (not listed or the lake does not reach): "
             f"{', '.join(result.no_data)}[/dim]"
         )
     if result.dropped:
         console.print(
-            f"[dim]Con menos de {min_obs} cierres diarios: {', '.join(result.dropped)}[/dim]"
+            f"[dim]With fewer than {min_obs} daily closes: {', '.join(result.dropped)}[/dim]"
         )
 
     stages = Table(box=None, pad_edge=False, show_header=True, header_style="bold")
-    stages.add_column("Etapa")
-    stages.add_column("Cuenta", justify="right")
+    stages.add_column("Stage")
+    stages.add_column("Count", justify="right")
     stages.add_row(
-        "Universo incluido" if universe_selection is not None else "Símbolos declarados",
+        "Included universe" if universe_selection is not None else "Declared symbols",
         str(len(symbols)),
     )
-    stages.add_row(f"Símbolos con ≥{min_obs} cierres diarios", str(len(result.symbols)))
-    stages.add_row("Pares posibles", str(result.pairs_total))
-    stages.add_row(f"Correlación diaria ≥ {params.min_corr:.2f}", str(result.pairs_corr))
-    stages.add_row("Engle-Granger con datos suficientes", str(result.pairs_tested))
+    stages.add_row(f"Symbols with ≥{min_obs} daily closes", str(len(result.symbols)))
+    stages.add_row("Possible pairs", str(result.pairs_total))
+    stages.add_row(f"Daily correlation ≥ {params.min_corr:.2f}", str(result.pairs_corr))
+    stages.add_row("Engle-Granger with enough data", str(result.pairs_tested))
     stages.add_row(f"p(EG) ≤ {params.eg_alpha:.2f}", str(result.eg_pass))
     stages.add_row(f"q(BH) ≤ {params.fdr_q:.2f}", str(result.fdr_pass))
-    stages.add_row("Pasan OU (φ, t, half-life)", str(result.ou_pass))
+    stages.add_row("Pass OU (φ, t, half-life)", str(result.ou_pass))
     stages.add_row(
         f"ADF < {params.adf_alpha:.2f} y KPSS > {params.kpss_alpha:.2f}",
         str(result.stationarity_pass),
     )
     stages.add_row(
-        f"β sin divergencia (> {params.max_beta_divergence:.0%})",
+        f"β without divergence (> {params.max_beta_divergence:.0%})",
         f"[bold]{result.passed}[/bold]",
     )
     console.print(stages)
 
     if result.shortlist:
         shown = len(result.shortlist) if top <= 0 else min(top, len(result.shortlist))
-        title = f"Cortos que pasan ({len(result.shortlist)})"
+        title = f"Shortlist passes ({len(result.shortlist)})"
         if shown < len(result.shortlist):
-            title += f" · mostrando {shown}"
+            title += f" · showing {shown}"
         table = Table(title=title, header_style="bold")
-        table.add_column("Par")
+        table.add_column("Pair")
         table.add_column("β", justify="right")
         table.add_column("β_TLS", justify="right")
         table.add_column("div", justify="right")
@@ -271,8 +271,8 @@ def screen(
                 f"{pair.a}–{pair.b} {pair.beta_divergence:.0%}" for pair in flagged
             )
             console.print(
-                f"[dim]Marcados por β (TLS vs OLS > "
-                f"{params.max_beta_divergence:.0%}, no se operan): {detail}[/dim]"
+                f"[dim]Flagged for β (TLS vs OLS > "
+                f"{params.max_beta_divergence:.0%}, not traded): {detail}[/dim]"
             )
         legs: dict[str, int] = {}
         for pair in result.shortlist:
@@ -283,14 +283,14 @@ def screen(
             for symbol, count in sorted(legs.items(), key=lambda item: (-item[1], item[0]))[:4]
         )
         console.print(
-            f"[dim]Concentración del shortlist (veces que aparece cada pata): {shared}[/dim]"
+            f"[dim]Shortlist concentration (times each leg appears): {shared}[/dim]"
         )
         one_way = [pair for pair in result.shortlist if pair.direction_dependent]
         if one_way:
             console.print(
-                f"[dim]{len(one_way)} de {len(result.shortlist)} no rechazan EG en la "
-                f"dirección inversa (p > {params.reverse_eg_alpha:.2f}); A→B está fijada "
-                "por el diseño y no se exige bidireccionalidad.[/dim]"
+                f"[dim]{len(one_way)} of {len(result.shortlist)} do not reject EG in the "
+                f"reverse direction (p > {params.reverse_eg_alpha:.2f}); A→B is fixed "
+                "by design and bidirectionality is not required.[/dim]"
             )
     else:
         console.print(
@@ -300,9 +300,9 @@ def screen(
 
     console.print(
         f"[dim]Hurst {params.hurst_filter} · HL ≤ {params.max_half_life_days:.0f} d "
-        f"(techo ADF/KPSS {params.adf_kpss_ceiling_days:.0f} d) · EG A→B con reverso "
-        f"reportado · β divergente: {params.beta_divergence_action} · β y half-life "
-        f"son de la ventana IS; el walk-forward OOS está en `pares walkforward`.[/dim]"
+        f"(ADF/KPSS ceiling {params.adf_kpss_ceiling_days:.0f} d) · EG A→B with reverse "
+        f"reported · diverging β: {params.beta_divergence_action} · β and half-life "
+        f"are from the IS window; walk-forward OOS is in `pares walkforward`.[/dim]"
     )
 
     if save:
@@ -345,7 +345,7 @@ def screen(
             trial_count=1,
             bucket="is_selection",
         )
-        console.print(f"Reporte: [bold]{path}[/bold]")
+        console.print(f"Report: [bold]{path}[/bold]")
 
 
 def register(app: typer.Typer) -> None:

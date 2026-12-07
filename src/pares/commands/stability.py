@@ -116,8 +116,8 @@ def stability(
     reader = LakeReader(cfg.lake_dir)
 
     console.print(
-        f"\n[bold]Estabilidad[/bold] {start} · {windows} ventanas IS de {window_days} d · "
-        f"paso {step_days} d · {venue_name}/{market} · {len(chosen)} símbolos declarados"
+        f"\n[bold]Stability[/bold] {start} · {windows} IS windows of {window_days} d · "
+        f"step {step_days} d · {venue_name}/{market} · {len(chosen)} declared symbols"
     )
     specs = window_specs(
         start_ms, windows=windows, is_days=window_days, step_days=step_days
@@ -198,7 +198,7 @@ def stability(
     except ValueError as exc:
         console.print(
             f"[yellow]{exc}[/yellow]\n"
-            "[dim]Probá con menos ventanas o una fecha de inicio más temprana.[/dim]"
+            "[dim]Try fewer windows or an earlier start date.[/dim]"
         )
         raise typer.Exit(code=1) from exc
 
@@ -207,10 +207,10 @@ def stability(
 
     counts = [selection.result.passed for selection in selections]
     summary = Table(box=None, pad_edge=False, header_style="bold")
-    summary.add_column("Ventanas")
-    summary.add_column("Pares/ventana", justify="right")
-    summary.add_column("Vacías", justify="right")
-    summary.add_column("Máx", justify="right")
+    summary.add_column("Windows")
+    summary.add_column("Pairs/window", justify="right")
+    summary.add_column("Empty", justify="right")
+    summary.add_column("Max", justify="right")
     summary.add_row(
         str(len(selections)),
         f"{sum(counts) / len(counts):.2f}",
@@ -246,7 +246,7 @@ def stability(
     if adjacent:
         values = [row.value for row in adjacent]
         console.print(
-            f"\n[bold]Jaccard adyacente[/bold] {jaccard_summary(values)}"
+            f"\n[bold]Adjacent Jaccard[/bold] {jaccard_summary(values)}"
         )
         lag = jaccard_by_lag(selections)
         nonempty = [row for row in adjacent if row.left_size and row.right_size]
@@ -254,11 +254,11 @@ def stability(
         if nonempty:
             nonempty_values = [row.value for row in nonempty]
             console.print(
-                f"[dim]Solo vecinas no vacías ({len(nonempty)}): "
+                f"[dim]Non-empty neighbors only ({len(nonempty)}): "
                 f"{jaccard_summary(nonempty_values)}[/dim]"
             )
         console.print(
-            "[dim]Por lag: "
+            "[dim]By lag: "
             + ", ".join(f"{key}→{value:.2f}" for key, value in lag.items())
             + "[/dim]"
         )
@@ -288,10 +288,10 @@ def stability(
     if sensitivity:
         console.print("\n[bold]Sensitivity[/bold] (windows where each pair appears, across 27 grids)")
         sensitive = Table(box=None, pad_edge=False, header_style="bold")
-        sensitive.add_column("Par")
-        sensitive.add_column("Mín", justify="right")
-        sensitive.add_column("Mediana", justify="right")
-        sensitive.add_column("Máx", justify="right")
+        sensitive.add_column("Pair")
+        sensitive.add_column("Min", justify="right")
+        sensitive.add_column("Median", justify="right")
+        sensitive.add_column("Max", justify="right")
         for label in target_labels:
             values = sorted(row.target_windows.get(label, 0) for row in sensitivity)
             sensitive.add_row(
@@ -332,25 +332,25 @@ def stability(
             on_rep=_null_progress,
         )
         if placebo_reps:
-            console.print(f"[dim]Placebo con caminatas independientes: {placebo_reps} paneles…[/dim]")
+            console.print(f"[dim]Placebo with independent walks: {placebo_reps} panels…[/dim]")
             placebo = independent_walk_placebo(
                 model.symbols, params, reps=placebo_reps, days=window_days, seed=seed + 1
             )
         console.print(
-            f"Paneles con pase: [bold]{null.panels_with_pass}/{null.reps}[/bold] · "
-            f"pases totales {null.passed_total} · media {null.mean_passed:.3f}"
+            f"Panels with a pass: [bold]{null.panels_with_pass}/{null.reps}[/bold] · "
+            f"total passes {null.passed_total} · mean {null.mean_passed:.3f}"
         )
 
     if model is not None and power_reps:
         wanted = _names(power_pair)
         if len(wanted) != 2 or any(name not in model.symbols for name in wanted):
             console.print(
-                f"[dim]Par de potencia {power_pair} no está en el modelo; uso "
+                f"[dim]Power pair {power_pair} is not in the model; using "
                 f"{model.symbols[0]}/{model.symbols[1]}.[/dim]"
             )
             wanted = [model.symbols[0], model.symbols[1]]
         console.print(
-            f"\n[bold]Potencia[/bold] par plantado {wanted[0]}–{wanted[1]} · "
+            f"\n[bold]Power[/bold] planted pair {wanted[0]}–{wanted[1]} · "
             f"{power_reps} reps × 6 half-lives…"
         )
 
@@ -367,14 +367,14 @@ def stability(
             seed=seed + 2,
             on_rep=_power_progress,
         )
-        power_table = Table(title="Detección del par plantado", header_style="bold")
+        power_table = Table(title="Planted pair detection", header_style="bold")
         power_table.add_column("HL")
         power_table.add_column("ρ", justify="right")
         power_table.add_column("EG", justify="right")
         power_table.add_column("BH", justify="right")
         power_table.add_column("OU", justify="right")
         power_table.add_column("ADF/KPSS", justify="right")
-        power_table.add_column("Detectado", justify="right")
+        power_table.add_column("Detected", justify="right")
         for point in powers:
             power_table.add_row(
                 f"{point.half_life_days:,.0f} d",
@@ -399,11 +399,11 @@ def stability(
     )
     if wf_effective:
         console.print(
-            f"\n[bold]Potencia del walk-forward[/bold] {active_windows} ventanas activas de "
-            f"{windows} · {wf.years:.2f} años · IC 95 % del Sharpe "
-            f"±{wf.ci_half_width:.2f} · mínimo detectable al 80 %: "
+            f"\n[bold]Walk-forward power[/bold] {active_windows} active windows of "
+            f"{windows} · {wf.years:.2f} years · Sharpe 95% CI "
+            f"±{wf.ci_half_width:.2f} · minimum detectable at 80%: "
             + (f"{wf.min_sharpe_80:.2f}" if wf.min_sharpe_80 is not None else "—")
-            + f" · con las {windows} planned: ±{planned_wf.ci_half_width:.2f} / "
+            + f" · with the {windows} planned: ±{planned_wf.ci_half_width:.2f} / "
             + (
                 f"{planned_wf.min_sharpe_80:.2f}"
                 if planned_wf.min_sharpe_80 is not None
@@ -412,8 +412,8 @@ def stability(
         )
     else:
         console.print(
-            f"\n[yellow]Solo {active_windows} ventana(s) con selección: no alcanza para "
-            f"estimar potencia efectiva. Con las {windows} planned: "
+            f"\n[yellow]Only {active_windows} window(s) with a selection: not enough to "
+            f"estimate effective power. With the {windows} planned: "
             f"±{planned_wf.ci_half_width:.2f} / "
             + (
                 f"{planned_wf.min_sharpe_80:.2f}"
@@ -445,20 +445,20 @@ def stability(
     parts: list[str] = []
     if rows:
         parts.append(
-            f"{len(rows)} pares distintos pasaron al menos una vez; "
-            f"{len(stable)} aparecen en ≥30 % de las {len(selections)} ventanas; "
-            f"{empty_windows}/{len(selections)} ventanas vacías y {never_passed}/"
-            f"{possible_pairs} pares testeados nunca pasaron; "
-            f"{len(untested_pairs)} combinaciones de la unión no se testearon."
+            f"{len(rows)} distinct pairs passed at least once; "
+            f"{len(stable)} appear in ≥30% of the {len(selections)} windows; "
+            f"{empty_windows}/{len(selections)} empty windows and {never_passed}/"
+            f"{possible_pairs} tested pairs never passed; "
+            f"{len(untested_pairs)} combinations from the union were not tested."
         )
     else:
-        parts.append(f"Ningún par pasó el embudo en las {len(selections)} ventanas.")
+        parts.append(f"No pair passed the funnel in any of the {len(selections)} windows.")
     for label in target_labels:
         row = baseline_rows.get(label)
         parts.append(
-            f"{label}: {row.windows_passed}/{row.windows_total} ventanas"
+            f"{label}: {row.windows_passed}/{row.windows_total} windows"
             if row
-            else f"{label}: 0/{len(selections)} ventanas"
+            else f"{label}: 0/{len(selections)} windows"
         )
     if null is not None:
         at_least_four = sum(1 for passed in null.panel_passed if passed >= 4)
@@ -472,45 +472,45 @@ def stability(
             low, high = min(baseline_q), max(baseline_q)
             in_range = sum(1 for q in null.pass_q if low <= q <= high)
             inside = (
-                f" {in_range}/{len(null.pass_q)} pases del nulo "
-                f"({in_range / len(null.pass_q):.0%}) tienen q en el rango del baseline "
+                f" {in_range}/{len(null.pass_q)} null passes "
+                f"({in_range / len(null.pass_q):.0%}) have q in the baseline range "
                 f"({low:.3f}–{high:.3f})."
             )
         parts.append(
-            f"Nulo: {null.panels_with_pass}/{null.reps} paneles con al menos un pase "
-            f"({null.passed_total} pares); {q02} con q≤0,02 y {q06} con q≤0,06; "
-            f"{at_least_four}/{null.reps} paneles con 4 o más y {strict}/{null.reps} con "
-            f"4 o más y todos q≤0,06.{inside} La ventana real más cargada tuvo "
-            f"{max(counts)} pares ({heaviest.spec.start})."
+            f"Null: {null.panels_with_pass}/{null.reps} panels with at least one pass "
+            f"({null.passed_total} pairs); {q02} with q≤0.02 and {q06} with q≤0.06; "
+            f"{at_least_four}/{null.reps} panels with 4 or more and {strict}/{null.reps} with "
+            f"4 or more and all q≤0.06.{inside} The busiest real window had "
+            f"{max(counts)} pairs ({heaviest.spec.start})."
         )
         if strict:
             parts.append(
-                f"{strict}/{null.reps} paneles del nulo tienen 4 o más pases con q≤0,06: "
-                "una ventana de 4 pares no es atípica."
+                f"{strict}/{null.reps} null panels have 4 or more passes with q≤0.06: "
+                "a window with 4 pairs is not unusual."
             )
     if powers:
         fast = next((p for p in powers if p.half_life_days == 4.0), powers[0])
         slow = next((p for p in powers if p.half_life_days == 8.0), powers[-1])
         parts.append(
-            f"Potencia de detección (cota inferior genérica): {fast.rate:.0%} con HL 4 d y "
-            f"{slow.rate:.0%} con HL 8 d."
+            f"Detection power (generic lower bound): {fast.rate:.0%} with HL 4 d and "
+            f"{slow.rate:.0%} with HL 8 d."
         )
     if wf_effective and wf.min_sharpe_80 is not None:
         parts.append(
-            f"Walk-forward: {active_windows} ventanas con selección de {windows}; "
-            f"detecta al 80 % un Sharpe anualizado ≥ {wf.min_sharpe_80:.2f} "
-            f"(IC 95 % ±{wf.ci_half_width:.2f}). Son un techo: si un par no opera en su "
-            f"OOS, hay menos ventanas y el mínimo sube; con {empty_windows}/{windows} vacías, "
-            f"el kill de {cfg.strategy.kill.min_closed_trades} trades cerrados es difícil de "
-            f"alcanzar. Con las {windows} planned: ≥ {planned_wf.min_sharpe_80:.2f} "
-            f"(IC ±{planned_wf.ci_half_width:.2f})."
+            f"Walk-forward: {active_windows} windows with a selection out of {windows}; "
+            f"detects an annualized Sharpe ≥ {wf.min_sharpe_80:.2f} at 80% "
+            f"(95% CI ±{wf.ci_half_width:.2f}). These are ceilings: if a pair does not trade in its "
+            f"OOS, there are fewer windows and the minimum rises; with {empty_windows}/{windows} empty, "
+            f"the kill of {cfg.strategy.kill.min_closed_trades} closed trades is hard to "
+            f"reach. With the {windows} planned: ≥ {planned_wf.min_sharpe_80:.2f} "
+            f"(CI ±{planned_wf.ci_half_width:.2f})."
         )
     elif not wf_effective:
         parts.append(
-            f"Solo {active_windows} ventana(s) con selección: no alcanza para estimar potencia "
-            f"efectiva; con las {windows} planned el mínimo sería "
+            f"Only {active_windows} window(s) with a selection: not enough to estimate effective "
+            f"power; with the {windows} planned the minimum would be "
             f"{planned_wf.min_sharpe_80 if planned_wf.min_sharpe_80 is not None else '—'} "
-            f"(IC ±{planned_wf.ci_half_width:.2f})."
+            f"(CI ±{planned_wf.ci_half_width:.2f})."
         )
     verdict = " ".join(parts)
 
@@ -708,7 +708,7 @@ def stability(
         "verdict": verdict,
     }
 
-    console.print(f"\n[bold]Veredicto[/bold] {verdict}")
+    console.print(f"\n[bold]Verdict[/bold] {verdict}")
 
     if save:
         from pares.evidence import lake_file_hashes, report_meta
@@ -739,7 +739,7 @@ def stability(
             + len(payload.get("power", [])),
             bucket="is_sensitivity",
         )
-        console.print(f"Reporte: [bold]{path}[/bold]")
+        console.print(f"Report: [bold]{path}[/bold]")
     if report is not None:
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(render_markdown(payload), encoding="utf-8")

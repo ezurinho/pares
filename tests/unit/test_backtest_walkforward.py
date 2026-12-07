@@ -570,7 +570,7 @@ def test_study_payload_contains_base_stress_null_and_bootstrap() -> None:
     assert payload["bootstrap"]["reps"] > 0
     assert "benchmark" in payload
     assert all("selected" not in window for window in payload["windows"])
-    assert any("gate y el universo" in limit for limit in payload["limits"])
+    assert any("gate and the universe" in limit for limit in payload["limits"])
     with_control = study_payload(
         study,
         costs=_costs(),
