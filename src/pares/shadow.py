@@ -123,14 +123,14 @@ def read_shadow_events(path: Path | str) -> list[dict[str, Any]]:
                 payload = json.loads(stripped)
             except json.JSONDecodeError as exc:
                 raise ShadowError(
-                    f"shadow book inválido en {book}:{line_number}: {exc}"
+                    f"invalid shadow book at {book}:{line_number}: {exc}"
                 ) from exc
             if not isinstance(payload, dict) or payload.get("event") not in {
                 "opened",
                 "settled",
             }:
                 raise ShadowError(
-                    f"evento shadow desconocido en {book}:{line_number}"
+                    f"unknown shadow event at {book}:{line_number}"
                 )
             events.append(payload)
     return events
@@ -143,10 +143,10 @@ def fold_shadow(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     for event in events:
         shadow_id = event.get("id")
         if not isinstance(shadow_id, str) or not shadow_id:
-            raise ShadowError("evento shadow sin id")
+            raise ShadowError("shadow event without an id")
         if event["event"] == "opened":
             if shadow_id in records:
-                raise ShadowError(f"shadow id abierto dos veces: {shadow_id}")
+                raise ShadowError(f"shadow id opened twice: {shadow_id}")
             records[shadow_id] = {
                 "id": shadow_id,
                 "status": "pending",
@@ -156,9 +156,9 @@ def fold_shadow(events: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         else:
             record = records.get(shadow_id)
             if record is None:
-                raise ShadowError(f"settlement sin apertura: {shadow_id}")
+                raise ShadowError(f"settlement without an opening: {shadow_id}")
             if record["settled"] is not None:
-                raise ShadowError(f"shadow id liquidado dos veces: {shadow_id}")
+                raise ShadowError(f"shadow id settled twice: {shadow_id}")
             record["settled"] = event
             record["status"] = str(event.get("status") or "error")
     return list(records.values())
@@ -272,15 +272,15 @@ def _snapshot_ref(cfg: AppConfig, snapshot: InstrumentSnapshot) -> dict[str, Any
 def _load_snapshot_ref(cfg: AppConfig, ref: dict[str, Any]) -> InstrumentSnapshot:
     stored = ref.get("path")
     if not isinstance(stored, str) or not stored:
-        raise ShadowError("la cohorte no guardó la ruta del snapshot de instruments")
+        raise ShadowError("the cohort did not save the instruments snapshot path")
     path = Path(stored)
     if not path.is_absolute():
         path = cfg.root / path
     if not path.is_file():
-        raise ShadowError(f"no existe el snapshot congelado: {path}")
+        raise ShadowError(f"frozen snapshot does not exist: {path}")
     expected = ref.get("sha256")
     if isinstance(expected, str) and sha256_file(path) != expected:
-        raise ShadowError(f"el snapshot congelado cambió: {path}")
+        raise ShadowError(f"frozen snapshot changed: {path}")
     return load_snapshot(path)
 
 
@@ -343,7 +343,7 @@ def _frozen_params(
         ]
         if len(is_frame) < 24:
             raise ShadowError(
-                f"IS insuficiente para congelar {pair.a}–{pair.b}: {len(is_frame)} barras"
+                f"not enough in-sample bars to freeze {pair.a}–{pair.b}: {len(is_frame)}"
             )
         log_a = np.log(is_frame["close_a"].to_numpy(dtype=float))
         log_b = np.log(is_frame["close_b"].to_numpy(dtype=float))
@@ -351,7 +351,7 @@ def _frozen_params(
         mu = float(np.mean(spread))
         sigma = float(np.std(spread, ddof=1))
         if not math.isfinite(mu) or not math.isfinite(sigma) or sigma <= 0:
-            raise ShadowError(f"spread inválido para congelar {pair.a}–{pair.b}")
+            raise ShadowError(f"invalid spread to freeze {pair.a}–{pair.b}")
         frozen.append(
             {
                 "a": pair.a,
@@ -416,9 +416,9 @@ def _plan_for(cfg: AppConfig, *, start_ms: int, days: int | None, oos_days: int 
     is_days = days or walkforward.is_days
     oos = oos_days or walkforward.oos_days
     if is_days < 30:
-        raise ShadowError("--days debe ser al menos 30")
+        raise ShadowError("--days must be at least 30")
     if oos < 1:
-        raise ShadowError("--oos-days debe ser positivo")
+        raise ShadowError("--oos-days must be positive")
     return WalkForwardPlan(
         start_ms=start_ms,
         windows=1,
@@ -502,7 +502,7 @@ def _verify_entry_freeze(
     relative = entry.get("freeze_manifest")
     manifest_path = resolve_archive(book_path, relative if isinstance(relative, str) else None)
     if manifest_path is None:
-        raise ShadowError("no se encuentra el manifiesto de freeze archivado de la cohorte")
+        raise ShadowError("archived freeze manifest not found for the cohort")
     try:
         mismatches = verify_freeze(manifest_path, config_dir)
         mismatches.extend(verify_freeze_git(manifest_path, config_dir.parent))
@@ -585,11 +585,11 @@ def _result_payload(
 
 def _iso_ms(value: object) -> int:
     if not isinstance(value, str) or not value:
-        raise ShadowError("el freeze no tiene created_at")
+        raise ShadowError("the freeze has no created_at")
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise ShadowError(f"created_at inválido en el freeze: {value}") from exc
+        raise ShadowError(f"invalid created_at in the freeze: {value}") from exc
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return int(parsed.timestamp() * 1000)
@@ -610,19 +610,19 @@ def assess_open_timing(
     to open, even if the selection itself is computed only on the IS.
     """
     if latest_close_ms < plan.is_end_ms:
-        raise ShadowError(f"la IS aún no está completa hasta {plan.is_end}")
+        raise ShadowError(f"the in-sample window is not complete until {plan.is_end}")
     if allow_complete:
         return False
     if latest_close_ms > plan.oos_start_ms:
         raise ShadowError(
-            "ya hay barras OOS observadas; abre la cohorte antes del primer cierre "
-            "OOS para que sea evidencia prospectiva"
+            "out-of-sample bars have already been observed; open the cohort before "
+            "the first OOS close so it remains prospective evidence"
         )
     freeze_ms = _iso_ms(freeze_created_at)
     if freeze_ms > plan.oos_start_ms:
         raise ShadowError(
-            "el freeze fue creado después del inicio OOS; no puede sostener una "
-            "cohorte prospectiva"
+            "the freeze was created after the OOS start; it cannot support a "
+            "prospective cohort"
         )
     return True
 
@@ -655,7 +655,7 @@ def open_shadow(
         raise ShadowError(str(exc)) from exc
     if mismatches:
         raise ShadowError(
-            "la configuración o el código no coinciden con el freeze activo: "
+            "the configuration or code does not match the active freeze: "
             + "; ".join(mismatches)
         )
 
@@ -673,7 +673,7 @@ def open_shadow(
         market=market,
     )
     if latest is None:
-        raise ShadowError("el lake no tiene barras para el universo declarado")
+        raise ShadowError("the lake has no bars for the declared universe")
     prospective = assess_open_timing(
         freeze_created_at=freeze.get("created_at"),
         latest_close_ms=latest,
@@ -684,7 +684,7 @@ def open_shadow(
     snapshot = load_latest_snapshot(cfg.universe_dir, venue)
     if snapshot is None:
         raise ShadowError(
-            f"no hay snapshot de instruments para {venue}; ejecuta `pares instruments`"
+            f"no instruments snapshot for {venue}; run `pares instruments`"
         )
 
     windows = prepare_windows(
@@ -699,7 +699,7 @@ def open_shadow(
     )
     window = windows[0]
     if window.error:
-        raise ShadowError(f"no se pudo preparar la ventana: {window.error}")
+        raise ShadowError(f"could not prepare the window: {window.error}")
     frozen = _frozen_params(window, reader, cfg, venue=venue, market=market)
     is_data_sha256 = _is_digest(window, reader, cfg, venue=venue, market=market)
     selection = window.shortlist
@@ -707,7 +707,7 @@ def open_shadow(
 
     existing = read_shadow_events(book_path)
     if any(event.get("event") == "opened" and event.get("id") == shadow_id for event in existing):
-        raise ShadowError(f"esa cohorte ya está abierta: {shadow_id}")
+        raise ShadowError(f"that cohort is already open: {shadow_id}")
 
     entry = {
         "version": SHADOW_VERSION,
@@ -819,7 +819,7 @@ def settle_shadow(
     records = fold_shadow(events)
     selected = [record for record in records if shadow_id is None or record["id"] == shadow_id]
     if shadow_id is not None and not selected:
-        raise ShadowError(f"shadow id no encontrado: {shadow_id}")
+        raise ShadowError(f"shadow id not found: {shadow_id}")
 
     settled: list[dict[str, Any]] = []
     pending: list[dict[str, Any]] = []
@@ -897,7 +897,7 @@ def settle_shadow(
             )
             window = windows[0]
             if window.error:
-                raise ShadowError(f"la ventana ya no se puede preparar: {window.error}")
+                raise ShadowError(f"the window can no longer be prepared: {window.error}")
             current_hash = _selection_hash(window.shortlist, window.symbols)
             if current_hash != entry.get("selection_hash"):
                 settlement = _settlement(

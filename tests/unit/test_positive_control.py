@@ -78,8 +78,8 @@ def test_control_reaches_the_study_payload_and_markdown(
     assert payload["positive_control"]["kind"] == "positive_control"
     assert payload["positive_control"]["passed"] is True
     text = render_markdown(payload)
-    assert "## Control positivo sintético" in text
-    assert "autopsia real interpretable" in text
+    assert "## Synthetic positive control" in text
+    assert "real autopsy interpretable" in text
 
 
 def test_control_payload_is_marked_as_a_control_not_a_trial(control) -> None:
@@ -133,7 +133,7 @@ def test_walkforward_refuses_to_run_after_a_failed_control(
         ["walkforward", "--config-dir", "config", "--no-save"],
     )
     assert result.exit_code == 1
-    assert "bloqueado" in result.output.lower()
+    assert "blocked" in result.output.lower()
 
 
 def test_walkforward_controls_the_requested_plan(
@@ -214,8 +214,8 @@ def test_custom_diagnostic_plan_is_not_blocked_by_the_control(
         ],
     )
     assert result.exit_code == 1
-    assert "bloqueado" not in result.output.lower()
-    assert "no interpretable" in result.output.lower()
+    assert "blocked" not in result.output.lower()
+    assert "not interpretable" in result.output.lower()
 
 
 def test_walkforward_proceeds_past_a_passing_control(
@@ -232,9 +232,9 @@ def test_walkforward_proceeds_past_a_passing_control(
         ["walkforward", "--config-dir", "config", "--no-save"],
     )
     assert result.exit_code == 1
-    assert "bloqueado" not in result.output.lower()
-    assert "Control positivo sintético: PASA" in result.output
-    assert "snapshot de instruments" in result.output.lower()
+    assert "blocked" not in result.output.lower()
+    assert "Synthetic positive control: PASS" in result.output
+    assert "no instruments snapshot" in result.output.lower()
 
 
 def test_positive_control_command_prints_the_control(
@@ -247,8 +247,8 @@ def test_positive_control_command_prints_the_control(
     )
     result = CliRunner().invoke(app, ["positive-control", "--no-save"])
     assert result.exit_code == 0
-    assert "Control positivo: PASA" in result.output
-    assert "autopsia real interpretable" in result.output
+    assert "Synthetic positive control: PASS" in result.output
+    assert "real autopsy interpretable" in result.output
 
 
 def test_positive_control_save_stays_outside_the_trial_inventory(

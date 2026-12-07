@@ -1186,25 +1186,25 @@ def render_markdown(payload: dict[str, object]) -> str:
         selection = control.get("selection", {})
         engine = control.get("engine", {})
         lines += [
-            "## Control positivo sintético",
+            "## Synthetic positive control",
             "",
-            f"Resultado: **{'PASA' if control.get('passed') else 'FALLA'}**; "
-            f"autopsia real {'interpretable' if control.get('real_autopsy_interpretable') else 'NO interpretable'}.",
-            f"Panel: {synthetic.get('windows')} ventanas × OOS {synthetic.get('oos_days')} d "
-            f"(IS {synthetic.get('is_days')} d), semilla {synthetic.get('seed')}; "
-            f"A–B seleccionado en {len(selection.get('selected_windows', []))} ventanas.",
-            f"Motor sintético: {usd(engine.get('net_usd'))} USD, "
+            f"Result: **{'PASS' if control.get('passed') else 'FAIL'}**; "
+            f"real autopsy {'interpretable' if control.get('real_autopsy_interpretable') else 'NOT interpretable'}.",
+            f"Panel: {synthetic.get('windows')} windows × OOS {synthetic.get('oos_days')} d "
+            f"(IS {synthetic.get('is_days')} d), seed {synthetic.get('seed')}; "
+            f"A–B selected in {len(selection.get('selected_windows', []))} windows.",
+            f"Synthetic engine: {usd(engine.get('net_usd'))} USD, "
             f"{engine.get('trades', '—')} trades, Sharpe {num(engine.get('sharpe'))}, "
-            f"estrés {usd(engine.get('stress_net_usd'))} USD; "
-            f"kill {'cumple' if engine.get('kill_passed') else 'no cumple'}.",
+            f"stress {usd(engine.get('stress_net_usd'))} USD; "
+            f"kill {'passes' if engine.get('kill_passed') else 'does not pass'}.",
             "",
-            "| Check | Estado | Detalle |",
+            "| Check | Status | Detail |",
             "|---|---|---|",
         ]
         for check in control.get("checks", []):
             lines.append(
                 f"| {check.get('label', '—')} | "
-                f"{'pasa' if check.get('passed') else 'falla'} | "
+                f"{'pass' if check.get('passed') else 'fail'} | "
                 f"{check.get('detail', '—')} |"
             )
         lines += ["", "---", ""]

@@ -42,41 +42,41 @@ def _parse_day(value: str) -> int:
 
 def _print_positive_control(result) -> None:
     """Print one control result without mixing it with the real study."""
-    table = Table(title="Control positivo sintético", header_style="bold")
-    table.add_column("Chequeo")
-    table.add_column("Estado")
-    table.add_column("Detalle")
+    table = Table(title="Synthetic positive control", header_style="bold")
+    table.add_column("Check")
+    table.add_column("Status")
+    table.add_column("Detail")
     for check in result.checks:
         table.add_row(
             check.label,
-            "pasa" if check.passed else "falla",
+            "pass" if check.passed else "fail",
             check.detail,
         )
     console.print(table)
     if result.planted_pair is not None:
         pair = result.planted_pair
         console.print(
-            f"Par plantado: {pair.a}–{pair.b} · β {pair.beta:.3f} · "
+            f"Planted pair: {pair.a}–{pair.b} · β {pair.beta:.3f} · "
             f"HL {pair.half_life_days:.2f} d · q {pair.q:.3f}"
         )
     if result.base is not None:
         console.print(
-            f"Motor: neto {result.base.net_usd:,.2f} USD · "
+            f"Engine: net {result.base.net_usd:,.2f} USD · "
             f"{result.base.trades_count} trades · Sharpe {result.base_sharpe:.2f} · "
-            f"estrés {result.stress.net_usd:,.2f} USD"
+            f"stress {result.stress.net_usd:,.2f} USD"
             if result.stress is not None
-            else f"Motor: neto {result.base.net_usd:,.2f} USD · "
+            else f"Engine: net {result.base.net_usd:,.2f} USD · "
             f"{result.base.trades_count} trades"
         )
     if result.error:
         console.print(f"[red]Error: {result.error}[/red]")
     if result.passed:
         console.print(
-            "[green]Control positivo: PASA[/green] · autopsia real interpretable"
+            "[green]Synthetic positive control: PASS[/green] · real autopsy interpretable"
         )
     else:
         console.print(
-            "[red]Control positivo: FALLA[/red] · autopsia real NO interpretable"
+            "[red]Synthetic positive control: FAIL[/red] · real autopsy NOT interpretable"
         )
 
 def _load(config_dir: Path) -> AppConfig:

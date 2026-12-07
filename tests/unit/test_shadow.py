@@ -149,7 +149,7 @@ def test_fold_keeps_pending_and_settled_records() -> None:
 
 
 def test_fold_rejects_settlement_without_open_and_duplicates() -> None:
-    with pytest.raises(ShadowError, match="sin apertura"):
+    with pytest.raises(ShadowError, match="without an opening"):
         fold_shadow(
             [
                 {
@@ -159,7 +159,7 @@ def test_fold_rejects_settlement_without_open_and_duplicates() -> None:
                 }
             ]
         )
-    with pytest.raises(ShadowError, match="abierto dos veces"):
+    with pytest.raises(ShadowError, match="opened twice"):
         fold_shadow([_opened(), _opened()])
 
 
@@ -235,7 +235,7 @@ def test_open_timing_rejects_a_partially_observed_oos() -> None:
         plan=plan,
         allow_complete=False,
     )
-    with pytest.raises(ShadowError, match="barras OOS"):
+    with pytest.raises(ShadowError, match="out-of-sample bars"):
         assess_open_timing(
             freeze_created_at=before_oos,
             latest_close_ms=plan.oos_start_ms + HOUR,
@@ -246,7 +246,7 @@ def test_open_timing_rejects_a_partially_observed_oos() -> None:
 
 def test_open_timing_rejects_a_freeze_created_after_oos_start() -> None:
     plan = _window().plan
-    with pytest.raises(ShadowError, match="freeze fue creado"):
+    with pytest.raises(ShadowError, match="freeze was created"):
         assess_open_timing(
             freeze_created_at="2023-01-04T00:00:00+00:00",
             latest_close_ms=plan.oos_start_ms,
@@ -274,7 +274,7 @@ def test_open_shadow_rejects_a_window_with_observed_oos(
     # the OOS so the test exercises the timing gate without local data.
     latest = BASE + 180 * 24 * HOUR + HOUR
     monkeypatch.setattr("pares.shadow._latest_close", lambda *args, **kwargs: latest)
-    with pytest.raises(ShadowError, match="barras OOS"):
+    with pytest.raises(ShadowError, match="out-of-sample bars"):
         open_shadow(
             cfg,
             config_dir=Path("config"),
@@ -340,7 +340,7 @@ def test_open_shadow_records_a_clean_cohort_at_the_boundary(
 
 def test_settle_rejects_an_unknown_cohort(tmp_path: Path) -> None:
     cfg = load_config(Path("config"))
-    with pytest.raises(ShadowError, match="no encontrado"):
+    with pytest.raises(ShadowError, match="not found"):
         settle_shadow(
             cfg,
             config_dir=Path("config"),

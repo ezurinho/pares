@@ -618,9 +618,9 @@ def test_render_markdown_includes_the_positive_control() -> None:
         ],
     }
     text = render_markdown(payload)
-    assert "## Control positivo sintético" in text
-    assert "autopsia real interpretable" in text
-    assert "| control | pasa | ok |" in text
+    assert "## Synthetic positive control" in text
+    assert "real autopsy interpretable" in text
+    assert "| control | pass | ok |" in text
 
 
 def test_break_even_funding_rate_uses_the_configured_assumed_rate() -> None:
