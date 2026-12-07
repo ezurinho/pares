@@ -817,10 +817,10 @@ def walkforward_power(
 # One owner for the sentence the report and the CLI both show: two copies would
 # drift, and the copy that drifts is the one that lies.
 STABILITY_SCOPE = (
-    "Screening in-sample repetido en cada ventana. No hay OOS ni costes: los "
-    "umbrales son los mismos en cada ventana IS, pero no se congelan IS→OOS "
-    "(esa ventana independiente sigue planificada). Mide si la selección es "
-    "estable, no si hay edge."
+    "In-sample screening repeated in every window. There is no OOS and no costs: "
+    "the thresholds are the same in every IS window, but they are not frozen "
+    "IS→OOS (that independent window is still planned). It measures whether the "
+    "selection is stable, not whether an edge exists."
 )
 
 
@@ -831,25 +831,25 @@ def render_markdown(payload: dict) -> str:
     lines: list[str] = []
     add = lines.append
 
-    add(f"# Estabilidad de la selección — {meta['start']} + {meta['windows']} ventanas")
+    add(f"# Selection stability — {meta['start']} + {meta['windows']} windows")
     add("")
     evidence = meta.get("evidence") or {}
     git = evidence.get("git") or {}
     provenance = f"commit `{meta['commit']}`"
     if git.get("dirty"):
-        provenance += " + cambios locales"
+        provenance += " + local changes"
     if evidence.get("run_id"):
         provenance += f" · run `{evidence['run_id']}`"
     add(
-        f"*Generado {meta['generated']} · {provenance} · "
-        f"{meta['venue']}/{meta['market']} · IS {meta['is_days']} d, paso {meta['step_days']} d*"
+        f"*Generated {meta['generated']} · {provenance} · "
+        f"{meta['venue']}/{meta['market']} · IS {meta['is_days']} d, step {meta['step_days']} d*"
     )
     add("")
     add(STABILITY_SCOPE)
     add("")
-    add("## Parámetros")
+    add("## Parameters")
     add("")
-    add("| Parámetro | Valor |")
+    add("| Parameter | Value |")
     add("|---|---:|")
     for key in (
         "min_corr",
@@ -870,45 +870,45 @@ def render_markdown(payload: dict) -> str:
     if universe_filter:
         union = meta.get("universe_union", meta["symbols"])
         add(
-            f"Universo declarado: {len(meta['symbols'])} símbolos "
-            f"({', '.join(meta['symbols'])}); filtro de listado/ADV por ventana: sí. "
-            f"Unión efectiva: {len(union)} símbolos ({', '.join(union)})."
-            + (f"; excluidos: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
+            f"Declared universe: {len(meta['symbols'])} symbols "
+            f"({', '.join(meta['symbols'])}); per-window listing/ADV filter: yes. "
+            f"Effective union: {len(union)} symbols ({', '.join(union)})."
+            + (f"; excluded: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
         )
     else:
         add(
-            f"Universo: {len(meta['symbols'])} símbolos "
+            f"Universe: {len(meta['symbols'])} symbols "
             f"({', '.join(meta['symbols'])})"
-            + (f"; excluidos: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
+            + (f"; excluded: {', '.join(meta['excluded'])}" if meta["excluded"] else "")
             + "."
         )
     add("")
     if meta.get("command"):
-        add("## Reproducción")
+        add("## Reproduction")
         add("")
         add("```bash")
         add(meta["command"])
         add("```")
         add("")
         add(
-            f"Semilla {meta.get('seed')} · placebo {meta.get('placebo_seed', '—')} · "
-            f"potencia {meta.get('power_seed', '—')} · nulo {meta.get('null_reps')} reps · "
-            f"potencia {meta.get('power_reps')} reps · placebo {meta.get('placebo_reps')} · "
-            f"bloque del bootstrap {meta.get('block')} · grilla {meta.get('grid')}."
+            f"Seed {meta.get('seed')} · placebo {meta.get('placebo_seed', '—')} · "
+            f"power {meta.get('power_seed', '—')} · null {meta.get('null_reps')} reps · "
+            f"power {meta.get('power_reps')} reps · placebo {meta.get('placebo_reps')} · "
+            f"bootstrap block {meta.get('block')} · grid {meta.get('grid')}."
         )
         add("")
 
-    add("## Por ventana")
+    add("## Per window")
     add("")
     counts = [row["passed"] for row in payload["windows"]]
     empty = sum(1 for value in counts if value == 0)
     add(
-        f"{len(counts)} ventanas · media {sum(counts) / len(counts):.2f} pares · "
-        f"mediana {sorted(counts)[len(counts) // 2]:.0f} · máx {max(counts)} · "
-        f"{empty} vacías."
+        f"{len(counts)} windows · mean {sum(counts) / len(counts):.2f} pairs · "
+        f"median {sorted(counts)[len(counts) // 2]:.0f} · max {max(counts)} · "
+        f"{empty} empty."
     )
     add("")
-    add("| # | Inicio | Símbolos | ρ | EG | BH | OU | ADF/KPSS | Pasan |")
+    add("| # | Start | Symbols | ρ | EG | BH | OU | ADF/KPSS | Passed |")
     add("|---:|---|---:|---:|---:|---:|---:|---:|---:|")
     for row in payload["windows"]:
         add(
@@ -918,14 +918,14 @@ def render_markdown(payload: dict) -> str:
         )
     add("")
 
-    add("## Persistencia")
+    add("## Persistence")
     add("")
     add(
-        "Un par cuenta como presente si pasa el embudo completo en esa ventana. "
-        "`tested` es en cuántas ventanas llegó a la familia de tests (ρ ≥ min_corr)."
+        "A pair counts as present if it passes the full funnel in that window. "
+        "`tested` is how many windows it reached the test family (ρ ≥ min_corr)."
     )
     add("")
-    add("| Par | Ventanas | % 41 | Tested | % tested | HL mediana | q mediana | β mediana | Primera | Última |")
+    add("| Pair | Windows | % 41 | Tested | % tested | Median HL | Median q | Median β | First | Last |")
     add("|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
     if not payload["persistence"]:
         add("| — | 0 | 0 % | — | — | — | — | — | — | — |")
@@ -941,42 +941,42 @@ def render_markdown(payload: dict) -> str:
     summary = payload.get("persistence_summary")
     if summary:
         add(
-            f"Pasaron **{summary['passed']} de {summary['possible']}** pares testeados; "
-            f"{summary['never']} no pasaron. La unión de símbolos da "
-            f"{summary.get('union_pairs', summary['possible'])} combinaciones y "
-            f"{summary.get('untested', 0)} nunca entraron a la familia de tests "
-            f"(lista completa al final)."
+            f"**{summary['passed']} of {summary['possible']}** tested pairs passed; "
+            f"{summary['never']} did not. The symbol union gives "
+            f"{summary.get('union_pairs', summary['possible'])} combinations and "
+            f"{summary.get('untested', 0)} never entered the test family "
+            f"(full list at the end)."
         )
         add("")
 
-    add("## Jaccard entre ventanas")
+    add("## Jaccard between windows")
     add("")
     jac = payload["jaccard"]
     add(
-        "Incluyendo ventanas vacías (vacío–vacío cuenta como 1): "
-        f"media {jac['mean']:.2f}, mediana {jac['median']:.2f}, "
-        f"mín {jac['min']:.2f}, máx {jac['max']:.2f}."
+        "Including empty windows (empty–empty counts as 1): "
+        f"mean {jac['mean']:.2f}, median {jac['median']:.2f}, "
+        f"min {jac['min']:.2f}, max {jac['max']:.2f}."
     )
     add("")
     nonempty = jac.get("nonempty", {})
     if nonempty:
         add(
-            f"Solo pares de ventanas ambas no vacías ({nonempty['n']}): "
-            f"media {nonempty['mean']:.2f}, mediana {nonempty['median']:.2f}, "
-            f"mín {nonempty['min']:.2f}, máx {nonempty['max']:.2f}."
+            f"Only pairs of non-empty windows ({nonempty['n']}): "
+            f"mean {nonempty['mean']:.2f}, median {nonempty['median']:.2f}, "
+            f"min {nonempty['min']:.2f}, max {nonempty['max']:.2f}."
         )
         add("")
-    add("| Lag (ventanas) | Jaccard medio (con vacíos) | Jaccard medio (sin vacíos) |")
+    add("| Lag (windows) | Mean Jaccard (with empty) | Mean Jaccard (without empty) |")
     add("|---:|---:|---:|")
     for lag, value in jac["by_lag"].items():
         other = jac.get("by_lag_nonempty", {}).get(str(lag), jac.get("by_lag_nonempty", {}).get(lag))
         add(f"| {lag} | {value:.2f} | {other:.2f} |" if other is not None else f"| {lag} | {value:.2f} | — |")
     add("")
 
-    add("## Sensibilidad a los umbrales")
+    add("## Threshold sensitivity")
     add("")
     if payload["sensitivity"]:
-        add("| Grilla | Pares/ventana | Distintos | " + " | ".join(payload["targets"]) + " |")
+        add("| Grid | Pairs/window | Distinct | " + " | ".join(payload["targets"]) + " |")
         add("|---|---:|---:|" + "---:|" * len(payload["targets"]))
         for row in payload["sensitivity"]:
             targets = " | ".join(str(row["targets"].get(name, 0)) for name in payload["targets"])
@@ -984,42 +984,42 @@ def render_markdown(payload: dict) -> str:
                 f"| {row['label']} | {row['mean_passed']:.2f} | {row['distinct_pairs']} | {targets} |"
             )
         add("")
-        add("Cada celda de la derecha es en cuántas de las ventanas aparece ese par con esa grilla.")
+        add("Each cell on the right is how many windows contain that pair under that grid.")
         add("")
     else:
-        add("No se corrió la grilla.")
+        add("The grid was not run.")
         add("")
 
-    add("## Nulo con factor común")
+    add("## Null with a common factor")
     add("")
     null = payload.get("null")
     if null:
         add(
-            f"{null['reps']} paneles sintéticos con factor de mercado y sin cointegración. "
-            f"Paneles con al menos un pase: **{null['panels_with_pass']}** "
+            f"{null['reps']} synthetic panels with a market factor and no cointegration. "
+            f"Panels with at least one pass: **{null['panels_with_pass']}** "
             f"({null['panels_with_pass'] / null['reps']:.1%}). "
-            f"Pases totales: **{null['passed_total']}**."
+            f"Total passes: **{null['passed_total']}**."
         )
         add("")
-        add("| Etapa | Media por panel |")
+        add("| Stage | Mean per panel |")
         add("|---|---:|")
-        add(f"| Pares con ρ ≥ umbral | {null['mean_pairs_corr']:.1f} |")
+        add(f"| Pairs with ρ ≥ threshold | {null['mean_pairs_corr']:.1f} |")
         add(f"| EG p ≤ 0,05 | {null['mean_eg_pass']:.2f} |")
         add(f"| q(BH) ≤ 0,10 | {null['mean_fdr_pass']:.2f} |")
-        add(f"| Pasan OU | {null['mean_ou_pass']:.2f} |")
-        add(f"| Pasan todo | {null['mean_passed']:.3f} |")
+        add(f"| Pass OU | {null['mean_ou_pass']:.2f} |")
+        add(f"| Pass everything | {null['mean_passed']:.3f} |")
         add("")
         pass_q = null.get("pass_q") or []
         if pass_q:
             add(
-                f"De los {len(pass_q)} pases, {sum(1 for q in pass_q if q <= 0.02)} "
-                f"tienen q ≤ 0,02 y {sum(1 for q in pass_q if q <= 0.06)} q ≤ 0,06: "
-                "el nulo también produce pases con q chico, no solo al borde del 0,10."
+                f"Of the {len(pass_q)} passes, {sum(1 for q in pass_q if q <= 0.02)} "
+                f"have q ≤ 0.02 and {sum(1 for q in pass_q if q <= 0.06)} q ≤ 0.06: "
+                "the null also produces passes with small q, not only at the 0.10 edge."
             )
             add("")
         panel_counts = Counter(null.get("panel_passed", []))
         if panel_counts:
-            add("| Pares que pasan en un panel | Paneles |")
+            add("| Pairs passing in a panel | Panels |")
             add("|---:|---:|")
             for passed, panels in sorted(panel_counts.items()):
                 add(f"| {passed} | {panels} |")
@@ -1028,7 +1028,7 @@ def render_markdown(payload: dict) -> str:
                 panels for passed, panels in panel_counts.items() if passed >= 4
             )
             add(
-                f"Paneles con 4 o más pares: **{at_least_four}/{null['reps']}** "
+                f"Panels with 4 or more pairs: **{at_least_four}/{null['reps']}** "
                 f"({at_least_four / null['reps']:.0%})."
             )
             add("")
@@ -1036,41 +1036,41 @@ def render_markdown(payload: dict) -> str:
         if panel_q06:
             strict = sum(1 for count in panel_q06 if count >= 4)
             add(
-                f"Paneles con 4 o más pases y todos con q ≤ 0,06: **{strict}/{null['reps']}**."
+                f"Panels with 4 or more passes and all with q ≤ 0.06: **{strict}/{null['reps']}**."
             )
             add("")
         if null["pair_counts"]:
             ranked = sorted(null["pair_counts"].items(), key=lambda item: (-item[1], item[0]))
-            add("Pares que aparecieron (top 10): " + ", ".join(
+            add("Pairs that appeared (top 10): " + ", ".join(
                 f"{name} ×{count}" for name, count in ranked[:10]
-            ) + f". En total, {len(ranked)} pares distintos.")
+            ) + f". In total, {len(ranked)} distinct pairs.")
             add("")
         placebo = payload.get("placebo")
         if placebo:
             add(
-                f"Placebo con caminatas independientes: {placebo['mean_pairs_corr']:.1f} pares "
-                f"pasan el filtro de correlación y {placebo['passed_total']} el embudo. "
-                "Confirma que ese nulo sería vacuo: el pre-filtro lo elimina antes de testear."
+                f"Placebo with independent walks: {placebo['mean_pairs_corr']:.1f} pairs "
+                f"pass the correlation filter and {placebo['passed_total']} pass the funnel. "
+                "This confirms that null would be empty: the pre-filter removes it before testing."
             )
             add("")
     else:
-        add("No se corrió (usar `--null-reps`).")
+        add("Not run (use `--null-reps`).")
         add("")
 
-    add("## Potencia")
+    add("## Power")
     add("")
     if payload["power"]:
         add(
-            "Par plantado como `y = β·x + s`, con `s` AR(1) de half-life conocido. "
-            "Cada fila es la tasa de detección sobre las repeticiones indicadas."
+            "Planted pair as `y = β·x + s`, with `s` an AR(1) with a known half-life. "
+            "Each row is the detection rate over the stated repetitions."
         )
         add("")
         add(
-            "La curva es una cota inferior genérica (β=1, σ del spread 3 %), no la "
-            "potencia exacta de cada par del baseline."
+            "The curve is a generic lower bound (β=1, spread σ 3%), not the exact "
+            "power of each baseline pair."
         )
         add("")
-        add("| HL plantado | Reps | ρ | EG | BH | OU | ADF/KPSS | Detectado | IC 95 % | HL estimada |")
+        add("| Planted HL | Reps | ρ | EG | BH | OU | ADF/KPSS | Detected | 95% CI | Estimated HL |")
         add("|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|")
         for row in payload["power"]:
             add(
@@ -1081,103 +1081,103 @@ def render_markdown(payload: dict) -> str:
             )
         add("")
     else:
-        add("No se corrió (usar `--power-reps`).")
+        add("Not run (use `--power-reps`).")
         add("")
 
-    add("## Potencia del walk-forward")
+    add("## Walk-forward power")
     add("")
     wf = payload["wf_power"]
     planned = wf.get("planned")
     effective = wf.get("effective", True)
     if effective:
         add(
-            f"**{wf['windows']} ventanas activas** (con al menos un par; es un techo, no "
-            f"ventanas que necesariamente operan) de {wf['planned_windows']} planificadas, "
-            f"{wf['oos_days']} d cada una = "
-            f"{wf['years']:.2f} años. El IC 95 % del Sharpe anualizado, bajo ventanas iid, "
-            f"es ±{wf['ci_half_width']:.2f}."
+            f"**{wf['windows']} active windows** (with at least one pair; this is a ceiling, "
+            f"not windows that necessarily trade) out of {wf['planned_windows']} planned, "
+            f"{wf['oos_days']} d each = "
+            f"{wf['years']:.2f} years. The 95% CI of annualized Sharpe, under iid windows, "
+            f"is ±{wf['ci_half_width']:.2f}."
         )
         add("")
     else:
         add(
-            f"Solo **{wf['windows']} ventana(s) con selección**: insuficientes para "
-            f"estimar potencia efectiva. Se muestra el escenario con "
-            f"{wf['planned_windows']} planificadas: {wf['years']:.2f} años, IC 95 % "
+            f"Only **{wf['windows']} window(s) with a selection**: not enough to "
+            f"estimate effective power. The scenario with "
+            f"{wf['planned_windows']} planned is shown: {wf['years']:.2f} years, 95% CI "
             f"±{wf['ci_half_width']:.2f}."
         )
         add("")
     if planned and effective:
         add(
-            f"Con las {planned['windows']} planificadas el IC sería "
-            f"±{planned['ci_half_width']:.2f}; ese número es un mejor caso, no el que "
-            "va a tener el walk-forward con las ventanas vacías."
+            f"With the {planned['windows']} planned, the CI would be "
+            f"±{planned['ci_half_width']:.2f}; that number is a best case, not what "
+            "the walk-forward will have with empty windows."
         )
         add("")
     elif not effective:
-        add("Tabla: escenario planificado, no potencia efectiva.")
+        add("Table: planned scenario, not effective power.")
         add("")
-    add("| Sharpe anualizado verdadero | Potencia al 5 % |")
+    add("| True annualized Sharpe | Power at 5% |")
     add("|---:|---:|")
     for sharpe, power in wf["points"]:
         add(f"| {sharpe:.2f} | {power:.0%} |")
     add("")
     if wf["min_sharpe_80"] is not None:
-        add(f"Sharpe mínimo detectable al 80 %: **{wf['min_sharpe_80']:.2f}**.")
+        add(f"Minimum detectable Sharpe at 80%: **{wf['min_sharpe_80']:.2f}**.")
         add("")
-    add("Ventanas activas necesarias al 80 % de potencia: " + ", ".join(
+    add("Active windows needed for 80% power: " + ", ".join(
         f"SR {sr} → {count}" for sr, count in wf["windows_for_sharpe"].items()
     ) + ".")
     add("")
 
-    add("## Veredicto")
+    add("## Verdict")
     add("")
     add(payload["verdict"])
     add("")
     never_pairs = payload.get("never_pairs") or []
     if never_pairs:
-        add("## Apéndice: pares que nunca pasaron")
+        add("## Appendix: pairs that never passed")
         add("")
         add(", ".join(never_pairs) + ".")
         add("")
     untested_pairs = payload.get("untested_pairs") or []
     if untested_pairs:
-        add("## Apéndice: combinaciones sin test")
+        add("## Appendix: untested combinations")
         add("")
         add(
-            "Combinaciones de la unión que nunca coincidieron en una ventana con "
-            "correlación suficiente y por eso no entraron a la familia de tests: "
+            "Combinations from the union that never met in a window with enough "
+            "correlation and therefore never entered the test family: "
             + ", ".join(untested_pairs) + "."
         )
         add("")
 
-    add("## Límites")
+    add("## Limits")
     add("")
     universe_limit = (
-        "- El filtro de universo se aplica al inicio de cada ventana IS (listado, ADV "
-        "y spot+perp); la unión de símbolos puede variar entre ventanas.\n"
+        "- The universe filter is applied at the start of each IS window (listing, ADV "
+        "and spot+perp); the symbol union may change between windows.\n"
         if universe_filter
         else (
-            "- El universo está fijo a los símbolos indicados; no aplica la regla de "
-            "listado/ADV por ventana.\n"
+            "- The universe is fixed to the stated symbols; the per-window listing/ADV "
+            "rule does not apply.\n"
         )
     )
     add(
-        "- Es in-sample y diario: no dice si hay edge, dice si la selección es estable.\n"
+        "- It is in-sample and daily: it does not say whether an edge exists, it says whether the selection is stable.\n"
         + universe_limit
-        + "- El nulo y la potencia usan un modelo de factores ajustado a toda la historia; "
-        "es calibración del embudo, no una señal operable.\n"
-        "- La curva de potencia usa un par plantado con β=1 y σ del spread de 3 %; no es "
-        "la potencia exacta de cada par del baseline, es una curva de detección.\n"
-        "- El Jaccard con vacíos cuenta vacío–vacío como 1: esa media no es acuerdo de "
-        "selección; la media entre vecinas no vacías se reporta arriba.\n"
-        "- `fraction` usa las ventanas planificadas (incluye las vacías); `fraction_tested` "
-        "usa solo las ventanas en que el par llegó a la familia de tests.\n"
-        "- Esta corrida es una repetición explícita fuera del pre-registro de autopsia: "
-        "no reemplaza sus inputs congelados ni alimenta D1–D5.\n"
-        f"- La potencia del walk-forward usa las ventanas con selección ({wf['windows']}), "
-        "no las 41 planificadas. Son un techo: cuenta ventanas con al menos un par, no "
-        "ventanas que necesariamente operan; si un par no alcanza z=2 en su OOS, hay menos "
-        "y el mínimo detectable es aún más alto. Asume ventanas iid."
+        + "- The null and power use a factor model fitted to the whole history; "
+        "this is funnel calibration, not a tradable signal.\n"
+        "- The power curve uses a planted pair with β=1 and spread σ of 3%; it is not "
+        "the exact power of each baseline pair, it is a detection curve.\n"
+        "- Jaccard with empty windows counts empty–empty as 1: that mean is not "
+        "selection agreement; the mean between non-empty neighbours is reported above.\n"
+        "- `fraction` uses planned windows (including empty ones); `fraction_tested` "
+        "uses only windows where the pair reached the test family.\n"
+        "- This run is an explicit repetition outside the autopsy pre-registration: "
+        "it neither replaces its frozen inputs nor feeds D1–D5.\n"
+        f"- Walk-forward power uses windows with a selection ({wf['windows']}), "
+        "not the 41 planned. They are a ceiling: it counts windows with at least one pair, not "
+        "windows that necessarily trade; if a pair does not reach z=2 in its OOS, there are fewer "
+        "and the minimum detectable is even higher. It assumes iid windows."
     )
     add("")
     return "\n".join(lines)

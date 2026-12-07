@@ -409,19 +409,19 @@ def _render_payload() -> dict:
             "windows_for_sharpe": {},
             "planned": None,
         },
-        "verdict": "sin pares",
+        "verdict": "no pairs",
     }
 
 
 def test_render_markdown_smoke() -> None:
     text = render_markdown(_render_payload())
-    assert "## Veredicto" in text
-    assert "## Reproducción" in text
+    assert "## Verdict" in text
+    assert "## Reproduction" in text
     assert "pares stability --windows 1" in text
-    assert "1 no pasaron" in text
-    assert "+ cambios locales" in text
+    assert "1 did not" in text
+    assert "+ local changes" in text
     assert "run `run-test`" in text
-    assert "no se congelan IS→OOS" in text
+    assert "not frozen IS→OOS" in text
 
 
 def test_render_markdown_marks_ineffective_power() -> None:
@@ -430,8 +430,8 @@ def test_render_markdown_marks_ineffective_power() -> None:
         {"effective": False, "windows": 1, "years": 0.16, "ci_half_width": 31.34}
     )
     text = render_markdown(payload)
-    assert "insuficientes" in text
-    assert "**1 ventanas activas**" not in text
+    assert "not enough" in text
+    assert "**1 active windows**" not in text
 
 
 def test_walkforward_power_rejects_one_window() -> None:
