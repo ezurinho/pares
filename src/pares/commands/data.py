@@ -154,7 +154,7 @@ def verify_data(
     series = [s for s in all_series if s.timeframe != "funding"]
     funding_series = [s for s in all_series if s.timeframe == "funding"]
     if not all_series:
-        console.print("[yellow]El lake está vacío: ejecutá `pares backfill` primero.[/yellow]")
+        console.print("[yellow]The lake is empty: run `pares backfill` first.[/yellow]")
         raise typer.Exit(code=1)
 
     results = []

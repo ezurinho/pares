@@ -99,7 +99,7 @@ def screen(
                 else load_latest_snapshot(cfg.universe_dir, venue_name)
             )
         except (ValueError, KeyError, TypeError) as exc:
-            console.print(f"[red]Snapshot de instruments inválido: {exc}[/red]")
+            console.print(f"[red]Invalid instruments snapshot: {exc}; run pares instruments for this venue.[/red]")
             raise typer.Exit(code=1) from exc
         if snapshot_obj is None:
             console.print(
@@ -146,7 +146,7 @@ def screen(
                 "no hay nada que screenear.[/red]"
             )
         else:
-            console.print("[red]Se necesitan al menos dos símbolos.[/red]")
+            console.print("[red]At least two symbols are required; check --symbols and the universe.[/red]")
         raise typer.Exit(code=1)
 
     levels = daily_closes(

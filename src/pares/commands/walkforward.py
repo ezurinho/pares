@@ -143,7 +143,7 @@ def walkforward(
     try:
         snapshot = cli_helpers.load_latest_snapshot(cfg.universe_dir, venue_name)
     except (ValueError, KeyError, TypeError) as exc:
-        console.print(f"[red]Snapshot de instruments inválido: {exc}[/red]")
+        console.print(f"[red]Invalid instruments snapshot: {exc}; run pares instruments for this venue.[/red]")
         raise typer.Exit(code=1) from exc
     if snapshot is None:
         console.print(
@@ -186,7 +186,7 @@ def walkforward(
             f"[yellow]Sin barras horarias para: {', '.join(missing)}[/yellow]"
         )
     if "BTC" not in market_data.frames:
-        console.print("[yellow]BTC no está en el lake: el benchmark BTC queda vacío.[/yellow]")
+        console.print("[yellow]BTC is not in the lake; the BTC benchmark will be empty. Run backfill --symbols BTC.[/yellow]")
 
     def _window_progress(done: int, total: int, window) -> None:
         console.print(
@@ -207,13 +207,13 @@ def walkforward(
     )
     errors = [window for window in windows_data if window.error]
     if errors:
-        console.print(f"[yellow]{len(errors)} ventanas sin selección:[/yellow]")
+        console.print(f"[yellow]{len(errors)} windows without a selection:[/yellow]")
         for window in errors[:5]:
             console.print(
                 f"[dim]  {window.plan.index}: {window.error}[/dim]"
             )
         if len(errors) > 5:
-            console.print(f"[dim]  … {len(errors) - 5} más[/dim]")
+            console.print(f"[dim]  … {len(errors) - 5} more[/dim]")
 
     engine = EngineParams.from_config(cfg)
     if not kill:
@@ -227,7 +227,7 @@ def walkforward(
         elif done == 1:
             console.print(f"[dim]  {stage}: listo[/dim]")
 
-    console.print("\n[bold]Simulando[/bold] base, estrés, delay y funding realizado…")
+    console.print("\n[bold]Simulating[/bold] base, stress, delay and realised funding…")
     study = run_study(
         windows_data,
         market_data,
@@ -297,7 +297,7 @@ def walkforward(
             )
         console.print(first_table)
     else:
-        console.print("[yellow]La ventana 0 no tiene pares en el shortlist.[/yellow]")
+        console.print("[yellow]Window 0 has no pairs in the shortlist; check the screening report.[/yellow]")
     console.print(
         f"Neto ventana 0: [bold]{first.net_usd:,.2f} USD[/bold] · "
         f"trades {first.trades} · MaxDD {from_micro(first.max_drawdown_micro):,.2f} USD · "
@@ -305,7 +305,7 @@ def walkforward(
     )
     first_trades = [trade for trade in study.base.trades if trade.window == 0]
     if first_trades:
-        console.print("[dim]Primeras operaciones de la ventana 0:[/dim]")
+        console.print("[dim]First trades in window 0:[/dim]")
         for trade in first_trades[:5]:
             console.print(
                 f"[dim]  {trade.a}–{trade.b} side {trade.spread_side:+d} · "
@@ -313,7 +313,7 @@ def walkforward(
                 f"neto {from_micro(trade.net_micro):,.2f} USD · {trade.reason}[/dim]"
             )
     else:
-        console.print("[dim]Sin operaciones cerradas en la ventana 0.[/dim]")
+        console.print("[dim]No closed trades in window 0.[/dim]")
 
     summary = Table(title="Resultado agregado", header_style="bold")
     summary.add_column("Bloque")
@@ -379,7 +379,7 @@ def walkforward(
         f"realizados ({study.funding.coverage:.1%}) · break-even "
         f"{study.funding.break_even_8h_bps:.2f} pb/8 h"
     )
-    console.print(f"Kill: {'cumple' if study.kill.passed else 'no cumple'}")
+    console.print(f"Kill: {'passes' if study.kill.passed else 'does not pass'}")
     console.print(f"\n[bold]Veredicto[/bold] {study.verdict}")
 
     if save:
@@ -425,23 +425,23 @@ def walkforward(
         console.print(f"Markdown: [bold]{markdown_path}[/bold]")
 
 def positive_control(
-    seed: int = typer.Option(_CONTROL_DEFAULTS.seed, "--seed", help="Semilla determinista del panel sintético."),
+    seed: int = typer.Option(_CONTROL_DEFAULTS.seed, "--seed", help="Deterministic seed for the synthetic panel."),
     windows: int = typer.Option(_CONTROL_DEFAULTS.windows, "--windows", help="Ventanas del plan real (41×30 por defecto)."),
-    is_days: int = typer.Option(_CONTROL_DEFAULTS.is_days, "--is-days", help="Días IS del panel sintético."),
-    oos_days: int = typer.Option(_CONTROL_DEFAULTS.oos_days, "--oos-days", help="Días OOS del panel sintético."),
-    step_days: int = typer.Option(_CONTROL_DEFAULTS.step_days, "--step-days", help="Días entre ventanas del plan."),
-    market: str = typer.Option(_CONTROL_DEFAULTS.market, "--market", help="spot o perp del panel sintético."),
+    is_days: int = typer.Option(_CONTROL_DEFAULTS.is_days, "--is-days", help="In-sample days for the synthetic panel."),
+    oos_days: int = typer.Option(_CONTROL_DEFAULTS.oos_days, "--oos-days", help="Out-of-sample days for the synthetic panel."),
+    step_days: int = typer.Option(_CONTROL_DEFAULTS.step_days, "--step-days", help="Days between windows."),
+    market: str = typer.Option(_CONTROL_DEFAULTS.market, "--market", help="spot or perp for the synthetic panel."),
     half_life_days: float = typer.Option(_CONTROL_DEFAULTS.half_life_days, "--half-life", help="Half-life plantada del par A–B."),
-    spread_sd: float = typer.Option(_CONTROL_DEFAULTS.spread_sd, "--spread-sd", help="Desvío del spread plantado."),
-    beta: float = typer.Option(_CONTROL_DEFAULTS.beta, "--beta", help="β plantada del par A–B."),
-    kill: bool = typer.Option(_CONTROL_DEFAULTS.kill_enabled, "--kill/--no-kill", help="Probar el kill configurado."),
-    save: bool = typer.Option(True, "--save/--no-save", help="Guardar el JSON del control."),
+    spread_sd: float = typer.Option(_CONTROL_DEFAULTS.spread_sd, "--spread-sd", help="Standard deviation of the planted spread."),
+    beta: float = typer.Option(_CONTROL_DEFAULTS.beta, "--beta", help="Planted beta of the A-B pair."),
+    kill: bool = typer.Option(_CONTROL_DEFAULTS.kill_enabled, "--kill/--no-kill", help="Test the configured drawdown kill."),
+    save: bool = typer.Option(True, "--save/--no-save", help="Save the control JSON."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Control positivo sintético: selección y motor deben recuperar el edge.
+    """Synthetic positive control: selection and engine must recover the edge.
 
-    Si falla, el walk-forward real no debe interpretarse. Este comando no lee
-    el lake ni escribe el registro de trials; solo prueba la maquinaria.
+    If it fails, the real walk-forward must not be interpreted. This command
+    reads no lake and writes no trial registry; it only tests the machinery.
     """
     from pares.backtest.positive_control import (
         SyntheticSpec,

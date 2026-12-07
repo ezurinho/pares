@@ -127,7 +127,7 @@ def parse_ts(value: str) -> int:
     try:
         parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise CarryError(f"fecha inválida: {value}") from exc
+        raise CarryError(f"invalid date: {value}; use YYYY-MM-DD or an ISO UTC timestamp") from exc
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return int(parsed.timestamp() * 1000)
@@ -156,7 +156,7 @@ def is_monday_midnight(ts: int) -> bool:
 
 def _check_phase(phase: str) -> None:
     if phase not in {"preflight", "cohort"}:
-        raise CarryError(f"fase inválida: {phase}")
+        raise CarryError(f"invalid phase: {phase}; use auto, preflight or cohort")
 
 
 def _finite(value: object) -> float | None:
@@ -225,7 +225,7 @@ def _config_hashes(paths: CarryPaths) -> dict[str, str]:
     try:
         return collect_config_hashes(paths.root / "config")
     except Exception as exc:
-        raise CarryError(f"no se pudo hashear la configuración: {exc}") from exc
+        raise CarryError(f"cannot hash the configuration: {exc}") from exc
 
 
 def infer_interval_h(funding: pd.DataFrame) -> int:
@@ -336,7 +336,7 @@ def build_daily_marks(
     _check_phase(phase)
     chosen = list(symbols)
     if not chosen:
-        raise CarryError("no hay símbolos para marcar")
+        raise CarryError("no symbols to mark; check the universe and --symbols")
     run = run_id or f"run-{uuid.uuid4().hex[:16]}"
     return [
         _mark(reader, symbol=symbol, mark_ts=mark_ts, phase=phase, run_id=run)
@@ -362,9 +362,9 @@ def _parse_marks(
             )
             if is_partial_tail:
                 return marks, True
-            raise CarryError(f"marks inválidas en {book}:{index + 1}: {exc}") from exc
+            raise CarryError(f"invalid marks at {book}:{index + 1}: {exc}") from exc
         if not isinstance(payload, dict) or not payload.get("symbol") or not payload.get("ts_ms"):
-            raise CarryError(f"marca inválida en {book}:{index + 1}")
+            raise CarryError(f"invalid mark at {book}:{index + 1}")
         marks.append(payload)
     return marks, False
 
@@ -441,7 +441,7 @@ def _load_activation(path: Path) -> dict[str, Any] | None:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise CarryError(f"activación ilegible: {path}: {exc}") from exc
+        raise CarryError(f"cannot read the activation at {path}: {exc}") from exc
     required = (
         "preregistration_sha256",
         "activated_at",
@@ -452,18 +452,18 @@ def _load_activation(path: Path) -> dict[str, Any] | None:
         "series",
     )
     if not isinstance(payload, dict) or any(key not in payload for key in required):
-        raise CarryError(f"activación incompleta: {path}")
+        raise CarryError(f"incomplete activation at {path}; run pares carry activate again")
     if payload.get("active") is not True or payload.get("state") != "active":
-        raise CarryError(f"activación no está activa: {path}")
+        raise CarryError(f"the activation at {path} is not active")
     try:
         observations = int(payload.get("observations_before_activation", -1))
         first_data_ts = int(payload["first_data_ts"])
     except (TypeError, ValueError) as exc:
-        raise CarryError(f"activación con campos numéricos inválidos: {path}") from exc
+        raise CarryError(f"the activation at {path} has invalid numeric fields") from exc
     if observations != 0:
-        raise CarryError(f"activación con observaciones previas: {path}")
+        raise CarryError(f"the activation at {path} already has observations")
     if not is_monday_midnight(first_data_ts):
-        raise CarryError(f"first_data_ts no es lunes 00:00 UTC: {path}")
+        raise CarryError(f"first_data_ts in {path} is not Monday 00:00 UTC")
     return payload
 
 
@@ -473,10 +473,10 @@ def load_activation(paths: CarryPaths, *, verify: bool = True) -> dict[str, Any]
         return None
     if verify:
         if not paths.prereg_path.is_file():
-            raise CarryError(f"falta el pre-registro: {paths.prereg_path}")
+            raise CarryError(f"missing preregistration: {paths.prereg_path}")
         expected = sha256_file(paths.prereg_path)
         if activation["preregistration_sha256"] != expected:
-            raise CarryError("el pre-registro cambió después de la activación")
+            raise CarryError("the preregistration changed after activation")
     return activation
 
 
@@ -522,28 +522,28 @@ def write_activation(
     """Create the activation record once; never called by the collector."""
     now = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     if not is_monday_midnight(first_data_ts):
-        raise CarryError("first_data_ts debe ser lunes 00:00 UTC")
+        raise CarryError("first_data_ts must be Monday 00:00 UTC")
     if first_data_ts < now:
-        raise CarryError("first_data_ts no puede estar en el pasado")
+        raise CarryError("first_data_ts cannot be in the past")
     if not commit.strip():
-        raise CarryError("falta el commit de activación")
+        raise CarryError("missing the activation commit; run from a clean git checkout")
     state = git_state(paths.root)
     if state["commit"] is not None:
         if state["dirty"]:
-            raise CarryError("el checkout debe estar limpio, incluidos los no trackeados")
+            raise CarryError("the checkout must be clean, including untracked files")
         if commit != state["commit"]:
-            raise CarryError("el commit de activación no coincide con HEAD")
+            raise CarryError("the activation commit does not match HEAD")
     if not paths.prereg_path.is_file():
-        raise CarryError(f"falta el pre-registro: {paths.prereg_path}")
+        raise CarryError(f"missing preregistration: {paths.prereg_path}")
     if not paths.config_path.is_file():
-        raise CarryError(f"falta el costo congelado: {paths.config_path}")
+        raise CarryError(f"missing frozen costs: {paths.config_path}")
     if paths.activation_path.exists():
-        raise CarryError(f"la activación ya existe: {paths.activation_path}")
+        raise CarryError(f"the activation already exists: {paths.activation_path}")
     if read_marks(paths.marks_path("cohort")):
-        raise CarryError("hay marcas de cohorte antes de la activación")
+        raise CarryError("there are cohort marks before activation; remove them before activating")
     series = activation_series(reader, symbols, cutoff_ts=now)
     if not series or not any(row.get("eligible") for row in series):
-        raise CarryError("no hay ninguna serie elegible para activar")
+        raise CarryError("no eligible series to activate; check the preregistration and the lake coverage")
 
     config_hashes = _config_hashes(paths)
     source_hashes = collect_source_hashes(paths.root)
@@ -612,7 +612,7 @@ def write_activation(
                 registry.unlink(missing_ok=True)
             else:
                 _atomic_text(registry, registry_before)
-            raise CarryError(f"no se pudo registrar la activación: {exc}") from exc
+            raise CarryError(f"cannot record the activation: {exc}") from exc
     return payload
 
 
@@ -664,12 +664,12 @@ def collect(
     mark_ts = floor_day(as_of_ms)
     now = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else now_ms
     if mark_ts > now:
-        raise CarryError("la marca no puede estar en el futuro")
+        raise CarryError("the mark cannot be in the future")
     if chosen_phase == "cohort":
         if active is None:
-            raise CarryError("no se puede escribir la cohorte sin activación")
+            raise CarryError("cannot write the cohort without an activation")
         if mark_ts < int(active["first_data_ts"]):
-            raise CarryError("la marca es anterior a first_data_ts")
+            raise CarryError("the mark is earlier than first_data_ts")
     chosen_symbols = [str(symbol) for symbol in symbols]
     run = run_id or f"run-{uuid.uuid4().hex[:16]}"
     provenance = _provenance(paths, chosen_symbols)
@@ -728,7 +728,7 @@ def collect(
                 registry.unlink(missing_ok=True)
             else:
                 _atomic_text(registry, registry_before)
-            raise CarryError(f"no se pudo registrar la corrida: {exc}") from exc
+            raise CarryError(f"cannot record the run: {exc}") from exc
     return {
         "line": LINE_ID,
         "phase": chosen_phase,

@@ -19,10 +19,10 @@ from pares.cli_helpers import console
 app = typer.Typer(add_completion=False, help="Paper carry marks and explicit activation (no orders).")
 
 def carry_status(
-    as_json: bool = typer.Option(False, "--json", help="Imprimir el estado como JSON."),
+    as_json: bool = typer.Option(False, "--json", help="Print the state as JSON."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Mostrar si la cohorte de carry está activa."""
+    """Show whether the carry cohort is active."""
     from pares.carry import CarryError, CarryPaths, status_payload
 
     cfg = _load(config_dir)
@@ -36,36 +36,36 @@ def carry_status(
         return
     console.print(
         f"[bold]Carry[/bold] · {payload['state']} · "
-        f"activa {'sí' if payload['active'] else 'no'} · "
-        f"observaciones {payload['observations']} · "
+        f"active {'yes' if payload['active'] else 'no'} · "
+        f"observations {payload['observations']} · "
         f"preflight {payload.get('preflight_marks', 0)}"
     )
-    console.print(f"Activación: {payload['activation']}")
+    console.print(f"Activation: {payload['activation']}")
     if payload.get("first_data"):
-        console.print(f"Primera marca: {payload['first_data']}")
+        console.print(f"First mark: {payload['first_data']}")
 
 def carry_collect(
-    as_of: str | None = typer.Option(None, "--as-of", help="Fecha o ISO UTC; por defecto, ahora."),
+    as_of: str | None = typer.Option(None, "--as-of", help="Date or ISO UTC; defaults to now."),
     phase: str = typer.Option(
         "auto",
         "--phase",
-        help="auto, preflight o cohort; auto usa cohorte solo con activación.",
+        help="auto, preflight or cohort; auto uses the cohort only after activation.",
     ),
-    symbols: str | None = typer.Option(None, "--symbols", help="Subconjunto separado por comas."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir marcas."),
+    symbols: str | None = typer.Option(None, "--symbols", help="Comma-separated subset."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calculate without writing marks."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Escribir una marca diaria desde el lake local; no descarga ni opera."""
+    """Write a daily mark from the local lake; it downloads nothing and trades nothing."""
     from pares.carry import CarryError, CarryPaths, collect, parse_ts
 
     cfg = _load(config_dir)
     if phase not in {"auto", "preflight", "cohort"}:
-        raise typer.BadParameter("phase debe ser auto, preflight o cohort")
+        raise typer.BadParameter("phase must be auto, preflight or cohort")
     declared = [spec.symbol for spec in cfg.universe.symbols]
     selected = _names(symbols) or declared
     unknown = set(selected) - set(declared)
     if unknown:
-        raise typer.BadParameter(f"símbolos fuera del universo: {', '.join(sorted(unknown))}")
+        raise typer.BadParameter(f"symbols outside the universe: {', '.join(sorted(unknown))}")
     timestamp = parse_ts(as_of) if as_of else int(datetime.now(timezone.utc).timestamp() * 1000)
     try:
         result = collect(
@@ -80,13 +80,13 @@ def carry_collect(
         raise typer.Exit(code=1) from exc
 
     table = Table(title=f"Carry {result['phase']} · {result['mark']}", header_style="bold")
-    table.add_column("Símbolo")
+    table.add_column("Symbol")
     table.add_column("Spot", justify="right")
     table.add_column("Perp", justify="right")
     table.add_column("Basis pb", justify="right")
     table.add_column("Funding", justify="right")
-    table.add_column("Cobertura", justify="right")
-    table.add_column("Evento")
+    table.add_column("Coverage", justify="right")
+    table.add_column("Event")
     for mark in result["marks"]:
         spot = f"{mark['spot_close']:,.4f}" if mark["spot_close"] is not None else "—"
         perp = f"{mark['perp_close']:,.4f}" if mark["perp_close"] is not None else "—"
@@ -96,22 +96,22 @@ def carry_collect(
         table.add_row(mark["symbol"], spot, perp, basis, funding, coverage, mark["event"])
     console.print(table)
     console.print(
-        f"Marcas nuevas {result['added']} · total {result['total']} · "
+        f"New marks {result['added']} · total {result['total']} · "
         f"{'dry run' if dry_run else _shown(Path(result['path']))}"
     )
     if result["phase"] == "preflight":
         console.print(
-            "[yellow]Preflight: no son observaciones de la cohorte y no se creó "
-            "ninguna activación.[/yellow]"
+            "[yellow]Preflight: these are not cohort observations and no activation "
+            "was created.[/yellow]"
         )
 
 def carry_activate(
-    first_data_ts: str = typer.Option(..., "--first-data-ts", help="Primer lunes 00:00 UTC de la cohorte."),
-    confirm: bool = typer.Option(False, "--confirm", help="Requerido para escribir la activación."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir la activación."),
+    first_data_ts: str = typer.Option(..., "--first-data-ts", help="First Monday 00:00 UTC of the cohort."),
+    confirm: bool = typer.Option(False, "--confirm", help="Required to write the activation."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calculate without writing the activation."),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Crear la activación explícita; no ejecuta la cohorte ni envía órdenes."""
+    """Create the explicit activation; it does not run the cohort or send orders."""
     from pares.carry import (
         CarryError,
         CarryPaths,
@@ -122,15 +122,15 @@ def carry_activate(
 
     cfg = _load(config_dir)
     if not confirm:
-        console.print("[red]Falta --confirm: no se escribe la activación.[/red]")
+        console.print("[red]Missing --confirm: the activation was not written.[/red]")
         raise typer.Exit(code=1)
     git = git_state(cfg.root)
     commit = str(git.get("commit") or "")
     if not commit:
-        console.print("[red]No se pudo leer el commit de git.[/red]")
+        console.print("[red]Could not read the git commit; run activate from a git checkout.[/red]")
         raise typer.Exit(code=1)
     if git.get("dirty"):
-        console.print("[red]El checkout tiene cambios sin commitear; no se activa.[/red]")
+        console.print("[red]The checkout has uncommitted changes; commit or stash them before activating.[/red]")
         raise typer.Exit(code=1)
 
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
@@ -152,15 +152,15 @@ def carry_activate(
 
     console.print(
         f"[bold]Carry activation[/bold] · {payload['first_data']} · "
-        f"{sum(1 for row in payload['series'] if row['eligible'])} series elegibles · "
+        f"{sum(1 for row in payload['series'] if row['eligible'])} eligible series · "
         f"commit {payload['commit']}"
     )
     if dry_run:
-        console.print("[yellow]Dry run: no se escribió la activación.[/yellow]")
+        console.print("[yellow]Dry run: the activation was not written.[/yellow]")
     else:
-        console.print(f"Activación: [bold]{_shown(paths.activation_path)}[/bold]")
+        console.print(f"Activation: [bold]{_shown(paths.activation_path)}[/bold]")
         console.print(
-            "[yellow]La cohorte queda activa; el colector no envió ninguna orden.[/yellow]"
+            "[yellow]The cohort is active; the collector sent no orders.[/yellow]"
         )
 
 

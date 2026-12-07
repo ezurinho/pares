@@ -131,7 +131,7 @@ def stability(
                 else load_latest_snapshot(cfg.universe_dir, venue_name)
             )
         except (ValueError, KeyError, TypeError) as exc:
-            console.print(f"[red]Snapshot de instruments inválido: {exc}[/red]")
+            console.print(f"[red]Invalid instruments snapshot: {exc}; run pares instruments for this venue.[/red]")
             raise typer.Exit(code=1) from exc
         if snapshot_obj is None:
             console.print(
@@ -154,7 +154,7 @@ def stability(
                     market=market,
                 )
             except ValueError as exc:
-                console.print(f"[red]Universo de la ventana {spec.index}: {exc}[/red]")
+                console.print(f"[red]Universe for window {spec.index}: {exc}; check the instruments snapshot and listing dates.[/red]")
                 raise typer.Exit(code=1) from exc
             if len(selection.symbols) < 2:
                 console.print(
@@ -240,7 +240,7 @@ def stability(
         )
     console.print(table)
     if len(rows) > 15:
-        console.print(f"[dim]{len(rows) - 15} pares más en el reporte.[/dim]")
+        console.print(f"[dim]{len(rows) - 15} more pairs in the report.[/dim]")
 
     adjacent = adjacent_jaccard(selections)
     if adjacent:
@@ -286,7 +286,7 @@ def stability(
         else []
     )
     if sensitivity:
-        console.print("\n[bold]Sensibilidad[/bold] (ventanas en que aparece cada par, sobre 27 grillas)")
+        console.print("\n[bold]Sensitivity[/bold] (windows where each pair appears, across 27 grids)")
         sensitive = Table(box=None, pad_edge=False, header_style="bold")
         sensitive.add_column("Par")
         sensitive.add_column("Mín", justify="right")
@@ -312,12 +312,12 @@ def stability(
             if column in available and levels[column].notna().all()
         ]
         if len(complete) < 2:
-            console.print("[yellow]No hay suficientes símbolos completos para simular.[/yellow]")
+            console.print("[yellow]Not enough complete symbols to simulate; run backfill and verify-data first.[/yellow]")
         else:
             model = fit_factor_model(levels[complete])
 
     if model is not None and null_reps:
-        console.print(f"\n[bold]Nulo[/bold] {null_reps} paneles con factor común…")
+        console.print(f"\n[bold]Null[/bold] {null_reps} panels with a common factor…")
 
         def _null_progress(done: int, total: int) -> None:
             if done == total or done % max(1, total // 10) == 0:

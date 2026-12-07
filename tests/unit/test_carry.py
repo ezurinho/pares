@@ -141,7 +141,7 @@ def test_cohort_collect_requires_activation(tmp_path: Path) -> None:
     paths = _paths(tmp_path)
     mark = _ms("2026-09-01T00:00:00Z")
 
-    with pytest.raises(CarryError, match="sin activación"):
+    with pytest.raises(CarryError, match="without an activation"):
         collect(paths, ["BTC"], as_of_ms=mark, phase="cohort")
 
 
@@ -152,7 +152,7 @@ def test_activation_requires_monday_and_writes_required_fields(tmp_path: Path) -
     _bars(paths.lake_dir, "perp", "BTC", mark_ts=mark, price=101.0)
     _funding(paths.lake_dir, "BTC", mark_ts=mark, interval_h=8)
     reader = LakeReader(paths.lake_dir)
-    with pytest.raises(CarryError, match="lunes"):
+    with pytest.raises(CarryError, match="Monday"):
         write_activation(
             paths,
             first_data_ts=_ms("2026-09-01T00:00:00Z"),
@@ -203,7 +203,7 @@ def test_activation_rejects_a_changed_preregistration(tmp_path: Path) -> None:
     )
     paths.prereg_path.write_text("# changed\n", encoding="utf-8")
 
-    with pytest.raises(CarryError, match="cambió"):
+    with pytest.raises(CarryError, match="changed"):
         status_payload(paths)
 
 
@@ -266,7 +266,7 @@ def test_collect_rejects_a_future_mark(tmp_path: Path) -> None:
     now = _ms("2026-09-01T12:00:00Z")
     tomorrow = _ms("2026-09-02T00:00:00Z")
 
-    with pytest.raises(CarryError, match="futuro"):
+    with pytest.raises(CarryError, match="future"):
         collect(
             paths,
             ["BTC"],
@@ -293,7 +293,7 @@ def test_activation_rejects_duplicate_and_empty_series(tmp_path: Path) -> None:
         now_ms=mark,
     )
 
-    with pytest.raises(CarryError, match="ya existe"):
+    with pytest.raises(CarryError, match="already exists"):
         write_activation(
             paths,
             first_data_ts=first,
@@ -304,7 +304,7 @@ def test_activation_rejects_duplicate_and_empty_series(tmp_path: Path) -> None:
         )
 
     empty = _paths(tmp_path / "empty")
-    with pytest.raises(CarryError, match="elegible"):
+    with pytest.raises(CarryError, match="eligible"):
         write_activation(
             empty,
             first_data_ts=first,
@@ -355,7 +355,7 @@ def test_activation_rolls_back_if_registry_fails(
         raise RuntimeError("registry down")
 
     monkeypatch.setattr("pares.carry.record_run", boom)
-    with pytest.raises(CarryError, match="registrar"):
+    with pytest.raises(CarryError, match="record"):
         write_activation(
             paths,
             first_data_ts=_ms("2026-09-07T00:00:00Z"),
@@ -383,7 +383,7 @@ def test_activation_removes_a_registry_entry_written_before_failure(
         raise RuntimeError("fsync failed")
 
     monkeypatch.setattr("pares.carry.record_run", append_then_boom)
-    with pytest.raises(CarryError, match="registrar"):
+    with pytest.raises(CarryError, match="record"):
         write_activation(
             paths,
             first_data_ts=_ms("2026-09-07T00:00:00Z"),
@@ -440,7 +440,7 @@ def test_activation_wraps_missing_config_as_carry_error(tmp_path: Path) -> None:
     _funding(paths.lake_dir, "BTC", mark_ts=mark, interval_h=8)
     (paths.root / "config" / "strategy.yaml").unlink()
 
-    with pytest.raises(CarryError, match="configuración"):
+    with pytest.raises(CarryError, match="configuration"):
         write_activation(
             paths,
             first_data_ts=_ms("2026-09-07T00:00:00Z"),

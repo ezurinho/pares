@@ -17,20 +17,20 @@ from pares.cli_helpers import console
 app = typer.Typer(add_completion=False, help="Prospective paper cohorts (no orders).")
 
 def shadow_open(
-    start: str = typer.Option(..., "--from", help="Inicio UTC de la IS."),
-    days: int | None = typer.Option(None, "--days", help="IS en días; por defecto, la config."),
-    oos_days: int | None = typer.Option(None, "--oos-days", help="OOS en días; por defecto, la config."),
-    note: str | None = typer.Option(None, "--note", help="Nota de la cohorte."),
+    start: str = typer.Option(..., "--from", help="UTC start of the in-sample window."),
+    days: int | None = typer.Option(None, "--days", help="In-sample days; defaults to the config."),
+    oos_days: int | None = typer.Option(None, "--oos-days", help="Out-of-sample days; defaults to the config."),
+    note: str | None = typer.Option(None, "--note", help="Cohort note."),
     allow_complete: bool = typer.Option(
-        False, "--allow-complete", help="Ensayo explícito sobre una ventana ya cerrada."
+        False, "--allow-complete", help="Explicit trial on a window that already closed."
     ),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir la cohorte."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calculate without writing the cohort."),
     freeze: Path | None = typer.Option(None, "--freeze"),
     book: Path | None = typer.Option(None, "--book"),
     evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Abrir una cohorte shadow antes de conocer su OOS."""
+    """Open a shadow cohort before its out-of-sample window is known."""
     from pares.shadow import ShadowError, open_shadow
 
     cfg = _load(config_dir)
@@ -60,12 +60,12 @@ def shadow_open(
         f"IS {plan['is_days']} d · OOS {plan['oos_days']} d"
     )
     console.print(
-        f"Universo {len(entry['universe'])} · shortlist {len(entry['selection'])} · "
-        f"freeze {entry['freeze_id']} · prospectivo {'sí' if entry['prospective'] else 'no'}"
+        f"Universe {len(entry['universe'])} · shortlist {len(entry['selection'])} · "
+        f"freeze {entry['freeze_id']} · prospective {'yes' if entry['prospective'] else 'no'}"
     )
     if entry["selection"]:
-        table = Table(title="Selección congelada", header_style="bold")
-        table.add_column("Par")
+        table = Table(title="Frozen selection", header_style="bold")
+        table.add_column("Pair")
         table.add_column("β", justify="right")
         table.add_column("q", justify="right")
         table.add_column("HL IS", justify="right")
@@ -80,30 +80,29 @@ def shadow_open(
             )
         console.print(table)
     else:
-        console.print("[yellow]La cohorte se abrió sin pares; se liquida como no_trades.[/yellow]")
+        console.print("[yellow]The cohort opened without pairs; it settles as no_trades.[/yellow]")
     if dry_run:
-        console.print("[yellow]Dry run: no se escribió el shadow book.[/yellow]")
+        console.print("[yellow]Dry run: the shadow book was not written.[/yellow]")
     elif entry["prospective"]:
         console.print(
-            "Cohorte prospectiva registrada antes del primer cierre OOS; no se envió "
-            "ninguna orden."
+            "Prospective cohort recorded before the first OOS close; no order was sent."
         )
-        console.print(f"Libro: [bold]{_shown(book_path)}[/bold]")
+        console.print(f"Book: [bold]{_shown(book_path)}[/bold]")
     else:
         console.print(
-            "[yellow]Ensayo retrospectivo: queda cuarentenado y no entra en los "
-            "totales prospectivos.[/yellow]"
+            "[yellow]Retrospective trial: it is quarantined and does not enter the "
+            "prospective totals.[/yellow]"
         )
-        console.print(f"Libro: [bold]{_shown(book_path)}[/bold]")
+        console.print(f"Book: [bold]{_shown(book_path)}[/bold]")
 
 def shadow_settle(
-    shadow_id: str | None = typer.Option(None, "--id", help="Liquidar una cohorte concreta."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Calcular sin escribir la liquidación."),
+    shadow_id: str | None = typer.Option(None, "--id", help="Settle one specific cohort."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Calculate without writing the settlement."),
     book: Path | None = typer.Option(None, "--book"),
     evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Liquidar cohortes pendientes cuando su OOS ya está completo."""
+    """Settle pending cohorts once their out-of-sample window is complete."""
     from pares.shadow import ShadowError, settle_shadow
 
     cfg = _load(config_dir)
@@ -127,27 +126,27 @@ def shadow_settle(
         console.print(
             f"{settlement['id']} · {status} · "
             f"trades {result_payload.get('trades', '—')} · "
-            f"neto {result_payload.get('net_usd', '—')}"
+            f"net {result_payload.get('net_usd', '—')}"
         )
         if settlement.get("error"):
             console.print(f"  [red]{settlement['error']}[/red]")
     for pending in result["pending"]:
-        console.print(f"[yellow]{pending['id']} pendiente: {pending['reason']}[/yellow]")
+        console.print(f"[yellow]{pending['id']} pending: {pending['reason']}[/yellow]")
     if not result["settled"] and not result["pending"]:
-        console.print("No hay cohortes pendientes.")
+        console.print("No pending cohorts.")
     if dry_run:
-        console.print("[yellow]Dry run: no se escribieron liquidaciones.[/yellow]")
+        console.print("[yellow]Dry run: no settlements were written.[/yellow]")
     bad = [s for s in result["settled"] if s["status"] not in {"closed", "no_trades"}]
     if bad:
         raise typer.Exit(code=1)
 
 def shadow_book(
-    as_json: bool = typer.Option(False, "--json", help="Imprimir el libro completo como JSON."),
+    as_json: bool = typer.Option(False, "--json", help="Print the full book as JSON."),
     book: Path | None = typer.Option(None, "--book"),
     evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
-    """Ver el shadow book y sus totales."""
+    """Show the shadow book and its totals."""
     from pares.shadow import ShadowError, shadow_book_payload
 
     cfg = _load(config_dir)
@@ -163,31 +162,31 @@ def shadow_book(
         return
     summary = payload["summary"]
     console.print(
-        f"Cohortes {summary['entries']} · prospectivas {summary['prospective_entries']} · "
-        f"ensayos {summary['rehearsal_entries']} · pendientes {summary['pending']} · "
-        f"prospectivas liquidadas {summary['settled']} · ensayos liquidados "
+        f"Cohorts {summary['entries']} · prospective {summary['prospective_entries']} · "
+        f"rehearsals {summary['rehearsal_entries']} · pending {summary['pending']} · "
+        f"prospective settled {summary['settled']} · rehearsals settled "
         f"{summary['rehearsal_settled']}"
     )
     console.print(
-        f"Prospectivo: trades {summary['trades']} · neto {summary['net_usd']:.2f} USD · "
-        f"costes {summary['costs_usd']:.2f} USD"
+        f"Prospective: trades {summary['trades']} · net {summary['net_usd']:.2f} USD · "
+        f"costs {summary['costs_usd']:.2f} USD"
     )
     if summary["rehearsal_entries"]:
         console.print(
-            f"[yellow]Ensayos (fuera de totales): trades {summary['rehearsal_trades']} · "
-            f"neto {summary['rehearsal_net_usd']:.2f} USD[/yellow]"
+            f"[yellow]Rehearsals (outside totals): trades {summary['rehearsal_trades']} · "
+            f"net {summary['rehearsal_net_usd']:.2f} USD[/yellow]"
         )
     if not payload["entries"]:
-        console.print("El shadow book está vacío.")
+        console.print("The shadow book is empty.")
         return
     table = Table(title="Shadow book", header_style="bold")
     table.add_column("ID")
-    table.add_column("Apertura")
-    table.add_column("Ventana OOS")
-    table.add_column("Clase")
-    table.add_column("Estado")
+    table.add_column("Opened")
+    table.add_column("OOS window")
+    table.add_column("Class")
+    table.add_column("Status")
     table.add_column("Trades", justify="right")
-    table.add_column("Neto USD", justify="right")
+    table.add_column("Net USD", justify="right")
     for record in payload["entries"]:
         opened = record["opened"]
         settled = record.get("settled") or {}
@@ -197,10 +196,10 @@ def shadow_book(
             record["id"],
             opened.get("created_at", "—")[:10],
             f"{plan.get('oos_start', '—')} → {plan.get('oos_end', '—')}",
-            "ensayo"
+            "rehearsal"
             if opened.get("prospective") is not True
             or opened.get("evidence_class") == "rehearsal"
-            else "prospectiva",
+            else "prospective",
             record["status"],
             str(result.get("trades", "—")),
             f"{result.get('net_usd', 0.0):,.2f}" if result else "—",
