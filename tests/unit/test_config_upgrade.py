@@ -34,6 +34,6 @@ def test_settings_without_later_path_keys_use_their_defaults(tmp_path: Path) -> 
 
     loaded = load_config(config)
 
-    assert str(loaded.universe_dir).endswith("data/universe")
-    assert str(loaded.evidence_dir).endswith("docs/evidence")
+    assert loaded.universe_dir == loaded.root / "data" / "universe"
+    assert loaded.evidence_dir == loaded.root / "docs" / "evidence"
     assert loaded.settings.rate_limits == {}
