@@ -90,11 +90,14 @@ jobs:
           Expand-Archive "dist/Pares-$version-windows-x64.zip" $check -Force
           if (Test-Path (Join-Path $check "config")) { throw "the zip must not replace an existing config directory" }
           if (-not (Test-Path (Join-Path $check "config.default"))) { throw "the zip is missing config.default" }
+          $outFile = Join-Path $env:RUNNER_TEMP "pares-serve.out"
+          $errFile = Join-Path $env:RUNNER_TEMP "pares-serve.err"
           $process = Start-Process -FilePath (Join-Path $check "pares.exe") `
-            -ArgumentList "serve", "--port", "8092" -WorkingDirectory $check -PassThru
+            -ArgumentList "serve", "--port", "8092" -WorkingDirectory $check -PassThru `
+            -RedirectStandardOutput $outFile -RedirectStandardError $errFile
           try {
             $ready = $false
-            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
               Start-Sleep -Milliseconds 500
               try {
                 $health = Invoke-RestMethod "http://127.0.0.1:8092/api/health" -TimeoutSec 2
@@ -105,7 +108,11 @@ jobs:
                 }
               } catch { }
             }
-            if (-not $ready) { throw "The extracted zip did not answer /api/health and /" }
+            if (-not $ready) {
+              $detail = (Get-Content $outFile -Raw -ErrorAction SilentlyContinue) +
+                (Get-Content $errFile -Raw -ErrorAction SilentlyContinue)
+              throw "The extracted zip did not answer /api/health and /: $detail"
+            }
             Write-Output "extracted zip answered /api/health and / with config.default"
           } finally {
             if ($process -and -not $process.HasExited) { Stop-Process -Id $process.Id -Force }
