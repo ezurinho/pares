@@ -342,9 +342,9 @@ pares.exe --version
 pares.exe serve
 ```
 
-The zip carries `config.default/`, which the packaged build uses when no
-`config/` exists. That makes a fresh download runnable without a checkout; copy
-it to `config/` only when you want to edit the settings.
+The zip carries `web/` and `config.default/`; the packaged build uses the
+default when no `config/` exists. That makes a fresh download runnable without
+a checkout; copy it to `config/` only when you want to edit the settings.
 
 The Windows release starts the packaged dashboard on a loopback port and
 requires both `/api/health` and `/` before uploading. It does not need a

@@ -73,6 +73,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $bundle | Out-Null
           Copy-Item $exe $bundle/
           Copy-Item README.md, LICENSE $bundle/
+          Copy-Item web "$bundle/web" -Recurse
           Copy-Item config "$bundle/config.default" -Recurse
           Compress-Archive -Path "$bundle/*" -DestinationPath "dist/Pares-$version-windows-x64.zip"
           $hashes = foreach ($file in @("dist/Pares-$version-windows-x64.zip")) {
@@ -90,6 +91,7 @@ jobs:
           Expand-Archive "dist/Pares-$version-windows-x64.zip" $check -Force
           if (Test-Path (Join-Path $check "config")) { throw "the zip must not replace an existing config directory" }
           if (-not (Test-Path (Join-Path $check "config.default"))) { throw "the zip is missing config.default" }
+          if (-not (Test-Path (Join-Path $check "web/index.html"))) { throw "the zip is missing the dashboard assets" }
           $outFile = Join-Path $env:RUNNER_TEMP "pares-serve.out"
           $errFile = Join-Path $env:RUNNER_TEMP "pares-serve.err"
           $process = Start-Process -FilePath (Join-Path $check "pares.exe") `
@@ -130,7 +132,7 @@ jobs:
           $notes = @"
           Unsigned Windows preview build for Pares $version.
 
-          This is a working zip for the paper-only CLI, not a signed production release. Extract it and run pares.exe from that folder. It carries config.default/; the app uses it when no config/ exists, so a fresh download starts without a checkout and an existing config is never replaced. It does not enable live trading or real orders. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
+          This is a working zip for the paper-only CLI, not a signed production release. Extract it and run pares.exe from that folder. It carries web/ and config.default/; the app uses the default when no config/ exists, so a fresh download starts without a checkout and an existing config is never replaced. It does not enable live trading or real orders. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
           "@
           $notes | Set-Content -Encoding utf8 dist/RELEASE_NOTES.txt
           $files = @(

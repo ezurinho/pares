@@ -6,9 +6,10 @@
 
 ## 0.2.7 - 2026-12-07
 
-- The Windows zip carries `config.default/`, and a packaged build uses it when
-  no `config/` exists. A fresh download can run `pares.exe serve` without a
-  repository checkout, while an existing config is never overwritten.
+- The Windows zip carries `web/` and `config.default/`, and a packaged build
+  uses the default when no `config/` exists. A fresh download can run
+  `pares.exe serve` without a repository checkout, while an existing config is
+  never overwritten.
 - The release test now extracts the zip into an empty folder and checks the
   dashboard there, and the bare exe is no longer published on its own.
 
