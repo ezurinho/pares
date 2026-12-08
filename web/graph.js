@@ -37,8 +37,8 @@
     }
 
     function radiusFor(node) {
-      const adv = Math.max(node.adv_usd || 0, 1);
-      return 3.2 + Math.min(5.6, Math.log10(adv / 1e6) * 1.9);
+      if (!node.adv_usd) return 3.2;
+      return 3.2 + Math.min(5.6, Math.log10(node.adv_usd / 1e6) * 1.9);
     }
 
     /* ---------- layout ---------- */

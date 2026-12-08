@@ -44,6 +44,39 @@ body {
    push its column wider than the viewport. Zero it everywhere it matters. */
 .shell, .main, .pair, .panel, .chart { min-width: 0; }
 
+.error-banner {
+  position: absolute;
+  z-index: 5;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(680px, calc(100vw - 32px));
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 143, 163, 0.35);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font: 12px/1.4 var(--mono);
+}
+.error-banner[hidden] { display: none; }
+body.has-error .shell { display: none; }
+body.has-error .error-banner { top: 84px; }
+.error-banner button {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: 500 11px/1 var(--mono);
+  cursor: pointer;
+}
+.error-banner button:hover { border-color: var(--accent); color: var(--accent); }
+
 .topbar {
   display: flex;
   align-items: center;
@@ -225,6 +258,11 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 
 .panel-graph { padding-bottom: 10px; }
+.panel-graph.is-empty .graph-wrap { display: none; }
+.panel-graph.is-empty .graph-body { grid-template-columns: minmax(0, 1fr); }
+.panel-graph.is-empty .graph-top { padding: 4px 0 2px; }
+.panel-graph.is-empty .graph-top li { display: block; padding: 7px 0; border-bottom: 0; color: var(--muted); }
+.graph-top li.empty { display: block; padding: 7px 0; border-bottom: 0; color: var(--muted); }
 .graph-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 236px;
@@ -359,7 +397,8 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .tag.dir { color: var(--warn); }
 
 .panel-table { padding-bottom: 12px; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 240px; }
-.panel-reports { min-height: 180px; }
+.panel-reports { min-height: 0; }
+.panel-table.is-empty { flex: 0 0 auto; min-height: 0; }
 .reports-table-scroll { max-height: 340px; border-top: 1px solid var(--line); }
 .table-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 table { width: 100%; border-collapse: collapse; font: 12px/1 var(--mono); }
@@ -414,4 +453,20 @@ tbody tr:hover { background: var(--surface-2); }
 @media (max-width: 760px) {
   #rules { display: none; }
   .foot { justify-content: flex-end; }
+}
+
+@media (max-width: 640px) {
+  .topbar { gap: 10px; padding: 0 12px; }
+  .brand { min-width: 0; }
+  .status { margin-left: auto; }
+  .main { padding: 10px; }
+  .panel-head { flex-wrap: wrap; }
+  .panel-head > div { min-width: 0; }
+  .controls { flex-wrap: wrap; }
+  .seg button { padding: 0 8px; }
+  #market-seg button, #range-seg button { min-width: 0; }
+  .screen-controls { width: 100%; }
+}
+@media (max-width: 640px) {
+  #mesh { display: none; }
 }

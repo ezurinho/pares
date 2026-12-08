@@ -8,6 +8,11 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
+    <div class="error-banner" id="error-banner" role="alert" hidden>
+      <span>Dashboard data is not responding. Retrying every 15 seconds.</span>
+      <button type="button" id="retry">Retry now</button>
+    </div>
+
     <header class="topbar">
       <div class="brand">
         <canvas id="mesh" width="120" height="40" aria-hidden="true"></canvas>
@@ -83,20 +88,20 @@
           </section>
         </div>
 
-        <section class="panel panel-graph">
+        <section class="panel panel-graph is-empty" id="graph-panel">
           <div class="panel-head">
             <div>
               <h2>Pair network</h2>
               <p class="sub" id="graph-sub">Daily return correlation</p>
             </div>
-            <span class="chip" id="graph-chip">—</span>
+            <span class="chip" id="graph-chip">loading</span>
           </div>
           <div class="graph-body">
             <div class="graph-wrap">
               <canvas id="graph" aria-label="Correlation graph across symbols"></canvas>
               <div class="tip" id="graph-tip" hidden></div>
             </div>
-            <ol class="graph-top" id="graph-top"></ol>
+            <ol class="graph-top" id="graph-top"><li class="empty">Loading correlation network…</li></ol>
           </div>
         </section>
 
@@ -177,7 +182,7 @@
           </div>
         </section>
 
-        <section class="panel panel-table">
+        <section class="panel panel-table" id="coverage-panel">
           <div class="panel-head">
             <div>
               <h2>Lake coverage</h2>
@@ -185,7 +190,8 @@
             </div>
             <span class="chip" id="quality-chip">—</span>
           </div>
-          <div class="table-scroll">
+          <p class="screen-empty" id="coverage-empty" hidden></p>
+          <div class="table-scroll" id="coverage-table-scroll">
             <table id="coverage">
               <thead>
                 <tr>

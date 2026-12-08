@@ -126,7 +126,7 @@
         body.hidden = true;
         empty.hidden = false;
         empty.textContent =
-          "No saved screening runs. Generate one with `pares screen --from … --save`.";
+          "No saved screening runs. Generate one with pares screen --from ... --save.";
         chip.textContent = "no report";
         chip.className = "chip";
         sub.textContent = "No screening JSON in data/reports";

@@ -214,7 +214,7 @@ function renderSymbols(ov) {
     .map(([group, names]) => {
       const items = names
         .map((name) => {
-          const flag = missing.has(name) ? "–" : failed.has(name) ? "!" : "ok";
+          const flag = missing.has(name) ? "–" : failed.has(name) ? "!" : "";
           const tone = missing.has(name) ? "none" : failed.has(name) ? "bad" : "";
           return (
             `<button class="sym" data-symbol="${name}" aria-current="${name === state.symbol}">` +
@@ -225,7 +225,13 @@ function renderSymbols(ov) {
       return `<div class="group-label">${group}</div>${items}`;
     })
     .join("");
-  $("#rail-foot").textContent = `${ov.universe_size} symbols · ${ov.venues.primary.toUpperCase()}`;
+  const missingCount = missing.size;
+  const failedCount = failed.size;
+  const notes = [
+    missingCount ? `${missingCount} no data` : "",
+    failedCount ? `${failedCount} failed` : "",
+  ].filter(Boolean).join(" · ");
+  $("#rail-foot").textContent = `${ov.universe_size} symbols · ${ov.venues.primary.toUpperCase()}${notes ? ` · ${notes}` : ""}`;
 }
 
 function renderTable(ov) {
@@ -258,6 +264,15 @@ function renderTable(ov) {
   const scroll = $(".table-scroll").scrollTop;
   body.innerHTML = rows;
   $(".table-scroll").scrollTop = scroll;
+
+  const noCandles = ov.series.length > 0 && ov.series.every((row) => !row.rows);
+  $("#coverage-table-scroll").hidden = noCandles;
+  const coverageEmpty = $("#coverage-empty");
+  coverageEmpty.hidden = !noCandles;
+  coverageEmpty.textContent = noCandles
+    ? "No candles in the lake yet. Run pares backfill to load a range."
+    : "";
+  $("#coverage-panel").classList.toggle("is-empty", noCandles);
 
   const quality = ov.quality;
   const asOf = quality?.generated_at ? quality.generated_at.slice(0, 10) : null;
@@ -331,9 +346,14 @@ function renderReports(payload) {
     ? rows.length
       ? ""
       : "No saved reports yet."
-    : payload.reason || "The reports directory is missing.";
+    : (() => {
+        const reason = payload.reason || "The reports directory is missing";
+        const sentence = reason.charAt(0).toUpperCase() + reason.slice(1);
+        return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+      })();
   reportsView.empty.hidden = available && rows.length > 0;
   reportsView.scroll.hidden = rows.length === 0;
+  $("#reports-panel").classList.toggle("is-empty", rows.length === 0);
   reportsView.rows.replaceChildren();
   for (const row of rows) {
     const tr = document.createElement("tr");
@@ -408,11 +428,20 @@ async function loadSymbol() {
 async function loadGraph(showLoading = false) {
   if (showLoading) $("#graph-chip").textContent = "computing…";
   try {
-    graphView.setData(await getJSON(`/api/graph?days=${state.days}`));
+    const graph = await getJSON(`/api/graph?days=${state.days}`);
+    const empty = !graph.edges || graph.edges.length === 0;
+    $("#graph-panel").classList.toggle("is-empty", empty);
+    graphView.setData(graph);
+    if (empty) {
+      $("#graph-top").innerHTML = '<li class="empty">No pairs above the correlation threshold in this window.</li>';
+      $("#graph-chip").textContent = "no pairs";
+    }
   } catch (error) {
     // The graph is informational: a failure must not blank the dashboard.
     console.warn("graph unavailable", error);
-    $("#graph-chip").textContent = "no data";
+    $("#graph-panel").classList.add("is-empty");
+    $("#graph-top").innerHTML = '<li class="empty">Correlation data is unavailable. The rest of the dashboard still works.</li>';
+    $("#graph-chip").textContent = "unavailable";
   }
 }
 
@@ -491,6 +520,7 @@ function drawMesh() {
 
 function tickClock() {
   $("#clock").textContent = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  if (dataError) return;
   const last = state.overview?.last_bar_ts;
   if (!last) {
     $("#status").className = "status";
@@ -532,12 +562,21 @@ $("#range-seg").addEventListener("click", (event) => {
 
 $("#filter").addEventListener("input", applyFilter);
 
-let retryTimer = null;
+$("#retry").addEventListener("click", () => {
+  $("#error-banner").hidden = true;
+  refresh().catch(reportError);
+});
 
-function reportError(error) {
+let retryTimer = null;
+let dataError = false;
+
+function reportError(error, fatal = false) {
+  dataError = true;
   console.error(error);
   $("#status").className = "status bad";
   $("#status-text").textContent = "data error";
+  $("#error-banner").hidden = false;
+  if (fatal) document.body.classList.add("has-error");
   // A restart of the server should not leave the board dead for a full minute.
   clearTimeout(retryTimer);
   retryTimer = setTimeout(() => {
@@ -564,6 +603,9 @@ async function refresh() {
     await loadScreen();
     await loadReports();
     await loadGraph();
+    dataError = false;
+    $("#error-banner").hidden = true;
+    document.body.classList.remove("has-error");
   } finally {
     refreshing = false;
   }
@@ -575,7 +617,7 @@ async function boot() {
   try {
     await refresh();
   } catch (error) {
-    reportError(error);
+    reportError(error, true);
   }
   setInterval(() => {
     if (!document.hidden) refresh().catch(reportError);
