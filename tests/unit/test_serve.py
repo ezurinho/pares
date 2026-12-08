@@ -27,7 +27,13 @@ def test_serve_allows_a_public_host_with_the_remote_flag(monkeypatch) -> None:
         "_load",
         lambda _path: SimpleNamespace(settings=SimpleNamespace(app_port=8765)),
     )
-    monkeypatch.setattr("pares.api.app.create_app", lambda _cfg: object())
+    seen: dict[str, object] = {}
+
+    def fake_create_app(_cfg, allowed_host=None):
+        seen["allowed_host"] = allowed_host
+        return object()
+
+    monkeypatch.setattr("pares.api.app.create_app", fake_create_app)
     monkeypatch.setattr(
         "uvicorn.run",
         lambda application, **kwargs: calls.update(application=application, **kwargs),
@@ -41,3 +47,4 @@ def test_serve_allows_a_public_host_with_the_remote_flag(monkeypatch) -> None:
     assert "no authentication" in " ".join(result.output.split())
     assert calls["host"] == "0.0.0.0"
     assert calls["port"] == 8765
+    assert seen["allowed_host"] == "0.0.0.0"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.13 - 2026-12-08
+
+- Keep `--allow-remote --host 0.0.0.0` usable: a wildcard bind accepts IP-literal Hosts and still rejects domain names.
+- Pass the allowed host into `create_app` instead of reading process-global state, and reject a malformed Host with 403.
+
 ## 0.2.12 - 2026-12-08
 
 - Reject a dashboard Host header that is neither loopback nor the address the operator bound, closing the DNS-rebinding path into the unauthenticated panel.

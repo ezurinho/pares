@@ -6,8 +6,8 @@ exposed directly. On the VPS it is published behind Caddy or an SSH tunnel.
 
 from __future__ import annotations
 
+from ipaddress import ip_address
 import logging
-import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -30,7 +30,7 @@ def _find_web_dir(cfg: AppConfig) -> Path | None:
     return None
 
 
-def create_app(cfg: AppConfig) -> FastAPI:
+def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
     app = FastAPI(title="Pares", docs_url=None, redoc_url=None, openapi_url=None)
     data = DashboardData(cfg)
     web_dir = _find_web_dir(cfg)
@@ -39,14 +39,22 @@ def create_app(cfg: AppConfig) -> FastAPI:
     async def local_origin(request, call_next):
         """Reject a Host that is neither loopback nor the configured bind."""
         host = request.headers.get("host", "")
-        hostname = (urlsplit(f"//{host}").hostname or "").strip("[]").lower()
+        try:
+            hostname = (urlsplit(f"//{host}").hostname or "").strip("[]").lower()
+        except ValueError:
+            hostname = ""
         client_host = request.client.host if request.client else ""
-        configured = os.environ.get("PARES_ALLOWED_HOST", "").strip().strip("[]").lower()
+        configured = (allowed_host or "").strip().strip("[]").lower()
         allowed = hostname in {"127.0.0.1", "localhost", "::1"}
         if hostname == "testserver" and client_host == "testclient":
             allowed = True
         if configured and hostname == configured:
             allowed = True
+        if configured in {"0.0.0.0", "::"}:
+            try:
+                allowed = allowed or (bool(hostname) and ip_address(hostname) is not None)
+            except ValueError:
+                pass
         if not allowed:
             return JSONResponse(
                 {"detail": "host not allowed: use a loopback host or the configured bind address"},

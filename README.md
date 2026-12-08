@@ -2,7 +2,7 @@
 
 Pares is a statistical-arbitrage research tool for crypto pairs, written for people who want a reproducible data lake, a quality gate and a paper-only walk-forward instead of a trading bot.
 
-Release [0.2.12-win.1](https://github.com/ezurinho/pares/releases/tag/v0.2.12-win.1) carries `Pares-0.2.12-windows-x64.zip` and `SHA256SUMS.txt`. The zip contains `pares.exe`, the dashboard assets, the default configuration and the license. Unzip it and run `pares.exe serve` from that folder; the dashboard uses the bundled `web/` and `config.default/`. It is unsigned, so SmartScreen may warn.
+Release [0.2.13-win.1](https://github.com/ezurinho/pares/releases/tag/v0.2.13-win.1) carries `Pares-0.2.13-windows-x64.zip` and `SHA256SUMS.txt`. The zip contains `pares.exe`, the dashboard assets, the default configuration and the license. Unzip it and run `pares.exe serve` from that folder; the dashboard uses the bundled `web/` and `config.default/`. It is unsigned, so SmartScreen may warn.
 
 ## Run from source
 
@@ -16,7 +16,7 @@ uv run pares instruments
 uv run pares serve
 ```
 
-The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless `PARES_ALLOWED_HOST` names that host; `serve --allow-remote` sets the variable to the bound address, and a reverse proxy that keeps its own domain in Host needs the variable set explicitly. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the screening, stability, walk-forward, evidence and carry commands.
+The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless the address is allowed by `--allow-remote`; a wildcard bind accepts IP-literal hosts but not domain names. A reverse proxy that keeps its own domain in Host needs `--public-host`. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the screening, stability, walk-forward, evidence and carry commands.
 
 `backfill` is resumable. The lake and reports live in `data/`, outside git, so a clean checkout starts empty. `uv run pares screen --from 2023-01-01 --days 180` writes a screening report; `--no-universe-filter` runs without the liquidity filter for diagnosis.
 

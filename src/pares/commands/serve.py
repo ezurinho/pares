@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from ipaddress import ip_address
-import os
 from pathlib import Path
 import typer
 from pares.cli_helpers import (
@@ -30,7 +29,12 @@ def serve(
     allow_remote: bool = typer.Option(
         False,
         "--allow-remote",
-        help="Allow a non-loopback bind; the dashboard has no authentication and accepts only the bound host.",
+        help="Allow a non-loopback bind; the dashboard has no authentication and accepts only loopback, the bound host, or IP-literal hosts for a wildcard bind.",
+    ),
+    public_host: str | None = typer.Option(
+        None,
+        "--public-host",
+        help="Host header a reverse proxy keeps; defaults to the bind address.",
     ),
 ) -> None:
     """Serve the read-only dashboard (price, funding, coverage)."""
@@ -52,12 +56,12 @@ def serve(
             f"binding to {host} exposes it to the network."
         )
 
-    os.environ["PARES_ALLOWED_HOST"] = "" if loopback else host.strip().strip("[]").lower()
     cfg = _load(config_dir)
     chosen = port or cfg.settings.app_port
     if not 1024 <= chosen <= 65535:
         raise typer.BadParameter("port must be between 1024 and 65535")
-    application = create_app(cfg)
+    allowed_host = (public_host or ("" if loopback else host)).strip().strip("[]").lower()
+    application = create_app(cfg, allowed_host=allowed_host)
     console.print(f"[bold]Pares[/bold] · paper · http://{host}:{chosen}")
     uvicorn.run(application, host=host, port=chosen, log_level="warning")
 
