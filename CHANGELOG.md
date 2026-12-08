@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.10 - 2026-12-08
+
+- Read the missing-data count and the empty candle window as sentences.
+
 ## 0.2.9 - 2026-12-08
 
 - Replace the empty dashboard chrome with a readable data state and a retry.

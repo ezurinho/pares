@@ -228,7 +228,7 @@ function renderSymbols(ov) {
   const missingCount = missing.size;
   const failedCount = failed.size;
   const notes = [
-    missingCount ? `${missingCount} no data` : "",
+    missingCount ? `${missingCount} without data` : "",
     failedCount ? `${failedCount} failed` : "",
   ].filter(Boolean).join(" · ");
   $("#rail-foot").textContent = `${ov.universe_size} symbols · ${ov.venues.primary.toUpperCase()}${notes ? ` · ${notes}` : ""}`;
@@ -405,7 +405,7 @@ async function loadSymbol() {
   mount("price", hasPrice, [series.t, series.c]);
   $("#chart-sub").textContent = hasPrice
     ? `1 h close in UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} days`
-    : "No 1 h candles in range";
+    : "No 1-hour candles in range";
 
   const hasFunding = funding.t.length > 0;
   mount("funding", hasFunding, [funding.t, funding.rate]);
