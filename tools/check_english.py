@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ['README.md', 'CHANGELOG.md', 'src/pares/backtest/positive_control.py']
+FILES = ['README.md', 'CHANGELOG.md', 'src/pares/backtest/positive_control.py', 'src/pares/commands/data.py', 'src/pares/commands/stability.py', 'src/pares/commands/walkforward.py', 'src/pares/commands/evidence.py', 'src/pares/commands/screen.py', 'src/pares/shadow.py', 'src/pares/evidence.py']
 STRONG = {'números', 'objetivos', 'senales', 'usuarios', 'ajuste', 'página', 'estrategia', 'configuración', 'mientras', 'gráficos', 'ordenes', 'veces', 'grafico', 'pagina', 'objetivo', 'teclado', 'usuario', 'versión', 'resultados', 'aunque', 'porque', 'guardar', 'archivos', 'configuracion', 'desde', 'numeros', 'señal', 'compra', 'gráfico', 'función', 'precios', 'carreras', 'senal', 'señales', 'ejecución', 'velocidad', 'análisis', 'funcion', 'histórico', 'segun', 'ajustes', 'estrategias', 'número', 'despues', 'páginas', 'carrera', 'resultado', 'seguridad', 'siempre', 'puede', 'también', 'ejecucion', 'cuentas', 'hasta', 'instalación', 'tambien', 'proyecto', 'según', 'numero', 'cuenta', 'después', 'venta', 'paginas', 'órdenes', 'graficos', 'archivo', 'instalacion', 'ventana', 'precio', 'aplicación'}
 WORDS = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+")
 failures = []

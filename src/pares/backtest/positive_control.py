@@ -422,7 +422,7 @@ def _fill_check(
                     f"fill declarado={price:.6f}",
                 )
             checked += 1
-    return True, f"{checked} patas comprobadas contra el open de su barra"
+    return True, f"{checked} legs checked against the open of their bar"
 
 
 def run_positive_control(

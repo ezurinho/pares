@@ -1212,8 +1212,8 @@ def freeze_config(
         current = load_freeze(active)
         if current.get("freeze_id") != manifest.freeze_id and not force:
             raise EvidenceError(
-                "ya hay un freeze activo distinto; usa --force para rotarlo "
-                "(el anterior queda archivado)"
+                "an active freeze already exists; use --force to rotate it "
+                "(the previous one is archived)"
             )
         if current.get("freeze_id") == manifest.freeze_id:
             # Re-running the same freeze is idempotent and must not rewrite the

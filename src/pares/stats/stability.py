@@ -278,9 +278,9 @@ def adjacent_jaccard(selections: Sequence[WindowSelection]) -> list[AdjacentJacc
 
 
 def jaccard_summary(values: Sequence[float]) -> str:
-    """Linea de la CLI con media y mediana real, no la de arriba."""
+    """CLI line with the real mean and median, not the one above."""
     return (
-        f"media {sum(values) / len(values):.2f} · mediana {median(values):.2f} · "
+        f"mean {sum(values) / len(values):.2f} · median {median(values):.2f} · "
         f"min {min(values):.2f} · max {max(values):.2f}"
     )
 

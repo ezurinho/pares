@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8 - 2026-12-08
+
+- Translate the remaining CLI output and report labels to English.
+- Keep the English gate on the CLI and report sources.
+
+
 ## Unreleased
 
 - The coverage gate checks line (71%) and branch (52%) coverage separately.

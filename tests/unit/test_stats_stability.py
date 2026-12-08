@@ -85,8 +85,8 @@ def _selection(index: int, pairs: list[str]) -> SimpleNamespace:
 
 
 def test_jaccard_summary_uses_the_true_median() -> None:
-    assert "mediana 0.50" in jaccard_summary([0.0, 1.0])
-    assert "mediana 1.00" in jaccard_summary([0.5, 1.0, 1.5])
+    assert "median 0.50" in jaccard_summary([0.0, 1.0])
+    assert "median 1.00" in jaccard_summary([0.5, 1.0, 1.5])
 
 
 def test_slice_window_accepts_a_naive_index() -> None:

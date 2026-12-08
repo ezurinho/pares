@@ -180,13 +180,13 @@ def screen(
         raise typer.Exit(code=1) from exc
 
     console.print(
-        f"\n[bold]Ventana IS[/bold] {start} → {_fmt_day(end_ms)} · {window_days} d · "
+        f"\n[bold]IS window[/bold] {start} → {_fmt_day(end_ms)} · {window_days} d · "
         f"{venue_name}/{market}"
     )
     if universe_selection is not None:
         summary = universe_selection.snapshot.summary()
         console.print(
-            f"[bold]Universo[/bold] {len(universe_selection.decisions)} declarados → "
+            f"[bold]Universe[/bold] {len(universe_selection.decisions)} declared -> "
             f"{len(symbols)} incluidos · snapshot {summary['captured']} · "
             f"ADV {universe_selection.adv_days} d "
             f"[{_fmt_day(universe_selection.adv_start_ms)}, "

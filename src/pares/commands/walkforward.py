@@ -158,13 +158,13 @@ def walkforward(
         all_symbols.append("BTC")
     reader = LakeReader(cfg.lake_dir)
     console.print(
-        f"\n[bold]Walk-forward[/bold] {start} · {windows} ventanas · "
+        f"\n[bold]Walk-forward[/bold] {start} · {windows} windows · "
         f"IS {is_days} d · OOS {oos_days} d · paso {step_days} d · "
-        f"{venue_name}/{market} · {len(declared)} declarados"
+        f"{venue_name}/{market} · {len(declared)} declared"
     )
     console.print(
         "[yellow]Paper only: no live execution. Gate and universe unchanged; "
-        "cada ventana re-selecciona con la regla actual.[/yellow]"
+        "each window reselects with the current rule.[/yellow]"
     )
     console.print(
         f"[dim]OOS {plan.window(0).oos_start} → "
@@ -183,14 +183,14 @@ def walkforward(
     missing = [symbol for symbol in all_symbols if symbol not in market_data.frames]
     if missing:
         console.print(
-            f"[yellow]Sin barras horarias para: {', '.join(missing)}[/yellow]"
+            f"[yellow]No hourly bars for: {', '.join(missing)}[/yellow]"
         )
     if "BTC" not in market_data.frames:
         console.print("[yellow]BTC is not in the lake; the BTC benchmark will be empty. Run backfill --symbols BTC.[/yellow]")
 
     def _window_progress(done: int, total: int, window) -> None:
         console.print(
-            f"[dim]  ventana {done}/{total} · IS {window.is_start} → "
+            f"[dim]  window {done}/{total} · IS {window.is_start} → "
             f"{window.is_end} · OOS {window.oos_start} → {window.oos_end}[/dim]"
         )
 
@@ -299,7 +299,7 @@ def walkforward(
     else:
         console.print("[yellow]Window 0 has no pairs in the shortlist; check the screening report.[/yellow]")
     console.print(
-        f"Neto ventana 0: [bold]{first.net_usd:,.2f} USD[/bold] · "
+        f"Window 0 net: [bold]{first.net_usd:,.2f} USD[/bold] · "
         f"trades {first.trades} · MaxDD {from_micro(first.max_drawdown_micro):,.2f} USD · "
         f"funding {from_micro(first.funding_micro):,.2f} USD"
     )
@@ -315,7 +315,7 @@ def walkforward(
     else:
         console.print("[dim]No closed trades in window 0.[/dim]")
 
-    summary = Table(title="Resultado agregado", header_style="bold")
+    summary = Table(title="Aggregated result", header_style="bold")
     summary.add_column("Bloque")
     summary.add_column("Neto USD", justify="right")
     summary.add_column("Retorno", justify="right")
@@ -363,15 +363,15 @@ def walkforward(
         )
     console.print(null_table)
     console.print(
-        f"Bootstrap Sharpe IC 95 %: "
+        f"Bootstrap Sharpe 95% CI: "
         f"[{study.bootstrap.sharpe_low:.2f}, {study.bootstrap.sharpe_high:.2f}] · "
-        f"mediana {study.bootstrap.sharpe_median:.2f}"
+        f"median {study.bootstrap.sharpe_median:.2f}"
         if math.isfinite(study.bootstrap.sharpe_low)
-        else "Bootstrap Sharpe: sin muestra suficiente."
+        else "Bootstrap Sharpe: not enough samples."
     )
     if study.benchmark is not None:
         console.print(
-            f"BTC buy-and-hold: retorno {study.benchmark.total_return:.2%} · "
+            f"BTC buy-and-hold: return {study.benchmark.total_return:.2%} · "
             f"Sharpe {study.benchmark.sharpe:.2f} · MaxDD {study.benchmark.max_drawdown:.2%}"
         )
     console.print(
@@ -403,7 +403,7 @@ def walkforward(
             )
             manifest_path = write_manifest(path, manifest)
         except (ManifestError, OSError) as exc:
-            console.print(f"[red]No se pudo escribir el manifiesto: {exc}[/red]")
+            console.print(f"[red]Could not write the manifest: {exc}[/red]")
             raise typer.Exit(code=1) from exc
         _record_trial(
             payload["meta"]["evidence"],
@@ -415,7 +415,7 @@ def walkforward(
             pre_registered="_nokill" not in path.stem
             and bool(payload["meta"].get("preregistration")),
         )
-        console.print(f"Reporte: [bold]{path}[/bold]")
+        console.print(f"Report: [bold]{path}[/bold]")
         console.print(f"Manifest: [bold]{manifest_path}[/bold]")
         markdown_path = report or Path(
             "docs/studies"
@@ -426,7 +426,7 @@ def walkforward(
 
 def positive_control(
     seed: int = typer.Option(_CONTROL_DEFAULTS.seed, "--seed", help="Deterministic seed for the synthetic panel."),
-    windows: int = typer.Option(_CONTROL_DEFAULTS.windows, "--windows", help="Ventanas del plan real (41×30 por defecto)."),
+    windows: int = typer.Option(_CONTROL_DEFAULTS.windows, "--windows", help="Windows of the real plan (41x30 by default)."),
     is_days: int = typer.Option(_CONTROL_DEFAULTS.is_days, "--is-days", help="In-sample days for the synthetic panel."),
     oos_days: int = typer.Option(_CONTROL_DEFAULTS.oos_days, "--oos-days", help="Out-of-sample days for the synthetic panel."),
     step_days: int = typer.Option(_CONTROL_DEFAULTS.step_days, "--step-days", help="Days between windows."),

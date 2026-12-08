@@ -59,22 +59,22 @@ def evidence_inventory(
     table.add_column("Trials", justify="right")
     table.add_row("OOS performance", str(summary["oos_performance_trials"]))
     table.add_row("  pre-registrados", str(summary["pre_registered_oos_trials"]))
-    table.add_row("  exploratorios", str(summary["exploratory_oos_trials"]))
+    table.add_row("  exploratory", str(summary["exploratory_oos_trials"]))
     table.add_row("Screen IS", str(summary["is_selection_trials"]))
-    table.add_row("Sensibilidad/potencia IS", str(summary["is_sensitivity_trials"]))
-    table.add_row("Otros", str(summary["other_trials"]))
+    table.add_row("IS sensitivity/power", str(summary["is_sensitivity_trials"]))
+    table.add_row("Other", str(summary["other_trials"]))
     table.add_row("Total", str(summary["trials_total"]))
     console.print(table)
     console.print(
-        f"Reportes: {summary['reports']} · ilegibles: {summary['unreadable_reports']}"
-        f" · procedencia {summary['reports_with_provenance']}"
-        f" · datos {summary['reports_with_data_hash']}"
-        f" · pre-registro {summary['reports_with_preregistration_hash']}"
+        f"Reports: {summary['reports']} · unreadable: {summary['unreadable_reports']}"
+        f" · provenance {summary['reports_with_provenance']}"
+        f" · data {summary['reports_with_data_hash']}"
+        f" · pre-registration {summary['reports_with_preregistration_hash']}"
     )
     console.print(
-        f"Registro: {summary['registry_entries']} corridas · reportes registrados "
-        f"{summary['registered_reports']} · sin registro {summary['unregistered_reports']} · "
-        f"obsoletos {summary['stale_registry_reports']} · solo registro "
+        f"Registry: {summary['registry_entries']} runs · registered reports "
+        f"{summary['registered_reports']} · unregistered {summary['unregistered_reports']} · "
+        f"stale {summary['stale_registry_reports']} · registry only "
         f"{summary['registry_only']}"
     )
     console.print(
@@ -87,7 +87,7 @@ def evidence_inventory(
         f"{summary['manifests_invalid']} mismatched"
     )
     if summary["unreadable_reports"]:
-        console.print("[yellow]Hay reportes ilegibles; revisa `error` en el JSON.[/yellow]")
+        console.print("[yellow]There are unreadable reports; check `error` in the JSON.[/yellow]")
     if json_path is not None and markdown_path is not None:
         console.print(f"JSON: [bold]{_shown(json_path)}[/bold]")
         console.print(f"Markdown: [bold]{_shown(markdown_path)}[/bold]")
@@ -187,7 +187,7 @@ def evidence_freeze(
         raise typer.Exit(code=1) from exc
 
     table = Table(title="Configuration freeze", header_style="bold")
-    table.add_column("Archivo")
+    table.add_column("File")
     table.add_column("SHA-256")
     for name, digest in payload["files"].items():
         table.add_row(name, digest[:16] + "…")
@@ -201,19 +201,19 @@ def evidence_freeze(
     git = payload.get("git") or {}
     dirty = git.get("dirty")
     console.print(
-        f"Git: {git.get('commit') or 'sin repo'} · rama {git.get('branch') or '—'}"
+        f"Git: {git.get('commit') or 'no repo'} · branch {git.get('branch') or '—'}"
     )
     if dirty:
         console.print(
-            "[yellow]El checkout tiene cambios sin commitear; el freeze los registra "
-            "como tales.[/yellow]"
+            "[yellow]The checkout has uncommitted changes; the freeze records them "
+            "as such.[/yellow]"
         )
-    console.print(f"Activo: [bold]{_shown(active)}[/bold]")
-    console.print(f"Archivado: [bold]{_shown(archive)}[/bold]")
+    console.print(f"Active: [bold]{_shown(active)}[/bold]")
+    console.print(f"Archived: [bold]{_shown(archive)}[/bold]")
 
 def evidence_verify(
     freeze: Path | None = typer.Option(
-        None, "--freeze", help="Manifiesto; por defecto, docs/evidence/freeze.json."
+        None, "--freeze", help="Manifest; defaults to docs/evidence/freeze.json."
     ),
     evidence_dir: Path | None = typer.Option(None, "--evidence-dir"),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
@@ -224,7 +224,7 @@ def evidence_verify(
     cfg = _load(config_dir)
     path = freeze if freeze is not None else _evidence_dir(cfg, evidence_dir) / "freeze.json"
     if not path.is_file():
-        console.print(f"[red]No existe el freeze: {path}[/red]")
+        console.print(f"[red]The freeze does not exist: {path}[/red]")
         raise typer.Exit(code=1)
     try:
         mismatches = verify_freeze(path, config_dir)

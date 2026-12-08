@@ -170,8 +170,8 @@ def stability(
         )
     else:
         console.print(
-            "[yellow]Universo fijo: sin filtro de listado/ADV por ventana; "
-            "los conteos no son los del universo actual.[/yellow]"
+            "[yellow]Fixed universe: no listing/ADV filter per window; "
+            "the counts are not those of the current universe.[/yellow]"
         )
     levels = daily_closes(
         reader,
@@ -182,7 +182,7 @@ def stability(
         end_ms=total_end,
     )
     if levels.empty:
-        console.print("[yellow]No hay velas en el rango pedido.[/yellow]")
+        console.print("[yellow]No candles in the requested range.[/yellow]")
         raise typer.Exit(code=1)
 
     try:

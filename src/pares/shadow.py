@@ -782,7 +782,7 @@ def _frozen_sim_pairs(
             errors.append(f"not enough OOS bars for {a}-{b}")
             continue
         if int(oos["open_ts"].max()) + HOUR_MS < window.plan.oos_end_ms:
-            errors.append(f"la serie OOS de {a}–{b} no llega al cierre de la ventana")
+            errors.append(f"the OOS series for {a}-{b} does not reach the window close")
             continue
         spread = np.log(oos["close_a"].to_numpy(dtype=float)) - float(
             frozen["beta"]

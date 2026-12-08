@@ -450,7 +450,7 @@ def test_frozen_pairs_use_stored_parameters_and_detect_short_oos() -> None:
     data.pair_cache[("A", "B")] = frame
     pairs, errors = _frozen_sim_pairs(entry, _window(), data)
     assert pairs == []
-    assert errors and "no llega" in errors[0]
+    assert errors and "does not reach" in errors[0]
 
     long_frame = pd.DataFrame(
         {

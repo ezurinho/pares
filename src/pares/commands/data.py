@@ -139,7 +139,7 @@ def backfill(
             )
 
     if failures:
-        console.print(f"\n[yellow]{failures} series fallaron; se puede relanzar sin duplicar.[/yellow]")
+        console.print(f"\n[yellow]{failures} series failed; rerun without duplicating.[/yellow]")
         raise typer.Exit(code=1)
 
 def verify_data(
@@ -254,17 +254,17 @@ def instruments(
         f"snapshot {snapshot.summary()['captured']}"
     )
     console.print(
-        f"Universo: {both}/{len(cfg.universe.symbols)} con spot+perp · "
-        f"{listed}/{len(cfg.universe.symbols)} con listTime en perp"
+        f"Universe: {both}/{len(cfg.universe.symbols)} with spot+perp · "
+        f"{listed}/{len(cfg.universe.symbols)} with listTime on perp"
     )
     if missing:
-        console.print(f"[yellow]Faltan en el snapshot: {', '.join(missing)}[/yellow]")
+        console.print(f"[yellow]Missing from the snapshot: {', '.join(missing)}[/yellow]")
     if venue_name == "gate":
         console.print(
-            "[yellow]Gate no publica listTime: el snapshot sirve para tick/lot, "
-            "no para la regla de listado.[/yellow]"
+            "[yellow]Gate does not publish listTime: the snapshot is for tick/lot, "
+            "not for the listing rule.[/yellow]"
         )
-    console.print(f"Guardado: [bold]{_shown(path)}[/bold]")
+    console.print(f"Saved: [bold]{_shown(path)}[/bold]")
 
 
 def register(app: typer.Typer) -> None:
