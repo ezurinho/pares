@@ -20,6 +20,10 @@ The dashboard runs at `http://127.0.0.1:8088`. `uv run pytest` runs the test sui
 
 `backfill` is resumable. The lake and reports live in `data/`, outside git, so a clean checkout starts empty. `uv run pares screen --from 2023-01-01 --days 180` writes a screening report; `--no-universe-filter` runs without the liquidity filter for diagnosis.
 
+## Remove it
+
+Stop the process and delete the extracted folder. The `data/` lake and any `config/` you created live there; there is no installer or service to remove.
+
 ## What it does not do
 
 - It is paper-only. There is no live order path, and `live_enabled` cannot be turned on without explicit out-of-band approval.
