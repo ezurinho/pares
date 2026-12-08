@@ -779,7 +779,7 @@ def _frozen_sim_pairs(
             & (frame["open_ts"] + HOUR_MS <= window.plan.oos_end_ms)
         ]
         if len(oos) < 2:
-            errors.append(f"sin barras OOS suficientes para {a}–{b}")
+            errors.append(f"not enough OOS bars for {a}-{b}")
             continue
         if int(oos["open_ts"].max()) + HOUR_MS < window.plan.oos_end_ms:
             errors.append(f"la serie OOS de {a}–{b} no llega al cierre de la ventana")

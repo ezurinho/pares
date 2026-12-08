@@ -275,7 +275,7 @@ def build_universe_report(
         return payload
     return {
         "enabled": False,
-        "reason": "filtro de universo desactivado (--no-universe-filter)",
+        "reason": "universe filter disabled (--no-universe-filter)",
         "declared": len(declared),
         "declared_symbols": [spec.symbol for spec in declared],
         "included_count": len(included),

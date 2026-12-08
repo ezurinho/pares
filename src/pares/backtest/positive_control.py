@@ -369,7 +369,7 @@ def _lookahead_check(
     for frame in mutated.values():
         mask = frame["open_ts"] >= cut_ts
         if not mask.any():
-            return False, "no hay barras futuras para mutar"
+            return False, "no future bars to mutate"
         frame.loc[mask, ["open", "close"]] *= 1.35
     result = run_walkforward(
         windows,
@@ -400,7 +400,7 @@ def _fill_check(
 ) -> tuple[bool, str]:
     """Every raw entry price must be the open of its own entry bar."""
     if not trades:
-        return False, "no hay trades para comprobar"
+        return False, "no trades to check"
     opens = {
         symbol: frame.set_index("open_ts")["open"]
         for symbol, frame in frames.items()
@@ -413,7 +413,7 @@ def _fill_check(
         ):
             series = opens.get(symbol)
             if series is None or trade.entry_ts not in series.index:
-                return False, f"falta la barra de entrada {symbol}@{trade.entry_ts}"
+                return False, f"missing entry bar {symbol}@{trade.entry_ts}"
             expected = float(series.loc[trade.entry_ts])
             if not math.isclose(price, expected, rel_tol=1e-12, abs_tol=1e-12):
                 return (
@@ -581,7 +581,7 @@ def run_positive_control(
                 expected=expected_entries,
             )
         else:
-            lookahead_detail = "el motor no produjo ninguna entrada"
+            lookahead_detail = "the engine produced no entry"
         checks.extend(
             (
                 _check(
@@ -591,7 +591,7 @@ def run_positive_control(
                 ),
                 _check(
                     (
-                        "El kill configurado se cumple sin dispararse"
+                        "The configured kill is met without firing"
                         if spec.kill_enabled
                         else "El control no dispara un kill desactivado"
                     ),
