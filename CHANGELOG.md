@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.9 - 2026-12-08
+
+- Replace the empty dashboard chrome with a readable data state and a retry.
+- Keep the coverage, report and chart empty states honest.
+- Fix the rail footer to show the venue, no-data and failed counts.
+
 ## 0.2.8 - 2026-12-08
 
 - Translate the remaining CLI output and report labels to English.
