@@ -389,8 +389,8 @@ def _lookahead_check(
     )
     return (
         same_entries,
-        f"entradas originales={len(expected)}; mutadas={len(actual)}; "
-        f"mismas entradas={same_entries}",
+        f"original entries={len(expected)}; mutated={len(actual)}; "
+        f"same entries={same_entries}",
     )
 
 
@@ -585,7 +585,7 @@ def run_positive_control(
         checks.extend(
             (
                 _check(
-                    "El motor ejecuta operaciones",
+                    "The engine executes trades",
                     base.trades_count >= 10,
                     f"{base.trades_count} trades (minimum 10)",
                 ),
@@ -593,7 +593,7 @@ def run_positive_control(
                     (
                         "The configured kill is met without firing"
                         if spec.kill_enabled
-                        else "El control no dispara un kill desactivado"
+                        else "The control does not fire a disabled kill"
                     ),
                     (kill.passed if spec.kill_enabled else True)
                     and base.killed_ts is None,
