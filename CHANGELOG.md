@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.11 - 2026-12-08
+
+- Draw the header mesh once and redraw the correlation graph only when its data or pointer changes, instead of repainting both canvases 60 times a second while idle.
+
 ## 0.2.10 - 2026-12-08
 
 - Read the missing-data count and the empty candle window as sentences.

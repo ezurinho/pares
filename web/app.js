@@ -477,43 +477,36 @@ function drawMesh() {
     { edge: [6, 9], offset: 0.45 },
     { edge: [0, 2], offset: 0.7 },
   ];
-  let t = 0;
 
-  function frame() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.lineWidth = 1;
-    for (const [a, b] of edges) {
-      const pulse = 0.05 + 0.05 * Math.sin(t / 900 + a);
-      ctx.strokeStyle = `rgba(167,139,250,${pulse.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(nodes[a][0], nodes[a][1]);
-      ctx.lineTo(nodes[b][0], nodes[b][1]);
-      ctx.stroke();
-    }
-    for (const flow of flows) {
-      const [from, to] = flow.edge;
-      const phase = (t / 2600 + flow.offset) % 1;
-      const x = nodes[from][0] + (nodes[to][0] - nodes[from][0]) * phase;
-      const y = nodes[from][1] + (nodes[to][1] - nodes[from][1]) * phase;
-      ctx.fillStyle = "rgba(237,226,255,0.7)";
-      ctx.beginPath();
-      ctx.arc(x, y, 1.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < nodes.length; i++) {
-      const glow = 0.35 + 0.35 * Math.sin(t / 700 + i * 0.9);
-      ctx.fillStyle = `rgba(203,178,232,${glow.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(nodes[i][0], nodes[i][1], 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    t += 40;
-    if (!document.hidden) requestAnimationFrame(frame);
+  // A static header drawing. The old loop repainted 16 lines and 3 dots at
+  // 60 fps while the user was reading a paper-only report.
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineWidth = 1;
+  for (const [a, b] of edges) {
+    const pulse = 0.05 + 0.05 * Math.sin(a);
+    ctx.strokeStyle = `rgba(167,139,250,${pulse.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(nodes[a][0], nodes[a][1]);
+    ctx.lineTo(nodes[b][0], nodes[b][1]);
+    ctx.stroke();
   }
-  frame();
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) requestAnimationFrame(frame);
-  });
+  for (const flow of flows) {
+    const [from, to] = flow.edge;
+    const phase = flow.offset;
+    const x = nodes[from][0] + (nodes[to][0] - nodes[from][0]) * phase;
+    const y = nodes[from][1] + (nodes[to][1] - nodes[from][1]) * phase;
+    ctx.fillStyle = "rgba(237,226,255,0.7)";
+    ctx.beginPath();
+    ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (let i = 0; i < nodes.length; i += 1) {
+    const glow = 0.35 + 0.35 * Math.sin(i * 0.9);
+    ctx.fillStyle = `rgba(203,178,232,${glow.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(nodes[i][0], nodes[i][1], 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /* ---------- clock ---------- */

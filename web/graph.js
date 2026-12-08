@@ -15,7 +15,6 @@
     l2_defi: "#ff8fa3",
   };
   const FALLBACK = "#8aa0ff";
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function create({ canvas, tip, chip, sub, top }) {
     const ctx = canvas.getContext("2d");
@@ -26,8 +25,6 @@
     let height = 0;
     let hover = null;
     let pointer = { x: 0, y: 0 };
-    let clock = 0;
-    let raf = null;
     let lastPayload = null;
     // Adjacency is rebuilt only when the data changes, never inside the frame.
     let neighboursOf = new Map();
@@ -216,21 +213,6 @@
         ctx.stroke();
       }
 
-      // A single pulse travels the strongest edge, slowly. Decorative but tied
-      // to real data: there is no pulse if there are no edges.
-      if (edges.length && !reducedMotion) {
-        const top = edges[0];
-        const a = byId.get(top.a);
-        const b = byId.get(top.b);
-        const phase = (Math.sin(clock * 0.9) + 1) / 2;
-        const px = a.x + (b.x - a.x) * phase;
-        const py = a.y + (b.y - a.y) * phase;
-        ctx.fillStyle = "rgba(237,226,255,0.85)";
-        ctx.beginPath();
-        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
       for (const node of nodes) {
         const isFocus = node.symbol === focus;
         const incident = focus && neighboursOf.get(focus)?.has(node.symbol);
@@ -261,22 +243,6 @@
         ctx.fillText(node.symbol, node.x, node.y + radius + 13);
         ctx.globalAlpha = 1;
       }
-    }
-
-    function loop() {
-      clock += 0.016;
-      draw();
-      raf = requestAnimationFrame(loop);
-    }
-
-    function start() {
-      if (reducedMotion || raf) return;
-      raf = requestAnimationFrame(loop);
-    }
-
-    function stop() {
-      if (raf) cancelAnimationFrame(raf);
-      raf = null;
     }
 
     /* ---------- tooltip ---------- */
@@ -397,11 +363,6 @@
       draw();
     }).observe(canvas);
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) stop();
-      else start();
-    });
-
     return {
       setData(payload) {
         // New data invalidates both the hover target and the tooltip numbers.
@@ -411,7 +372,6 @@
         canvas.style.cursor = "default";
         layout(payload);
         draw();
-        start();
       },
     };
   }
