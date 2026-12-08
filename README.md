@@ -16,7 +16,7 @@ uv run pares instruments
 uv run pares serve
 ```
 
-The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless the address is allowed by `--allow-remote`; a wildcard bind accepts IP-literal hosts but not domain names. A reverse proxy that keeps its own domain in Host needs `--public-host`. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the screening, stability, walk-forward, evidence and carry commands.
+The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless the address is allowed by `--allow-remote`; a wildcard bind accepts IP-literal hosts but not domain names. A reverse proxy that keeps its own domain in Host needs `--public-host`. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the `screen`, `stability`, `walkforward`, `evidence` and `carry` commands.
 
 `backfill` is resumable. The lake and reports live in `data/`, outside git, so a clean checkout starts empty. `uv run pares screen --from 2023-01-01 --days 180` writes a screening report; `--no-universe-filter` runs without the liquidity filter for diagnosis.
 
