@@ -93,3 +93,17 @@ def test_reports_answer_over_a_real_loopback_server(tmp_path: Path) -> None:
     finally:
         server.should_exit = True
         thread.join(timeout=10)
+
+
+def test_host_header_guard(tmp_path: Path, monkeypatch) -> None:
+    from fastapi.testclient import TestClient
+
+    cfg = replace(load_config("config"), root=tmp_path)
+    monkeypatch.delenv("PARES_ALLOWED_HOST", raising=False)
+    client = TestClient(create_app(cfg))
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/health", headers={"Host": "evil.example"}).status_code == 403
+
+    monkeypatch.setenv("PARES_ALLOWED_HOST", "192.168.1.10")
+    remote = TestClient(create_app(cfg), base_url="http://192.168.1.10:8088")
+    assert remote.get("/api/health").status_code == 200

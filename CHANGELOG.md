@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.12 - 2026-12-08
+
+- Reject a dashboard Host header that is neither loopback nor the address the operator bound, closing the DNS-rebinding path into the unauthenticated panel.
+
 ## 0.2.11 - 2026-12-08
 
 - Draw the header mesh once and redraw the correlation graph only when its data or pointer changes, instead of repainting both canvases 60 times a second while idle.

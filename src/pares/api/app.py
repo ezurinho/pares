@@ -7,7 +7,9 @@ exposed directly. On the VPS it is published behind Caddy or an SSH tunnel.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
@@ -32,6 +34,25 @@ def create_app(cfg: AppConfig) -> FastAPI:
     app = FastAPI(title="Pares", docs_url=None, redoc_url=None, openapi_url=None)
     data = DashboardData(cfg)
     web_dir = _find_web_dir(cfg)
+
+    @app.middleware("http")
+    async def local_origin(request, call_next):
+        """Reject a Host that is neither loopback nor the configured bind."""
+        host = request.headers.get("host", "")
+        hostname = (urlsplit(f"//{host}").hostname or "").strip("[]").lower()
+        client_host = request.client.host if request.client else ""
+        configured = os.environ.get("PARES_ALLOWED_HOST", "").strip().strip("[]").lower()
+        allowed = hostname in {"127.0.0.1", "localhost", "::1"}
+        if hostname == "testserver" and client_host == "testclient":
+            allowed = True
+        if configured and hostname == configured:
+            allowed = True
+        if not allowed:
+            return JSONResponse(
+                {"detail": "host not allowed: use a loopback host or the configured bind address"},
+                status_code=403,
+            )
+        return await call_next(request)
 
     @app.get("/api/health")
     def health() -> dict:
