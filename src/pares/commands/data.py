@@ -50,6 +50,8 @@ def backfill(
         allowed = ", ".join(TIMEFRAME_MINUTES)
         raise typer.BadParameter(
             f"timeframe must be one of {allowed}") from exc
+    if max_symbols is not None and max_symbols < 1:
+        raise typer.BadParameter("--max-symbols must be at least 1")
     cfg = _load(config_dir)
     venue_name = venue or cfg.settings.primary_venue
     if venue_name not in KNOWN_VENUES:

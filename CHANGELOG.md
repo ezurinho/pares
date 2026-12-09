@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.20 - 2026-12-09
+
+- Ships the zero-port rejection and the console check that prints the live
+  series count and source.
+- `backfill --max-symbols 0` was a silent no-op and a negative limit downloaded
+  almost every symbol. A non-positive limit is now a usage error.
+
 ## 0.2.19 - 2026-12-09
 
 - The screen universe summary prints in English (`included`, `listed ≥`)
