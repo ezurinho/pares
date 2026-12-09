@@ -135,7 +135,7 @@ jobs:
           }
           $printed = & (Join-Path $app "pares.exe") --version
           if ($LASTEXITCODE -ne 0 -or $printed -notmatch [regex]::Escape($version)) {
-            throw "the released exe did not report $version: $printed"
+            throw "the released exe did not report ${version}: $printed"
           }
           Write-Output "release assets verified; exe reports $printed"
           $out = Join-Path $root "server.out.txt"
