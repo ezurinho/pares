@@ -56,7 +56,9 @@ def screen(
     if market not in {"spot", "perp"}:
         raise typer.BadParameter("market must be spot or perp")
 
-    window_days = days or cfg.strategy.walkforward.is_days
+    # 0 is a value, not an unset option: `days or default` turned a zero-day
+    # request into a full run. Only None means "use the configured length".
+    window_days = cfg.strategy.walkforward.is_days if days is None else days
     if window_days < 30:
         raise typer.BadParameter("--days must be at least 30")
     if min_obs > window_days:

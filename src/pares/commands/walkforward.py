@@ -73,9 +73,16 @@ def walkforward(
         raise typer.BadParameter("null/bootstrap repetitions must be positive")
 
     wf = cfg.strategy.walkforward
-    is_days = is_days or wf.is_days
-    oos_days = oos_days or wf.oos_days
-    step_days = step_days or wf.step_days
+    # A zero window is a usage error. `value or default` silently ran the
+    # configured length instead, so the report described a window the caller
+    # never asked for.
+    is_days = wf.is_days if is_days is None else is_days
+    oos_days = wf.oos_days if oos_days is None else oos_days
+    step_days = wf.step_days if step_days is None else step_days
+    if is_days < 1 or oos_days < 1 or step_days < 1:
+        raise typer.BadParameter(
+            "--is-days, --oos-days and --step-days must be at least 1"
+        )
     if step_days < oos_days:
         raise typer.BadParameter("--step-days must be >= --oos-days")
 

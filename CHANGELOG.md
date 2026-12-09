@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.17 - 2026-12-09
+
+- A zero-length window is now a usage error. `screen --days 0`,
+  `stability --days 0` and `walkforward --is-days 0` used to fall back to the
+  configured length through `value or default`, so the run measured a window
+  the caller never asked for.
+
 ## 0.2.16 - 2026-12-09
 
 - Reject an unknown `--venue` in `backfill` with a usage error instead of a

@@ -90,8 +90,8 @@ def stability(
     if null_reps < 0 or power_reps < 0 or placebo_reps < 0:
         raise typer.BadParameter("repetitions cannot be negative")
 
-    window_days = days or cfg.strategy.walkforward.is_days
-    step_days = step or cfg.strategy.walkforward.step_days
+    window_days = cfg.strategy.walkforward.is_days if days is None else days
+    step_days = cfg.strategy.walkforward.step_days if step is None else step
     if window_days < 30:
         raise typer.BadParameter("--days must be at least 30")
 
