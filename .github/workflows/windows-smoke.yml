@@ -81,6 +81,9 @@ jobs:
             -ConsoleApp -ConsoleTitle "Pares smoke" `
             -HealthUrl "http://127.0.0.1:8094/api/health" -SettleSeconds 5 `
             -Out "smoke/window-smoke.png" -TimeoutSeconds 90
+          $status = Get-Content "smoke/console-status.txt" -Raw
+          if ($status -notmatch "^ok ") { throw "console workload failed: $status" }
+          Write-Output "console: $($status.Trim())"
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -93,4 +96,5 @@ jobs:
             smoke/server.err.txt
             smoke/console-server.out.txt
             smoke/console-server.err.txt
+            smoke/console-status.txt
           if-no-files-found: warn

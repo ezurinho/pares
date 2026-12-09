@@ -14,6 +14,8 @@ $data = if ($env:PARES_CONSOLE_DIR) { $env:PARES_CONSOLE_DIR } else { $here }
 New-Item -ItemType Directory -Force $data | Out-Null
 $out = Join-Path $data "console-server.out.txt"
 $err = Join-Path $data "console-server.err.txt"
+$status = Join-Path $data "console-status.txt"
+Set-Content -Encoding ascii $status "starting"
 $proc = Start-Process -FilePath $Exe -ArgumentList "serve", "--port", $Port `
     -WorkingDirectory (Split-Path -Parent $Exe) -PassThru `
     -RedirectStandardOutput $out -RedirectStandardError $err
@@ -51,8 +53,11 @@ try {
     Write-Host ""
     Write-Host ("Smoke check: health ok, mode paper, dashboard 200, series={0} source={1}" -f $body.series.Count, $body.series_source)
     Write-Host ("Paper dashboard: http://127.0.0.1:{0}" -f $Port)
+    Set-Content -Encoding ascii $status ("ok series={0} source={1}" -f $body.series.Count, $body.series_source)
 } catch {
-    Write-Host ("Smoke check failed: {0}" -f $_.Exception.Message)
+    $message = $_.Exception.Message
+    Set-Content -Encoding ascii $status ("failed: {0}" -f $message)
+    Write-Host ("Smoke check failed: {0}" -f $message)
     if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
     exit 1
 }
