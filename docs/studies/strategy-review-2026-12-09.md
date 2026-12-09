@@ -54,9 +54,11 @@ checkout. Its result is still the only OOS evidence for the strategy:
 - net/costs: **-1.30**, below the required 2.0;
 - kill criteria: OOS days, drawdown and net/costs all fail.
 
-The null benchmark was worse than the strategy, but that does not create an
-edge: the strategy still lost money after costs. The diagnostic run without the
-kill covered 12 windows and lost 47.48%. Both runs say the same thing.
+The null benchmark also lost money, but its median was less negative than the
+strategy: the strategy sat at the 2nd percentile of the random-pair null. That
+does not create an edge; the strategy still lost money after costs. The
+diagnostic run without the kill covered 12 windows and lost 47.48%. Both runs
+say the same thing.
 
 **Verdict: no OOS edge after costs. No pair or parameter is promoted.**
 
