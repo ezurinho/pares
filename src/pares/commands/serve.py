@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ipaddress import ip_address
 from pathlib import Path
+from urllib.parse import urlsplit
 import typer
 from pares.cli_helpers import (
     _load,
@@ -22,6 +23,18 @@ def _is_loopback(host: str) -> bool:
         return False
 
 
+def _host_only(value: str) -> str:
+    """Return the hostname from a Host header value, without a port."""
+    raw = value.strip()
+    if not raw:
+        return ""
+    try:
+        hostname = urlsplit(f"//{raw}").hostname
+    except ValueError:
+        hostname = None
+    return (hostname or raw).strip("[]").lower()
+
+
 def serve(
     host: str = typer.Option("127.0.0.1", "--host", help="Loopback only by default."),
     port: int | None = typer.Option(None, "--port", help="Defaults to app_port in settings."),
@@ -34,7 +47,7 @@ def serve(
     public_host: str | None = typer.Option(
         None,
         "--public-host",
-        help="Host header a reverse proxy keeps; defaults to the bind address.",
+        help="Host header a reverse proxy keeps; defaults to the bind address. A port is ignored.",
     ),
 ) -> None:
     """Serve the read-only dashboard (price, funding, coverage)."""
@@ -60,7 +73,7 @@ def serve(
     chosen = cfg.settings.app_port if port is None else port
     if not 1024 <= chosen <= 65535:
         raise typer.BadParameter("port must be between 1024 and 65535")
-    allowed_host = (public_host or ("" if loopback else host)).strip().strip("[]").lower()
+    allowed_host = _host_only(public_host) if public_host else ("" if loopback else _host_only(host))
     application = create_app(cfg, allowed_host=allowed_host)
     console.print(f"[bold]Pares[/bold] · paper · http://{host}:{chosen}")
     uvicorn.run(application, host=host, port=chosen, log_level="warning")
