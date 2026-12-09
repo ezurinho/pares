@@ -18,6 +18,7 @@ from pares.quality.report import print_report
 from pares.quality.report import write_report
 from pares.universe import snapshot_from_instruments
 from pares.universe import write_snapshot
+from pares.venues import KNOWN_VENUES
 from pares.venues import build_venue
 from pares.venues.base import VenueError
 from pares.cli_helpers import (
@@ -45,6 +46,8 @@ def backfill(
     timeframe_ms(timeframe)  # fail fast on an unsupported timeframe
     cfg = _load(config_dir)
     venue_name = venue or cfg.settings.primary_venue
+    if venue_name not in KNOWN_VENUES:
+        raise typer.BadParameter("venue must be okx or gate")
     specs = _select_symbols(cfg, symbols, max_symbols)
 
     wanted = {m.strip().lower() for m in markets.split(",") if m.strip()}
@@ -211,7 +214,7 @@ def instruments(
     """Snapshot live instruments (listTime, tick/lot, ctVal) for the universe rule."""
     cfg = _load(config_dir)
     venue_name = venue or cfg.settings.primary_venue
-    if venue_name not in {"okx", "gate"}:
+    if venue_name not in KNOWN_VENUES:
         raise typer.BadParameter("venue must be okx or gate")
     client = build_venue(venue_name, cfg.settings)
     captured = int(datetime.now(timezone.utc).timestamp() * 1000)

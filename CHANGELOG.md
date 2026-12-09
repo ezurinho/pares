@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.16 - 2026-12-09
+
+- Reject an unknown `--venue` in `backfill` with a usage error instead of a
+  stack trace, using the same venue list as `instruments`.
+
 ## 0.2.14 - 2026-12-09
 
 - Print the trial inventory and the quality report line in English; the

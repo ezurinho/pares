@@ -9,6 +9,9 @@ from pares.venues.okx import OKXVenue
 from pares.venues.ratelimit import TokenBucket
 
 
+KNOWN_VENUES: tuple[str, ...] = ("okx", "gate")
+
+
 def _bucket(settings: Settings, key: str, default: tuple[int, float]) -> TokenBucket:
     spec = settings.rate_limits.get(key) or RateLimitSpec(
         capacity=default[0], period_s=default[1]
