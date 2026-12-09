@@ -524,7 +524,9 @@ def inventory_logs(reports_dir: Path) -> list[dict[str, Any]]:
         stat = path.stat()
         text = path.read_text(encoding="utf-8", errors="replace")
         report_name: str | None = None
-        for match in re.finditer(r"Reporte:\s*([^\s]+\.json)", text):
+        # Old runs printed the Spanish label; new runs print `Report:`. Both
+        # link the log to its report, so an archived run keeps its evidence.
+        for match in re.finditer(r"(?:Report|Reporte):\s*([^\s]+\.json)", text):  # english-ok: legacy label
             candidate = Path(match.group(1)).name
             if (reports_dir / candidate).is_file():
                 report_name = candidate
@@ -880,11 +882,11 @@ def present_manifests(
 def render_inventory_markdown(payload: dict[str, Any]) -> str:
     summary = payload["summary"]
     lines = [
-        "# Inventario de trials",
+        "# Trial inventory",
         "",
-        f"Generado: {payload['generated_at']}",
+        f"Generated: {payload['generated_at']}",
         "",
-        "## Resumen",
+        "## Summary",
         "",
         "| Group | Trials |",
         "| --- | ---: |",

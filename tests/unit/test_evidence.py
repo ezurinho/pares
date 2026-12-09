@@ -15,6 +15,7 @@ from pares.evidence import (
     collect_config_hashes,
     freeze_config,
     inventory_issues,
+    inventory_logs,
     inventory_reports,
     present_manifests,
     record_run,
@@ -355,6 +356,18 @@ def test_screen_provenance_is_recorded_in_the_nested_shape(tmp_path: Path) -> No
     assert item["metrics"]["data_sha256"] == meta["data_sha256"]
 
 
+def test_a_legacy_log_with_the_spanish_label_still_links_its_report(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "screen_one.json").write_text("{}", encoding="utf-8")
+    (reports / "screen_one.log").write_text("Reporte: screen_one.json\n", encoding="utf-8")
+
+    rows = inventory_logs(reports)
+
+    assert rows[0]["reported"] is True
+    assert rows[0]["report"] == "screen_one.json"
+
+
 def test_inventory_is_written_as_json_and_markdown(tmp_path: Path) -> None:
     reports = tmp_path / "reports"
     reports.mkdir()
@@ -365,7 +378,9 @@ def test_inventory_is_written_as_json_and_markdown(tmp_path: Path) -> None:
 
     assert json.loads(json_path.read_text(encoding="utf-8"))["summary"]["trials_total"] == 1
     markdown = markdown_path.read_text(encoding="utf-8")
-    assert "# Inventario de trials" in markdown
+    assert "# Trial inventory" in markdown
+    assert "Inventario" not in markdown
+    assert "Generado" not in markdown
     assert "screen_one.json" in markdown
     assert payload["summary"]["is_selection_trials"] == 1
 

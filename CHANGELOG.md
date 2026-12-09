@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.14 - 2026-12-09
+
+- Print the trial inventory and the quality report line in English; the
+  Markdown report and the CLI table no longer mix Spanish headings.
+- Keep reading the old Spanish report label in archived run logs.
+- Teach the English gate the words this pass missed.
+
 ## 0.2.13 - 2026-12-08
 
 - Keep `--allow-remote --host 0.0.0.0` usable: a wildcard bind accepts IP-literal Hosts and still rejects domain names.

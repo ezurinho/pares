@@ -200,7 +200,7 @@ def verify_data(
     report = build_report(results)
     path = write_report(report, cfg.quality_dir)
     print_report(report)
-    console.print(f"\nReporte: [bold]{path}[/bold]")
+    console.print(f"\nReport: [bold]{path}[/bold]")
     if not report.passed:
         raise typer.Exit(code=1)
 

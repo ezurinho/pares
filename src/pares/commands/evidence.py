@@ -54,11 +54,11 @@ def evidence_inventory(
         raise typer.Exit(code=1) from exc
 
     summary = payload["summary"]
-    table = Table(title="Inventario de trials", header_style="bold")
-    table.add_column("Grupo")
+    table = Table(title="Trial inventory", header_style="bold")
+    table.add_column("Group")
     table.add_column("Trials", justify="right")
     table.add_row("OOS performance", str(summary["oos_performance_trials"]))
-    table.add_row("  pre-registrados", str(summary["pre_registered_oos_trials"]))
+    table.add_row("  pre-registered", str(summary["pre_registered_oos_trials"]))
     table.add_row("  exploratory", str(summary["exploratory_oos_trials"]))
     table.add_row("Screen IS", str(summary["is_selection_trials"]))
     table.add_row("IS sensitivity/power", str(summary["is_sensitivity_trials"]))
