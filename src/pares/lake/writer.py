@@ -141,9 +141,9 @@ class LakeWriter:
             return AppendResult(path=path, added=0, total=len(existing), rejected=0)
 
         fresh = pd.DataFrame([rate.as_row() for rate in rates], columns=list(FUNDING_COLUMNS))
-        # El funding no tenia la puerta que si tienen las velas: un NaN o un inf
-        # entraba al lake y reventaba mucho despues, al convertirlo a micro-USD
-        # dentro del backtest. Se rechaza en la puerta, no en el consumo.
+        # Funding did not have the gate the candles have: a NaN or an inf got
+        # into the lake and failed much later, when it was converted to micro-USD
+        # inside the backtest. It is rejected at the gate, not at consumption.
         finite = np.isfinite(
             pd.to_numeric(fresh["rate"], errors="coerce").to_numpy(dtype=float)
         )

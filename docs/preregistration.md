@@ -64,7 +64,7 @@ There is an intrabar stop in this first run.
 dead nor a complete point-in-time universe.
 - The BTC benchmark is not an operated portfolio nor does it pay costs.
 
-## Enmienda de horizonte (2026-11-28)
+## Horizon amendment (2026-11-28)
 
 The full run triggered the kill on window 0. In order not to compare 24 days of strategy
 against 41 windows of null/BTC, the primary comparison is clipped to the active horizon;

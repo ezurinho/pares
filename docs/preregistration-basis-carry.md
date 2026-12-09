@@ -1,4 +1,4 @@
-# Pre-registro — carry spot/perp prospectivo
+# Pre-registration — prospective spot/perp carry
 
 **ID:** `carry-spot-perp-okx-2026-11-29` **Status:** `preregistered`; closed for
 reading, collector pending and **not activated**. There is no open cohort or
@@ -30,7 +30,7 @@ different from the statistical arbitrage between two perps. Mixing it with pair
 selection would change the universe, the kill and the walk-forward reading. This line is
 evaluated alone and does not promote anything to production.
 
-## Datos y cobertura
+## Data and coverage
 
 - OKX spot and 1h perp prices; OKX funding carried out by contract.
 - Hedge rule:** a position is only opened if in the last 30 days at
@@ -104,7 +104,7 @@ before the next weekly review. After a normal exit, you can return at the next c
 if you comply with the signal.
 - There is no price stop or discretionary time outside of those rules.
 
-## Costes
+## Costs
 
 - Fees taker: spot 10 bp per side; perp 5 sc per side; four fills per
 operation (two-legged entry and exit).

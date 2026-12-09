@@ -1,5 +1,5 @@
-# Tasas taker de nivel VIP0 (verificadas 2026-11-28). Se confirman contra el
-# tier real de la cuenta al desplegar; el escenario base asume 100% taker.
+# VIP0 taker rates (checked 2026-11-28). They are confirmed against the real
+# account tier at deploy time; the base scenario assumes 100% taker.
 fees:
   okx:
     spot: {taker: 0.0010, maker: 0.0008}
@@ -9,17 +9,17 @@ fees:
     perp: {taker: 0.0005, maker: 0.00015}
 
 slippage:
-  alpha: 0.15            # coeficiente del modelo de impacto
+  alpha: 0.15            # impact model coefficient
   floor_bps: 1.0
   cap_bps: 50.0
   stress_multiplier: 2.0
 
 borrow:
-  # Solo aplica a patas spot cortas. Con perp-perp el coste es 0 por construccion.
+  # Only applies to short spot legs. With perp-perp the cost is 0 by construction.
   assumed_daily_rate: 0.0002   # 0,02%/dia ~ 7,3% anual
   source: assumed
 
 funding:
-  # Regimen conservador: coste aditivo adverso, cada pata paga |r| por liquidacion.
+  # Conservative regime: adverse additive cost, each leg pays |r| per fill.
   conservative_8h_rate: 0.0001
-  # El intervalo real se lee por contrato de instruments (4h u 8h), nunca fijo.
+  # The real interval is read from the instruments contract (4h or 8h), never fixed.

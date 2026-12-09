@@ -170,7 +170,7 @@ def test_band_exit_uses_first_close_inside_band_and_blocks_overlap() -> None:
     stats = probe._hold_stats(events, 6)
     assert stats["median"] == pytest.approx(2.0)
     assert stats["at_cap_share"] == 0.0
-    with pytest.raises(ValueError, match="banda"):
+    with pytest.raises(ValueError, match="band"):
         probe.hourly_band_events(items, band_bp=60.0)
     with pytest.raises(ValueError, match="max hours"):
         probe.hourly_band_events(items, max_hours=0)

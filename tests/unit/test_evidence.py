@@ -284,14 +284,14 @@ def test_inventory_separates_oos_from_is_diagnostics(tmp_path: Path) -> None:
             "windows": [{"index": 0}],
             "sensitivity": [{"label": "a"}, {"label": "b"}],
             "power": [{"half_life": 1.0}],
-            "verdict": "sin persistencia",
+            "verdict": "no persistence",
         },
     )
     _write(
         reports / "screen_okx_perp.json",
         {"window": {"days": 180, "symbols": 13}, "stages": {"pairs_total": 78, "passed": 2}},
     )
-    (reports / "broken.json").write_text("{no es json", encoding="utf-8")
+    (reports / "broken.json").write_text("{not json", encoding="utf-8")
     (reports / "walkforward_run.log").write_text("failed before JSON\n", encoding="utf-8")
 
     payload = inventory_reports(reports)

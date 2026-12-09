@@ -4,7 +4,7 @@
 **pre-registered and not active**; no capital, historical strategy or order path is
 opened.
 
-## Pregunta y veredicto
+## Question and verdict
 
 Is it advisable to open basis/funding carry as a separate line, knowing that the funding
 coverage is short and that it needs its own pre-registration?
@@ -31,8 +31,8 @@ Measurement on `data/lake/okx/perp/*/funding.parquet` at 2026-11-29:
 | Contratos 8 h | 20 series × 269 pagos = 5.380 |
 | Contratos 4 h | 3 series (POL, SEI, TIA) × 538 pagos = 1.614 |
 | Series with positive average rate | 17/23 |
-| Tasa anualizada mediana | 2,3 % |
-| Tasa anualizada media | 1,1 % |
+| Median annualized rate | 2,3 % |
+| Mean annualized rate | 1,1 % |
 | Rango anualizado | −20,0 % (TRX) a +6,2 % (UNI) |
 | Gate BTC, control | 2026-06-02 a 2026-11-28, 179 d, 4,0 % anualizado, 83 % positivo |
 
@@ -51,12 +51,12 @@ Daily basis `perp/spot − 1` on OKX, 2023-01-01 to 2026-11-28, 23 symbols:
 
 | Metric | Average per symbol | Pooled (30,317 days) |
 |---|---:|---:|
-| Media | −3,70 pb | −3,23 pb |
-| Mediana | −3,29 pb | −2,63 pb |
-| Amplitud media absoluta | 5,66 pb | 5,25 pb |
+| Mean | −3,70 pb | −3,23 pb |
+| Median | −3,29 pb | −2,63 pb |
+| Mean absolute amplitude | 5,66 pb | 5,25 pb |
 | Standard deviation | 6.32 bp | 6.77 bp |
 | Days with positive basis | 27% | 28.2% |
-| Half-life AR(1) mediana | 1,16 d | — |
+| Median AR(1) half-life | 1,16 d | — |
 
 The round trip taker is **30 bp of fees** (spot 10 bp per side, perp 5 bp per side)
 **plus 4 bp of minimum slippage**, 34 bp. The average amplitude of the basis is ~5.3 bps
@@ -92,11 +92,11 @@ funding is collected by the short perp. The common window starts at 08:00 UTC fo
 series; The 08:00 funding payment is not counted because the position is opened at that
 close.
 
-| Componente | Media | Mediana | Positivos |
+| Component | Mean | Median | Positive |
 |---|---:|---:|---:|
 | Basis | −0,028 % | −0,012 % | 6/23 |
 | Funding | +0,227 % | +0,559 % | 17/23 |
-| Bruto | +0,198 % | +0,586 % | 16/23 |
+| Gross | +0,198 % | +0,586 % | 16/23 |
 | Net with 34 bp | **−0.142 %** | **+0.246 %** | 13/23 |
 | Net with 38 bp (stress) | −0.182% | +0.206% | 13/23 |
 

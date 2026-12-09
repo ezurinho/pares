@@ -1,6 +1,6 @@
 # Selection stability — 2023-01-01 + 41 windows
 
-*Generado 2026-11-29 03:39 UTC · commit `0f78bca` + cambios locales · run
+*Generated 2026-11-29 03:39 UTC · commit `0f78bca` + local changes · run
 `run-743c8a5c718d4025` · okx/perp · IS 180 d, paso 30 d*
 
 Repeated in-sample screening in each window. There is no OOS, there are no costs and no
@@ -287,7 +287,7 @@ Minimum detectable Sharpe at 80%: **3.11**.
 
 Active windows required at 80% power: SR 0.5 → 383, SR 1.0 → 96, SR 1.5 → 43.
 
-## Veredicto
+## Verdict
 
 54 different pairs passed at least once; 0 appear in ≥30% of the 41 windows; 29/41 empty
 windows and 148/202 tested pairs never passed; 8 combinations of the union were not

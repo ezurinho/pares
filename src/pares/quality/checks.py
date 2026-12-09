@@ -100,9 +100,9 @@ def check_bars(
     span = result.last_ts - result.first_ts
     result.expected_bars = int(span // step) + 1
     result.duplicates = int(ordered["open_ts"].duplicated().sum())
-    # La cobertura cuenta barras distintas, no filas: con un duplicado las filas
-    # superan los huecos esperados y la serie reportaba mas de 100 %, tapando la
-    # falta que el duplicado no rellena.
+    # Coverage counts distinct bars, not rows: with a duplicate the rows exceed
+    # the expected gaps and the series reported over 100%, hiding the gap the
+    # duplicate does not fill.
     unique_bars = int(ordered["open_ts"].nunique())
     result.coverage = unique_bars / result.expected_bars if result.expected_bars else 0.0
 

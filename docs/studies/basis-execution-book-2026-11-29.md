@@ -5,7 +5,7 @@ read-only probe; It is not a strategy, a pre-registration or a confirmatory coho
 does not mix with carry, pair walk-forward or queuing rules. **Does not write to the
 lake and does not generate orders.**
 
-## Pregunta y veredicto
+## Question and verdict
 
 The central order is spread and depth. The book-walk, the round-trip and the comparison
 with the model are secondary diagnostics so as not to read the spread as if it were the
@@ -87,7 +87,7 @@ The bottleneck is the minimum of the two legs.
 or bids (sale); slippage of the average price against the mid. It is a lower limit: if
 the visible book is not enough, the walk remains incomplete.
 - Entry total**: slippage of the entry side of spot + perp, in one
-pasada.
+pass.
 - Round-trip proxy**: round trip with **both sides** of each book (purchase and
 spot selling, perp buying and selling), not just the entry side. It is not a real exit:
 there is no future book and no queue.
@@ -110,13 +110,13 @@ evidence, and the lake bars for `mid` vs `open`; The book is downloaded from OKX
 | `stale` | 0 |
 | `invalid` | 0 |
 | `crossed` | 0 |
-| Snapshot age mediana | 59.994 ms |
+| Snapshot age median | 59.994 ms |
 | Snapshot age p75 / p90 | 899.991 / 899.996,8 ms |
 | Update lag mediano | 20 ms |
 | Update lag p90 / maximum | 297.2 / 999ms |
 | Updates by event, median | 4,186 |
 | Levels per side, median | 400 (min 110 bid / 105 ask) |
-| `mid` vs `open` absoluto, mediana | 1,54 pb |
+| `mid` vs `open` absolute, median | 1,54 pb |
 | `mid` vs `open` absolute, p90/max | 5.87 / 103.87 bp |
 
 The snapshot age has two regimes: old files are ~60 s and files from 2026 are ~900 s;
@@ -129,7 +129,7 @@ not the mid executable. The ATOM event 2025-10-11 00:00 has a snapshot that matc
 target (0 ms old) and the update is 12 ms later in spot and 2 ms in perp; It is accepted
 as near-target and does not change the result (see extremes).
 
-## Resultados
+## Results
 
 ### Spread
 
@@ -143,11 +143,11 @@ The median total spread is 7.40 bp, but the tail is thick: the p90 is 18.87 bp a
 maximum is 227.04 bp. The high side has a low spread (3.52 bps), but there are only 3
 events.
 
-### Profundidad
+### Depth
 
 Depth of the **bottleneck** (minimum of spot and perp) on the entry side:
 
-| Umbral | Mediana | p25 | p75 | < $2k | < $25k | < $100k |
+| Threshold | Median | p25 | p75 | < $2k | < $25k | < $100k |
 |---|---:|---:|---:|---:|---:|---:|
 | ±5 pb | 630 | 19 | 1.548 | 34/43 | 42/43 | 43/43 |
 | ±10 pb | 2.152 | 782 | 6.383 | 21/43 | 41/43 | 42/43 |
@@ -158,9 +158,9 @@ threshold. At 5 bp the median falls to $630 and 34/43 do not absorb $2k. At $25k
 don't have $25k at 10 bps. Depth is not independent of size: the project operates near
 the edge of what the visible book offers.
 
-### Costes
+### Costs
 
-| Notional | Entry completo mediano | Round-trip mediano | Round-trip completo | Neto mediano | Neto positivo |
+| Notional | Median full entry | Median round-trip | Full round-trip | Median net | Positive net |
 |---:|---:|---:|---:|---:|---:|
 | $2k | 8,57 pb (43/43) | 18,42 pb | 43/43 | +6,68 pb | 24/43 |
 | $25k | 39,09 pb (43/43) | 87,04 pb | 42/43 | −57,59 pb | 11/42 |
@@ -179,7 +179,7 @@ remaining 13 are incomplete lower bounds. The `Entry total` is a single pass: at
 The execution study volume model uses ADV and participation; The book measures depth and
 spread. In the common sample:
 
-| Notional | n | Libro, mediana | Modelo, mediana | Libro − modelo | Libro < modelo |
+| Notional | n | Book, median | Model, median | Book − model | Book < model |
 |---:|---:|---:|---:|---:|---:|
 | $2k | 31 | 21,43 pb | 4,63 pb | +15,15 pb | 6,5 % |
 | $25k | 30 | 89,96 pb | 37,46 pb | +43,55 pb | 23,3 % |
@@ -191,7 +191,7 @@ bp floor is closer to the model than the book; It is not a universal cost.
 
 ### By side
 
-| Lado | n | Spread mediano | Profundidad 10 pb | Round-trip $2k | Neto $2k positivo | Round-trip $25k | Neto $25k positivo |
+| Side | n | Median spread | Depth 10 bp | Round-trip $2k | Positive net $2k | Round-trip $25k | Positive net $25k |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Alto | 3 | 3,52 pb | 6.276 | 11,01 pb | 3/3 | 49,59 pb | 0/3 |
 | Bajo | 40 | 7,41 pb | 1.802 | 19,64 pb | 21/40 | 89,60 pb | 11/39 |
@@ -201,9 +201,9 @@ negative. The low side, which is 40/43 of the sample, has a median depth of $1,8
 bps and a round-trip of 19.64 bps at $2k. The asymmetry is not enough to declare the
 high side executable: the sample size is 3 and there is no OOS.
 
-### Extremos
+### Extremes
 
-- INJ 2023-11-30 12:00:** spread 227,04 pb, round-trip 237,34 pb, neto −449,68
+- INJ 2023-11-30 12:00:** spread 227,04 pb, round-trip 237,34 pb, net −449,68
 bp at $2k; its `gross_bp` is already negative, so the net is not just cost. It is the
 maximum of spread and of `mid` vs `open` (103.87 bp). Wide, uncrossed book; `open` is
 not a quote.
@@ -211,7 +211,7 @@ not a quote.
 and 12 ms of `after_target` in spot (2 ms in perp); spread 17.05 bp, round-trip 100.91
 bp, net −95.52 bp at $2k. It is accepted as near-target; the event is expensive, not a
 false positive.
-- SOL 2025-01-19 22:00:** spread 1,17 pb, round-trip 1,56 pb, neto +149,85 pb a
+- SOL 2025-01-19 22:00:** spread 1,17 pb, round-trip 1,56 pb, net +149,85 pb at
 $2k. It is the cheap and liquid extreme; does not represent the median.
 - TRX 2026:** after correcting contracts, the four events have round-trip
 26.93, 28.46, 14.95 and 11.51 bp at $2k; none remains incomplete by units.

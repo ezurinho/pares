@@ -11,7 +11,7 @@ negative conclusion holds. See
 coverage, cost and license are evaluated in
 [`okx-l2-source-2026-11-29.md`](okx-l2-source-2026-11-29.md).
 
-## Pregunta y veredicto
+## Question and verdict
 
 Are 50–300 bp dislocations executable? The price alone does not answer it: it would be
 necessary to see the spread and the depth. The local lake does not have L2, quotes or
@@ -21,7 +21,7 @@ probe (linked study): confirms that the cost is higher than the model. **Not pro
 enforceable.** The 4bp floor is optimistic at $2k and clearly insufficient at $25k; The
 verdict depends on the size and there is no chance of fill.
 
-## Datos y muestra
+## Data and sample
 
 - 46 sets of 1 hour (1,456,220 bars); column `trades` is empty in all,
 there are no 1 m or L2, quotes or prints in the lake. The `open` is a print, not an

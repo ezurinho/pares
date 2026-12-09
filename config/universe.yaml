@@ -1,13 +1,13 @@
-# Universo de 23 simbolos. Los ids son explicitos porque no todos siguen el
-# patron simbolo-USDT: las migraciones de ticker rompen la serie si se adivinan.
+# Universe of 23 symbols. The ids are explicit because not all follow the
+# symbol-USDT pattern: ticker migrations break the series if they are guessed.
 venue: okx
 quote: USDT
 
-# Regla de inclusion, evaluada por ventana en Fase 2 (no una sola vez).
-# El ADV se mide en los primeros adv_days de la IS porque el lake arranca con la
-# ventana; exige min_adv_days dias completos para considerarlo medido.
+# Inclusion rule, evaluated per window in Phase 2 (not once).
+# ADV is measured in the first adv_days of the IS because the lake starts with
+# the window; it requires min_adv_days full days to count as measured.
 universe_filters:
-  min_adv_usd: 25000000      # nocional medio diario minimo en el perpetuo
+  min_adv_usd: 25000000      # minimum average daily notional in the perpetual
   adv_days: 30
   min_adv_days: 25
   min_listed_days: 365
@@ -39,4 +39,4 @@ symbols:
   - {symbol: UNI, group: l2_defi,    okx_spot: UNI-USDT,  okx_perp: UNI-USDT-SWAP}
 
 # Exclusiones deliberadas: stablecoins (USDC, DAI) y duplicados sinteticos
-# (WBTC/BTC, stETH/ETH): su correlacion es estructural, no una oportunidad.
+# (WBTC/BTC, stETH/ETH): their correlation is structural, not an opportunity.

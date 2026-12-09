@@ -38,8 +38,8 @@ def _git(root: Path | str, *args: str) -> str:
     return completed.stdout
 
 
-# Los bots que abren un pull request de dependencias. GitHub los firma con
-# la cuenta `[bot]` y su correo de noreply.
+# Dependency bots that open a pull request. GitHub signs them with the
+# `[bot]` account and a noreply address.
 AUTOMATION = frozenset(
     {
         "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
@@ -50,15 +50,15 @@ AUTOMATION = frozenset(
 
 
 def _is_automation(identity: str) -> bool:
-    """Un bot de dependencias, no una persona: GitHub firma sus commits asi."""
+    """A dependency bot, not a person: GitHub signs its commits this way."""
     return identity.strip().lower() in AUTOMATION
 
 
 def _is_proposal() -> bool:
-    """Un pull request: GitHub le pone `GITHUB_BASE_REF` al evento.
+    """A pull request: GitHub sets `GITHUB_BASE_REF` on the event.
 
-    En una propuesta un bot de dependencias puede autor o committer; una persona
-    sigue sin poder. La rama por defecto mantiene la regla estricta.
+    In a pull request a dependency bot may be author or committer; a person
+    still may not. The default branch keeps the strict rule.
     """
     return bool(os.environ.get("GITHUB_BASE_REF", "").strip())
 
@@ -170,7 +170,7 @@ def test_a_dependency_bot_may_open_a_pull_request(
         name="dependabot[bot]",
         email="49699333+dependabot[bot]@users.noreply.github.com",
     )
-    # La rama por defecto sigue estricta: el bot no es del historial publicado.
+    # The default branch stays strict: the bot is not part of the published history.
     assert any("author" in violation for violation in violations(repo))
     monkeypatch.setenv("GITHUB_BASE_REF", "master")
     assert violations(repo) == []

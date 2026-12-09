@@ -1,7 +1,7 @@
 # Walk-forward OOS with costs, null and funding
 
-Generado: 2026-11-28 23:15 UTC · commit base `671d8c3` · paper, `live_enabled=false`.
-Pre-registro: `docs/preregistration.md` · enmienda de horizonte:
+Generated: 2026-11-28 23:15 UTC · base commit `671d8c3` · paper, `live_enabled=false`.
+Pre-registration: `docs/preregistration.md` · horizon amendment:
 `docs/decisions/walkforward-horizon-2026-11-28.md`.
 
 Plan: 41 windows, IS 180 d, OOS 30 d, step 30 d; OOS 2023-06-30 → 2026-11-11. β, μ and σ
@@ -16,7 +16,7 @@ disabled (diagnostic).
 
 | Metric | Base | Stress 2× slippage | Delay 2 bars |
 |---|---:|---:|---:|
-| Neto | -9,496.30 USD | -10,368.91 USD | -5,571.88 USD |
+| Net | -9,496.30 USD | -10,368.91 USD | -5,571.88 USD |
 | Retorno total | -47.48% | -51.84% | -27.86% |
 | Sharpe anualizado | -5.92 | -6.34 | -4.18 |
 | Sortino | -6.05 | -6.37 | -4.65 |
@@ -25,8 +25,8 @@ disabled (diagnostic).
 | Trades | 2178 | 2178 | 1130 |
 | Hit rate | 32.64% | 30.81% | 38.67% |
 | Holding medio | 0.26 d | 0.26 d | 0.49 d |
-| Half-life IS / OOS (mediana) | 3.42 / 5.91 d | 3.42 / 5.91 d | 3.42 / 5.91 d |
-| Neto/costes | -1.18 | -1.16 | -1.15 |
+| Half-life IS / OOS (median) | 3.42 / 5.91 d | 3.42 / 5.91 d | 3.42 / 5.91 d |
+| Net/costs | -1.18 | -1.16 | -1.15 |
 
 Base costs: fees 6,380.74 USD, slippage 1,276.88 USD, funding -362.71 USD. Gross
 -1,475.97 USD; net -9,496.30 USD. Turnover 53.91× the capital per year (one leg; both
@@ -93,7 +93,7 @@ Global Kill: **does not comply** (Max Drawdown; Net/Costs) Kill drawdown is meas
 USD from the peak equity of the run; the percentage MaxDD uses that same peak as the
 denominator.
 
-## Veredicto
+## Verdict
 
 Without edge OOS: the strategy net is negative after costs. No variant is promoted.
 

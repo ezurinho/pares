@@ -52,7 +52,7 @@ def empty_graph_reason(chip: str) -> str | None:
     """Why the graph must not be published, or None when it has content."""
     match = re.search(r"(\d+)\s*symbols\s*·\s*(\d+)\s*links", chip)
     if not match:
-        return f"no pude leer el estado del grafo ({chip!r})"
+        return f"could not read the graph state ({chip!r})"
     nodes, edges = int(match.group(1)), int(match.group(2))
     if not nodes or not edges:
         return f"the graph is empty ({nodes} symbols, {edges} links)"
@@ -63,7 +63,7 @@ def main() -> int:
     try:
         urllib.request.urlopen(f"{URL}api/health", timeout=3).read()
     except (urllib.error.URLError, TimeoutError):
-        print(f"No hay tablero en {URL}: arrancalo con `pares serve`.", file=sys.stderr)
+        print(f"No dashboard at {URL}: start it with `pares serve`.", file=sys.stderr)
         return 1
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -79,7 +79,7 @@ def main() -> int:
         page.wait_for_timeout(1200)  # let the force layout settle and paint
         reason = empty_graph_reason(page.locator("#graph-chip").inner_text())
         if reason:
-            print(f"No se sobrescribe {OUT.name}: {reason}.", file=sys.stderr)
+            print(f"Not overwriting {OUT.name}: {reason}.", file=sys.stderr)
             browser.close()
             return 1
         if page.evaluate(EDGE_SCAN):

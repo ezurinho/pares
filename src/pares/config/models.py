@@ -69,9 +69,9 @@ class SymbolSpec(BaseModel):
         return self
 
     def spot_id(self, venue: str) -> str:
-        # El validador rellena los dos campos, pero el tipo sigue siendo
-        # opcional: sin la alternativa, un `SymbolSpec` construido sin pasar por
-        # el validador devolveria None y el id acabaria como la cadena "None".
+        # The validator fills both fields, but the type stays optional: without the
+        # alternative, a `SymbolSpec` built without the validator would return
+        # None and the id would end as the string "None".
         if venue != "okx":
             return f"{self.symbol}_USDT"
         return self.okx_spot or f"{self.symbol}-USDT"
@@ -140,9 +140,9 @@ class SlippageModel(BaseModel):
 
     @model_validator(mode="after")
     def _floor_below_cap(self) -> "SlippageModel":
-        # Con el piso por encima del techo, `min(cap, max(floor, raw))` devuelve
-        # siempre el techo: el alfa y el piso desaparecen y el coste parece
-        # calibrado cuando en realidad es una constante.
+        # With the floor above the ceiling, `min(cap, max(floor, raw))` always
+        # returns the ceiling: alpha and the floor disappear and the cost looks
+        # calibrated when it is really a constant.
         if self.floor_bps > self.cap_bps:
             raise ValueError("slippage floor_bps cannot exceed cap_bps")
         return self

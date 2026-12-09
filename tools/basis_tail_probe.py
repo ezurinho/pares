@@ -254,7 +254,7 @@ def _rule_events(
             exit_i = entry_i + hold
         else:
             if exit_signal is None:
-                raise ValueError("la salida por banda requiere exit_signal")
+                raise ValueError("band exit needs exit_signal")
             exit_i = _band_exit_index(exit_signal, entry_i, band_bp, hold, len(ts))
         if exit_i >= len(ts):
             continue
@@ -362,7 +362,7 @@ def hourly_band_events(
 ) -> pd.DataFrame:
     """Hourly dislocations that exit inside a band or at the max-hours cap."""
     if not 0.0 <= band_bp < threshold:
-        raise ValueError("la banda debe ser no negativa y menor que el umbral")
+        raise ValueError("the band must be non-negative and below the threshold")
     if max_hours <= 0:
         raise ValueError("max hours must be positive")
     rows: list[dict[str, Any]] = []
@@ -753,7 +753,7 @@ def hourly_selection(
         "gradient_monotone": monotone,
         "highest_threshold_cell": {
             "cell": extreme,
-            "definition": "mayor umbral de la grilla al horizonte reportado",
+            "definition": "largest grid threshold at the reported horizon",
             **cells[extreme],
         },
         "holds": {
@@ -788,7 +788,7 @@ def main() -> int:
     items, quality = load_series(args.lake)
     daily = daily_panel(items)
     if not items or daily.empty:
-        raise SystemExit("no hay series spot/perp suficientes en el lake")
+        raise SystemExit("not enough spot/perp series in the lake")
 
     daily_base = daily_events(daily, threshold=DAILY_Z, hold=DAILY_HOLD, side="both")
     daily_high = daily_events(daily, threshold=DAILY_Z, hold=DAILY_HOLD, side="high")
@@ -864,7 +864,7 @@ def main() -> int:
                 ),
                 "oos": (
                     f"holdout retrospectivo {OOS_START.date()} a {END.date()}; "
-                    "no es un OOS prospectivo"
+                    "not a prospective OOS"
                 ),
             },
         },
@@ -969,7 +969,7 @@ def main() -> int:
         print(family)
         for label, row in payload["sensitivity"][family].items():
             print(f"  {label}: n={row.get('n', 0)} net_mean={row.get('net_mean_bp')}")
-    print("\nBanda por umbral de entrada (holdout)")
+    print("\nBand by entry threshold (holdout)")
     for label, row in payload["band_threshold_sensitivity"].items():
         oos = row["oos"]
         print(f"  {label}: n={oos.get('n', 0)} median={oos.get('net_median_bp')}")

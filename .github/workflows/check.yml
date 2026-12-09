@@ -63,13 +63,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Un workflow roto no falla: no corre, y el verde del resto tapa que esa
-      # mitad nunca se ejecuto. actionlint lee el YAML y lo pone en rojo.
+      # A broken workflow does not fail: it does not run, and the green of the rest
+      # hides that this half never ran. actionlint reads the YAML and turns it red.
       - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2
         with:
           version: 1.7.12
-      # Un SHA y su comentario son una sola afirmacion: el script compara las
-      # etiquetas de todo el repositorio y falla si el mismo commit tiene dos.
+      # A SHA and its comment are one claim: the script compares the tags in the
+      # whole repository and fails if the same commit has two.
       - name: Prove the pin policy with fixtures
         shell: bash
         run: python3 tools/check_action_pins.py --self-test

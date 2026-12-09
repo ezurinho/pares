@@ -486,7 +486,7 @@ For each of the 40 long-basis events:
 
 ```
 C_hist_i        = 30 + round_trip_hist_i        # total historical cost
-C_fwd_i         = 25 + round_trip_P1_pes_i      # coste total forward maker
+C_fwd_i         = 25 + round_trip_P1_pes_i      # total forward maker cost
 delta_all_in_i  = C_hist_i − C_fwd_i            # = 5 + delta_exec_P1_i
 delta_exec_P1_i = round_trip_hist_i − round_trip_P1_pes_i
 delta_exec_P0_i = round_trip_hist_i − round_trip_P0_i

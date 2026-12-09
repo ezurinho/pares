@@ -17,7 +17,7 @@ http:
   max_retries: 4
   user_agent: "pares-research/0.1 (paper; contact via repo)"
 
-# Limites reales verificados en la documentacion de los venues (2026-11-28).
+# Real limits checked in the venue documentation (2026-11-28).
 rate_limits:
   okx_candles: {capacity: 20, period_s: 2}
   okx_funding: {capacity: 10, period_s: 2}

@@ -520,10 +520,10 @@ def main() -> int:
             "adv_days": cfg.universe.universe_filters.adv_days,
             "min_adv_days": cfg.universe.universe_filters.min_adv_days,
             "note": (
-                "el probe de colas no aplica el filtro por ventana del walk-forward; "
-                "los eventos medidos bajo el umbral y los que no tienen historia "
+                "the queue probe does not apply the walk-forward window filter; "
+                "events measured below the threshold and those without history "
                 "enough would not have passed a 25 M trailing filter, not the "
-                "filtro por ventana"
+                "window filter"
             ),
         },
         "events": {
@@ -542,8 +542,8 @@ def main() -> int:
                 event_diagnostics.get("discarded", 0) > len(discard_details)
             ),
             "note": (
-                "serie both-side; no es la regla high-only. La tabla high-only "
-                "del estudio tiene 5 eventos full y 3 OOS (AVAX/DOGE/XRP)"
+                "both-side series; it is not the high-only rule. The high-only table "
+                "in the study has 5 full events and 3 OOS (AVAX/DOGE/XRP)"
             ),
         },
         "liquidity": {
@@ -628,7 +628,7 @@ def main() -> int:
             ensure_ascii=False,
         )
     )
-    print("\nLiquidez por pata")
+    print("\nLiquidity per leg")
     for side in ("all", *SIDES):
         block = payload["liquidity"][side]
         print(

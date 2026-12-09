@@ -5,7 +5,7 @@
 and no orders were shipped. Public metadata from Kaiko and CoinAPI were queried. It is
 not legal advice.
 
-## Pregunta
+## Question
 
 Is there an OKX quotes or L2 source that covers the symbols and dates of the 43
 execution events, at a cost and license compatible with the project's research paper?
@@ -144,7 +144,7 @@ The data dictionary separates products that are not equivalent:
 - Complete Tick L2** (`All bids and asks`): stream with 72 hours of replay, spot and
 derivatives. The CSV cloud is spot only and from **August 2023**; the derivatives page
 mentions CSV for backdated/full history, but does not publish OKX range or coverage.
-- Snapshot 1/min a 10 % de profundidad** (`Raw order book snapshot`): producto
+- Snapshot 1/min at 10% depth** (`Raw order book snapshot`): product
 for spot and derivatives, at least one snapshot per minute, history since 2015
 **according to exchange**. On spot, OKX has Order Book Data ✅; in derivatives, the chart
 only shows Market Data/Derivatives Data and does not publish a legend that guarantees

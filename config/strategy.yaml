@@ -1,10 +1,10 @@
-# Reglas normativas (seccion 7.0 del diseno). Se evaluan al cierre de vela.
+# Normative rules (design section 7.0). They are evaluated at bar close.
 entry_z: 2.0
 exit_z: 0.5
 stop_z: 3.5
 time_stop_days: 7
 time_stop_sweep_days: [5, 7, 10]
-neutrality: dollar          # dollar | beta ; dollar es el caso base
+neutrality: dollar          # dollar | beta ; dollar is the base case
 
 walkforward:
   is_days: 180
@@ -43,10 +43,10 @@ selection:
 
 risk:
   max_pairs: 5
-  per_pair_gross_pct: 0.10        # 10% del equity por pata
-  aggregate_stop_risk_usd: 500    # mitad del presupuesto de drawdown
+  per_pair_gross_pct: 0.10        # 10% of equity per leg
+  aggregate_stop_risk_usd: 500    # half of the drawdown budget
   min_free_margin_pct: 0.40
-  stops_budget: 8                 # 1.000 USD / 8 = 125 USD por operacion
+  stops_budget: 8                 # 1,000 USD / 8 = 125 USD per trade
 
 kill:
   max_drawdown_usd: 1000          # 5% sobre 20.000

@@ -159,8 +159,8 @@ aggregates are used. Only its fields are read; the strategy is not recalculated.
 The accounting identity is unique:
 
 ```text
-neto = bruto - fees - slippage + funding
-costes = fees + slippage - funding
+net = gross - fees - slippage + funding
+costs = fees + slippage - funding
 ```
 
 - Base, added:** `performance.base.trades.{gross_usd, fees_usd,
