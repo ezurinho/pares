@@ -98,3 +98,65 @@ jobs:
             smoke/console-server.err.txt
             smoke/console-status.txt
           if-no-files-found: warn
+
+  release-e2e:
+    # No checkout: this starts from the published assets in an empty folder.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download the published release into a fresh folder
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "pares-release-e2e"
+          Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $root | Out-Null
+          gh release download --repo "${{ github.repository }}" --dir $root
+          $tag = gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName
+          if (-not $tag) { throw "no published release found" }
+          $version = $tag.TrimStart("v")
+          $sums = @{}
+          Get-Content (Join-Path $root "SHA256SUMS.txt") | ForEach-Object {
+            if ($_ -match '^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$') { $sums[$Matches[2]] = $Matches[1].ToLower() }
+          }
+          foreach ($name in @("Pares-$version-windows-x64.zip", "LICENSE", "RELEASE_NOTES.txt")) {
+            if (-not $sums.ContainsKey($name)) { throw "SHA256SUMS.txt does not list $name" }
+            $actual = (Get-FileHash (Join-Path $root $name) -Algorithm SHA256).Hash.ToLower()
+            if ($actual -ne $sums[$name]) { throw "$name does not match SHA256SUMS.txt" }
+          }
+          $zip = Join-Path $root "Pares-$version-windows-x64.zip"
+          $app = Join-Path $root "app"
+          Expand-Archive $zip $app -Force
+          if (Test-Path (Join-Path $app "config")) { throw "the release must not need a config folder" }
+          foreach ($name in @("pares.exe", "web/index.html", "config.default")) {
+            if (-not (Test-Path (Join-Path $app $name))) { throw "the release is missing $name" }
+          }
+          $printed = & (Join-Path $app "pares.exe") --version
+          if ($LASTEXITCODE -ne 0 -or $printed -notmatch [regex]::Escape($version)) {
+            throw "the released exe did not report $version: $printed"
+          }
+          Write-Output "release assets verified; exe reports $printed"
+          $out = Join-Path $root "server.out.txt"
+          $err = Join-Path $root "server.err.txt"
+          $proc = Start-Process -FilePath (Join-Path $app "pares.exe") `
+            -ArgumentList "serve", "--port", "8095" -WorkingDirectory $app -PassThru `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+          try {
+            $health = $null
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $health = Invoke-RestMethod "http://127.0.0.1:8095/api/health" -TimeoutSec 2
+                if ($health.status -eq "ok") { break }
+              } catch { }
+            }
+            if ($null -eq $health -or $health.status -ne "ok") { throw "the released exe did not answer /api/health" }
+            if ($health.mode -ne "paper") { throw "the released exe reported mode '$($health.mode)', not paper" }
+            $page = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8095/" -TimeoutSec 5
+            if ($page.StatusCode -ne 200 -or $page.Content -notmatch "Pares") { throw "the released dashboard did not answer with Pares" }
+            Write-Output "release e2e: status=$($health.status) mode=$($health.mode) page=$($page.StatusCode)"
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
