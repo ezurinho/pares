@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.19 - 2026-12-09
+
+- The screen universe summary prints in English (`included`, `listed ≥`)
+  instead of Spanish.
+
 ## 0.2.18 - 2026-12-09
 
 - An unsupported `--timeframe` is a usage error with the allowed list, not a
