@@ -438,7 +438,7 @@ def positive_control(
     oos_days: int = typer.Option(_CONTROL_DEFAULTS.oos_days, "--oos-days", help="Out-of-sample days for the synthetic panel."),
     step_days: int = typer.Option(_CONTROL_DEFAULTS.step_days, "--step-days", help="Days between windows."),
     market: str = typer.Option(_CONTROL_DEFAULTS.market, "--market", help="spot or perp for the synthetic panel."),
-    half_life_days: float = typer.Option(_CONTROL_DEFAULTS.half_life_days, "--half-life", help="Half-life plantada del par A–B."),
+    half_life_days: float = typer.Option(_CONTROL_DEFAULTS.half_life_days, "--half-life", help="Planted half-life of pair A-B."),
     spread_sd: float = typer.Option(_CONTROL_DEFAULTS.spread_sd, "--spread-sd", help="Standard deviation of the planted spread."),
     beta: float = typer.Option(_CONTROL_DEFAULTS.beta, "--beta", help="Planted beta of the A-B pair."),
     kill: bool = typer.Option(_CONTROL_DEFAULTS.kill_enabled, "--kill/--no-kill", help="Test the configured drawdown kill."),
