@@ -113,9 +113,9 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP "pares-release-e2e"
           Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $root | Out-Null
-          gh release download --repo "${{ github.repository }}" --dir $root
           $tag = gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName
           if (-not $tag) { throw "no published release found" }
+          gh release download $tag --repo "${{ github.repository }}" --dir $root
           $version = $tag.TrimStart("v")
           $sums = @{}
           Get-Content (Join-Path $root "SHA256SUMS.txt") | ForEach-Object {
