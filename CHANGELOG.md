@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.21 - 2026-12-09
+
+- `serve --host` now takes a bare address. A URL, a scheme or `host:port`
+  exits 2 and says to use `--port`, instead of printing a doubled URL or
+  sending the user to `--allow-remote` for a loopback address.
+- A public host that includes its own port is accepted.
+
 ## 0.2.20 - 2026-12-09
 
 - Ships the zero-port rejection and the console check that prints the live
