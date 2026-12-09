@@ -5,12 +5,16 @@ name: Windows console smoke
 # when no window appears or the capture is a flat colour.
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Windows .exe release"]
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
   smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
