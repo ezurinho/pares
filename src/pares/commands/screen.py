@@ -61,8 +61,14 @@ def screen(
     window_days = cfg.strategy.walkforward.is_days if days is None else days
     if window_days < 30:
         raise typer.BadParameter("--days must be at least 30")
+    if min_obs < 20:
+        raise typer.BadParameter("--min-obs must be at least 20")
     if min_obs > window_days:
         raise typer.BadParameter("--min-obs cannot exceed the window length")
+    if fdr_q is not None and not 0.0 < fdr_q < 1.0:
+        raise typer.BadParameter("--fdr-q must be between 0 and 1")
+    if min_corr is not None and not -1.0 <= min_corr <= 1.0:
+        raise typer.BadParameter("--min-corr must be between -1 and 1")
 
     from pares.backtest.walkforward import screen_params_from_config
 
