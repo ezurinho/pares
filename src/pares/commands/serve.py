@@ -57,7 +57,7 @@ def serve(
         )
 
     cfg = _load(config_dir)
-    chosen = port or cfg.settings.app_port
+    chosen = cfg.settings.app_port if port is None else port
     if not 1024 <= chosen <= 65535:
         raise typer.BadParameter("port must be between 1024 and 65535")
     allowed_host = (public_host or ("" if loopback else host)).strip().strip("[]").lower()
