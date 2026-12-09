@@ -159,7 +159,7 @@ def walkforward(
     reader = LakeReader(cfg.lake_dir)
     console.print(
         f"\n[bold]Walk-forward[/bold] {start} · {windows} windows · "
-        f"IS {is_days} d · OOS {oos_days} d · paso {step_days} d · "
+        f"IS {is_days} d · OOS {oos_days} d · step {step_days} d · "
         f"{venue_name}/{market} · {len(declared)} declared"
     )
     console.print(
@@ -168,7 +168,7 @@ def walkforward(
     )
     console.print(
         f"[dim]OOS {plan.window(0).oos_start} → "
-        f"{plan.window(windows - 1).oos_end} · z horario · fill al open siguiente[/dim]"
+        f"{plan.window(windows - 1).oos_end} · hourly z · fill at the next open[/dim]"
     )
 
     market_data = load_market(

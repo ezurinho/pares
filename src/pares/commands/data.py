@@ -107,8 +107,8 @@ def backfill(
             )
             console.print(
                 f"[cyan]{spec.symbol:5s} {market.value:4s}[/cyan] "
-                f"+{result.added:>6,} nuevas · {result.total:>7,} total"
-                + (f" · [yellow]{result.rejected} rechazadas[/yellow]" if result.rejected else "")
+                f"+{result.added:>6,} new · {result.total:>7,} total"
+                + (f" · [yellow]{result.rejected} rejected[/yellow]" if result.rejected else "")
             )
 
         if funding and "perp" in wanted:
@@ -135,7 +135,7 @@ def backfill(
             fresult = writer.append_funding(venue=venue_name, symbol=spec.symbol, rates=rates)
             console.print(
                 f"[magenta]{spec.symbol:5s} funding[/magenta] "
-                f"+{fresult.added:>4,} nuevas · {fresult.total:>5,} total"
+                f"+{fresult.added:>4,} new · {fresult.total:>5,} total"
             )
 
     if failures:
