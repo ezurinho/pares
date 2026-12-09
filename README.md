@@ -16,7 +16,7 @@ uv run pares instruments
 uv run pares serve
 ```
 
-The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless the address is allowed by `--allow-remote`; a wildcard bind accepts IP-literal hosts but not domain names. A reverse proxy that keeps its own domain in Host needs `--public-host`. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the `screen`, `stability`, `walkforward`, `evidence` and `carry` commands.
+The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless the address is allowed by `--allow-remote`; a wildcard bind accepts IP-literal hosts but not domain names. A reverse proxy that keeps its own domain in Host needs `--public-host`. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the `backfill`, `verify-data`, `instruments`, `screen`, `stability`, `walkforward`, `positive-control`, `serve`, `evidence` and `carry` commands. `uv run pares --version` prints the release version.
 
 `backfill` is resumable. The lake and reports live in `data/`, outside git, so a clean checkout starts empty. `uv run pares screen --from 2023-01-01 --days 180` writes a screening report; `--no-universe-filter` runs without the liquidity filter for diagnosis.
 
@@ -32,3 +32,11 @@ Stop the process and delete the extracted folder. The `data/` lake and any `conf
 - It does not provide investment advice.
 
 The strategy rules, costs and universe are in `config/`; changing them changes the research result, not a live position.
+
+## Flags
+
+- `backfill`: `--timeframe`, `--from`, `--to`, `--markets`, `--symbols`, `--max-symbols`, `--funding`, `--no-funding`, `--venue`, `--config-dir`.
+- `verify-data`: `--timeframe`, `--cross-venue`, `--no-cross-venue`, `--config-dir`.
+- `instruments`: `--venue`, `--config-dir`.
+- `screen`: `--from`, `--days`, `--market`, `--venue`, `--min-corr`, `--fdr-q`, `--min-obs`, `--symbols`, `--exclude`, `--snapshot`, `--universe-filter`, `--no-universe-filter`, `--top`, `--save`, `--no-save`, `--config-dir`.
+- `serve`: `--host`, `--port`, `--config-dir`, `--allow-remote`, `--public-host`.

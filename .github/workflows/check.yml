@@ -34,6 +34,8 @@ jobs:
         run: uv sync --locked --extra dev
       - name: Check the user-facing copy is English
         run: python3 tools/check_english.py
+      - name: Check the README against the CLI
+        run: uv run --no-sync python tools/check_readme_cli.py
       - name: Lint
         run: uv run --no-sync ruff check .
       - name: Check the browser modules
