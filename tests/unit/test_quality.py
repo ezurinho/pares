@@ -6,6 +6,7 @@ from pares.quality.checks import (
     QualityThresholds,
     check_bars,
     check_funding,
+    check_window_coverage,
     compare_venues,
 )
 
@@ -139,3 +140,23 @@ def test_coverage_counts_distinct_bars_when_a_row_is_duplicated() -> None:
     assert result.duplicates == 1
     assert result.coverage == 0.8
     assert not result.passed
+
+
+def test_window_coverage_fails_when_the_series_is_short() -> None:
+    frame = _frame([i * STEP for i in range(24)])
+    result = check_window_coverage(
+        frame, name="okx/spot/BTC/1h", start_ms=0, end_ms=48 * STEP, timeframe=TF
+    )
+    assert result.expected_bars == 48
+    assert result.coverage == 0.5
+    assert not result.passed
+    assert any("window coverage" in failure for failure in result.failures)
+
+
+def test_window_coverage_accepts_a_complete_window() -> None:
+    frame = _frame([i * STEP for i in range(48)])
+    result = check_window_coverage(
+        frame, name="okx/spot/BTC/1h", start_ms=0, end_ms=48 * STEP, timeframe=TF
+    )
+    assert result.coverage == 1.0
+    assert result.passed, result.failures

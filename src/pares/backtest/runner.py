@@ -513,6 +513,9 @@ def run_study(
     progress: Callable[[str, int, int], None] | None = None,
 ) -> StudyResult:
     """Run base, stress, delay, realized funding, both nulls and BTC."""
+    if market.quality and not all(result.passed for result in market.quality):
+        raise ValueError("data quality gate failed; do not analyze this market")
+
     def notify(stage: str, done: int, total: int) -> None:
         if progress is not None:
             progress(stage, done, total)
@@ -969,7 +972,7 @@ def study_payload(
             "The BTC benchmark is buy-and-hold without costs, not a traded portfolio.",
             "The random_all null uses the entry probabilities observed in the strategy, not a perfectly independent distribution.",
             "The gate and the universe were not changed in this study.",
-            "Per-pair drawdown and minimum free margin were not implemented: the kill uses aggregate drawdown and the minimum sample.",
+            "Minimum free margin is not implemented. Per-pair realized drawdown now blocks a pair; the portfolio kill still uses aggregate drawdown and the minimum sample.",
             "The pre-registration lives in docs/preregistration.md and was added in the same commit as the engine, after the run; it is not a pre-registration committed before looking at OOS.",
         ],
     }

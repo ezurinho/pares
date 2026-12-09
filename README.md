@@ -29,8 +29,8 @@ Stop the process and delete the extracted folder. The `data/` lake and any `conf
 ## What it does not do
 
 - It is paper-only. There is no live order path, and `live_enabled` cannot be turned on without explicit out-of-band approval.
-- It does not claim an edge. The published walk-forward shows none, and the stability screen is in-sample only.
-- It does not invent missing data. A missing series is shown as missing, not filled with a synthetic price.
+- It does not claim an edge. The published walk-forward shows none, and the stability screen is in-sample only. See [the strategy review](docs/studies/strategy-review-2026-12-09.md).
+- It does not invent missing data. A missing series is shown as missing, not filled with a synthetic price. The walk-forward gate fails closed when the lake does not cover the requested window; the current checkout has one day of spot bars and no perp or funding data.
 - It does not provide investment advice.
 
 The strategy rules, costs and universe are in `config/`; changing them changes the research result, not a live position.

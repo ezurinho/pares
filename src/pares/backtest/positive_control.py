@@ -306,6 +306,11 @@ def build_synthetic_panel(
     specific and the positive control is not trustworthy.
     """
     spec = spec or SyntheticSpec()
+    # The synthetic panel has no BTC series. The regime gate is a real-market
+    # risk rule, so the control disables it instead of blocking every window.
+    strategy = cfg.strategy.model_copy(deep=True)
+    strategy.selection.regime_filter = False
+    cfg = replace(cfg, strategy=strategy)
     frames = _synthetic_frames(spec, planted=planted)
     plan = WalkForwardPlan(
         start_ms=BASE_MS,

@@ -34,6 +34,12 @@ selection:
   beta_divergence_flag: 0.20
   # Exclude beta-divergent pairs from the shortlist; no reduced-size variant yet.
   beta_divergence_action: exclude
+  # Regime gate: no new pairs while BTC is down more than 20% over 30 days.
+  # It is measured on the IS window and does not look at OOS closes.
+  regime_filter: true
+  regime_symbol: BTC
+  regime_trend_days: 30
+  regime_max_drawdown_pct: 0.20
 
 risk:
   max_pairs: 5

@@ -31,6 +31,7 @@ from pares.config.loaders import AppConfig
 from pares.config.models import SymbolSpec
 from pares.domain.money import from_micro, to_micro
 from pares.lake.reader import LakeReader
+from pares.quality.checks import CheckResult, check_bars, check_funding, check_window_coverage
 from pares.stats.screen import (
     DAY_MS,
     PairResult,
@@ -149,6 +150,7 @@ class MarketData:
 
     frames: dict[str, pd.DataFrame]
     pair_cache: dict[tuple[str, str], pd.DataFrame] = field(default_factory=dict)
+    quality: tuple[CheckResult, ...] = ()
 
     def pair_frame(self, a: str, b: str) -> pd.DataFrame:
         key = (a, b) if a <= b else (b, a)
@@ -226,6 +228,7 @@ class EngineParams:
     min_closed_trades: int
     min_oos_days: int
     neutrality: str
+    per_pair_drawdown_usd: float = 300.0
     kill_enabled: bool = True
 
     @classmethod
@@ -251,6 +254,7 @@ class EngineParams:
             min_closed_trades=strategy.kill.min_closed_trades,
             min_oos_days=strategy.kill.min_oos_days,
             neutrality=strategy.neutrality,
+            per_pair_drawdown_usd=strategy.kill.per_pair_drawdown_usd,
         )
 
     @property
@@ -265,6 +269,7 @@ class EngineParams:
 @dataclass(slots=True)
 class FundingTable:
     rates: dict[str, pd.DataFrame]
+    quality: tuple[CheckResult, ...] = ()
 
     def frame(self, symbol: str) -> pd.DataFrame:
         return self.rates.get(symbol, pd.DataFrame())
@@ -306,10 +311,12 @@ def load_market(
     start_ms: int,
     end_ms: int,
 ) -> MarketData:
-    """Load hourly bars once; every window slices these frames."""
+    """Load hourly bars once and run the admission gate before any screen."""
     frames: dict[str, pd.DataFrame] = {}
+    quality: list[CheckResult] = []
     for symbol in symbols:
-        frame = reader.read_bars(
+        name = f"{venue}/{market}/{symbol}/1h"
+        raw = reader.read_bars(
             venue=venue,
             market=market,
             symbol=symbol,
@@ -317,9 +324,29 @@ def load_market(
             start_ms=start_ms,
             end_ms=end_ms,
         )
-        if frame.empty:
+        if raw.empty:
+            result = CheckResult(name=name, failures=["no bars in the requested window"])
+            quality.append(result)
             continue
-        frame = frame[["open_ts", "open", "close"]].copy()
+        missing_columns = [
+            column for column in ("open_ts", "open", "high", "low", "close")
+            if column not in raw.columns
+        ]
+        if missing_columns:
+            quality.append(
+                CheckResult(
+                    name=name,
+                    rows=len(raw),
+                    failures=[f"missing columns: {', '.join(missing_columns)}"],
+                )
+            )
+            continue
+        bars = check_bars(raw, name=name, timeframe="1h")
+        window = check_window_coverage(
+            raw, name=name, start_ms=start_ms, end_ms=end_ms, timeframe="1h"
+        )
+        quality.extend((bars, window))
+        frame = raw[["open_ts", "open", "close"]].copy()
         frame = frame[
             (frame["open_ts"] >= start_ms)
             & (frame["open_ts"] + HOUR_MS <= end_ms)
@@ -327,7 +354,7 @@ def load_market(
         frame = frame.sort_values("open_ts").drop_duplicates("open_ts")
         if len(frame) >= 2:
             frames[symbol] = frame.reset_index(drop=True)
-    return MarketData(frames=frames)
+    return MarketData(frames=frames, quality=tuple(quality))
 
 
 def screen_params_from_config(
@@ -364,14 +391,49 @@ def load_funding(
     reader: LakeReader, *, venue: str, symbols: Sequence[str]
 ) -> FundingTable:
     rates: dict[str, pd.DataFrame] = {}
+    quality: list[CheckResult] = []
     for symbol in symbols:
+        name = f"{venue}/{symbol}/funding"
         frame = reader.read_funding(venue=venue, symbol=symbol)
         if frame.empty:
+            quality.append(
+                CheckResult(name=name, failures=["no funding data"])
+            )
             continue
+        quality.append(check_funding(frame, name=name, interval_h=8))
         frame = frame[["funding_ts", "rate"]].copy()
         frame = frame.sort_values("funding_ts").drop_duplicates("funding_ts")
         rates[symbol] = frame.reset_index(drop=True)
-    return FundingTable(rates=rates)
+    return FundingTable(rates=rates, quality=tuple(quality))
+
+
+def regime_block_reason(levels: pd.DataFrame, selection) -> str | None:
+    """Block a window when the BTC trend regime is outside the rule.
+
+    The rule uses only daily closes from the in-sample window. It is a gate on
+    new pairs, not a return forecast.
+    """
+    if not selection.regime_filter:
+        return None
+    symbol = selection.regime_symbol
+    if symbol not in levels.columns:
+        return f"regime: {symbol} is missing from the IS levels"
+    closes = levels[symbol].dropna()
+    need = selection.regime_trend_days + 1
+    if len(closes) < need:
+        return f"regime: {symbol} needs {need} daily closes, has {len(closes)}"
+    latest = float(closes.iloc[-1])
+    base = float(closes.iloc[-need])
+    if latest <= 0 or base <= 0:
+        return f"regime: {symbol} has a non-positive close"
+    change = latest / base - 1.0
+    limit = selection.regime_max_drawdown_pct
+    if change < -limit:
+        return (
+            f"regime: {symbol} {selection.regime_trend_days}d return "
+            f"{change:.2%} below -{limit:.2%}"
+        )
+    return None
 
 
 def prepare_windows(
@@ -451,6 +513,23 @@ def prepare_windows(
                     candidates=(),
                     adv={},
                     error="no daily closes in the IS window",
+                )
+            )
+            if progress is not None:
+                progress(index + 1, plan.windows, window)
+            continue
+
+        blocked = regime_block_reason(levels, cfg.strategy.selection)
+        if blocked:
+            windows.append(
+                WindowData(
+                    plan=window,
+                    universe=selection,
+                    screen=None,
+                    shortlist=(),
+                    candidates=(),
+                    adv={},
+                    error=blocked,
                 )
             )
             if progress is not None:
@@ -1021,6 +1100,12 @@ def simulate_window(
     entry_opportunities = 0
     killed = False
     killed_ts: int | None = None
+    # Per-pair realized PnL and peak, in micro-USD. A pair that loses the
+    # configured budget is blocked for the rest of the window; the portfolio
+    # drawdown kill still runs above it.
+    pair_realized: dict[tuple[str, str], int] = {}
+    pair_peak: dict[tuple[str, str], int] = {}
+    blocked_pairs: set[tuple[str, str]] = set()
 
     def bar_for(key: tuple[str, str], ts: int) -> pd.Series | None:
         """Exact bar, or the last known one when a pair has a gap."""
@@ -1094,6 +1179,11 @@ def simulate_window(
         # exit part is new here.
         fees_total += trade.fees_micro - entry_fees
         slippage_total += trade.slippage_micro - entry_slippage
+        pair_realized[key] = pair_realized.get(key, 0) + trade.net_micro
+        peak = max(pair_peak.get(key, 0), pair_realized[key])
+        pair_peak[key] = peak
+        if peak - pair_realized[key] >= to_micro(engine.per_pair_drawdown_usd):
+            blocked_pairs.add(key)
 
     for index, ts in enumerate(timeline):
         for key, frame in by_ts.items():
@@ -1123,7 +1213,11 @@ def simulate_window(
                     at_open=True,
                 )
             else:
-                if len(positions) >= engine.max_pairs or order.key in positions:
+                if (
+                    order.key in blocked_pairs
+                    or len(positions) >= engine.max_pairs
+                    or order.key in positions
+                ):
                     continue
                 open_risk = sum(position.risk_usd for position in positions.values())
                 opened = _open_position(

@@ -220,6 +220,58 @@ def infer_funding_interval_h(frame: pd.DataFrame, default: int = 8) -> int:
     return observed if observed > 0 else default
 
 
+def check_window_coverage(
+    frame: pd.DataFrame,
+    *,
+    name: str,
+    start_ms: int,
+    end_ms: int,
+    timeframe: str,
+    thresholds: QualityThresholds | None = None,
+) -> CheckResult:
+    """Coverage against the requested analysis window, not the series span.
+
+    A one-day series can have 100% internal coverage and still be unusable for
+    a 180-day walk-forward. This check compares distinct bars in
+    ``[start_ms, end_ms)`` with the bars the window requires.
+    """
+    limits = thresholds or QualityThresholds()
+    result = CheckResult(name=name)
+    step = timeframe_ms(timeframe)
+    result.expected_bars = (end_ms - start_ms) // step
+    if frame.empty:
+        result.failures.append("no bars in the requested window")
+        return result
+
+    ordered = frame.sort_values("open_ts")
+    in_window = ordered[
+        (ordered["open_ts"] >= start_ms) & (ordered["open_ts"] < end_ms)
+    ]
+    result.rows = len(in_window)
+    if result.rows:
+        result.first_ts = int(in_window["open_ts"].iloc[0])
+        result.last_ts = int(in_window["open_ts"].iloc[-1])
+    result.coverage = (
+        int(in_window["open_ts"].nunique()) / result.expected_bars
+        if result.expected_bars
+        else 0.0
+    )
+    if result.rows and result.first_ts is not None and result.first_ts > start_ms:
+        result.failures.append(
+            f"series starts {result.first_ts - start_ms} ms after the window"
+        )
+    if result.rows and result.last_ts is not None and result.last_ts < end_ms - step:
+        result.failures.append(
+            f"series ends {end_ms - step - result.last_ts} ms before the window"
+        )
+    if result.coverage < limits.min_coverage:
+        result.failures.append(
+            f"window coverage {result.coverage:.4%} below {limits.min_coverage:.2%}"
+        )
+    result.passed = not result.failures
+    return result
+
+
 def check_funding(
     frame: pd.DataFrame,
     *,

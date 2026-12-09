@@ -187,6 +187,24 @@ def walkforward(
         end_ms=plan.data_end_ms,
     )
     funding = load_funding(reader, venue=venue_name, symbols=all_symbols)
+
+    # Fail closed before the screen: a series with missing bars, a short
+    # window or no funding cannot produce an interpretable OOS result.
+    from pares.quality.report import build_report, print_report, write_report
+
+    gate_results = list(market_data.quality)
+    if market == "perp":
+        gate_results.extend(funding.quality)
+    gate = build_report(gate_results)
+    print_report(gate)
+    write_report(gate, Path(cfg.settings.quality_dir))
+    if not gate.passed or not gate_results:
+        console.print(
+            "[red]Walk-forward blocked: the data-quality gate failed. "
+            "Repair or backfill the lake; do not analyze a failed series.[/red]"
+        )
+        raise typer.Exit(code=1)
+
     missing = [symbol for symbol in all_symbols if symbol not in market_data.frames]
     if missing:
         console.print(

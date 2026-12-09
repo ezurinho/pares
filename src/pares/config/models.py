@@ -201,6 +201,13 @@ class SelectionParams(BaseModel):
     # exclude: drop from the shortlist. flag: keep but mark, for an OOS-only
     # reduced-size variant; it is not the default.
     beta_divergence_action: Literal["exclude"] = "exclude"
+    # A simple regime gate: no new pairs while BTC has lost more than the
+    # configured share over the trend window. The gate is measured in the IS
+    # window and does not use OOS closes.
+    regime_filter: bool = True
+    regime_symbol: str = "BTC"
+    regime_trend_days: int = Field(default=30, ge=7)
+    regime_max_drawdown_pct: float = Field(default=0.20, gt=0, lt=1)
 
     @model_validator(mode="after")
     def _gate_ceiling(self) -> "SelectionParams":

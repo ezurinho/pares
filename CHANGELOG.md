@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- The walk-forward now runs the data-quality gate before any screen. It checks
+  each series and the requested window, writes the report to `data/quality/`,
+  and exits 1 when a series is short, gapped, duplicated or has no funding.
+- A per-pair realized drawdown limit blocks a pair for the rest of the window
+  after it loses its configured budget. The portfolio drawdown kill still runs.
+- A BTC regime gate blocks a window when BTC is down more than 20% over 30 days.
+  It uses only in-sample daily closes.
+- Added an English strategy review with the current data audit and the honest
+  OOS verdict: no edge after costs.
+
 ## 0.2.21 - 2026-12-09
 
 - `serve --host` now takes a bare address. A URL, a scheme or `host:port`

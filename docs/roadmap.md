@@ -5,6 +5,10 @@ the current one is [stability-2026-11-29](studies/stability-2026-11-29.md) with
 a 5 d gate; the earlier one remains historical with an
 [errata](studies/stability-2026-11-28-errata.md). #12 closed.*
 
+Current checkout note: the local lake is one day of spot bars and has no perp
+or funding data, so the 2023-2026 study cannot be rerun here. The gate now
+blocks that run. See [the strategy review](studies/strategy-review-2026-12-09.md).
+
 Starting state: Phase 1 closed (3.9-year lake, quality gate PASS), a read-only
 dashboard at `127.0.0.1:8088`, per-window pair selection (Phase 2, first step)
 and a first OOS walk-forward with costs, funding and a null. There is no ledger.

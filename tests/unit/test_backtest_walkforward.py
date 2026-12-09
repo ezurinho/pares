@@ -15,6 +15,7 @@ from pares.backtest.metrics import (
 )
 from pares.backtest.runner import render_markdown, run_null, run_study, study_payload
 from pares.backtest.walkforward import (
+    regime_block_reason,
     EngineParams,
     Trade,
     FundingTable,
@@ -27,6 +28,7 @@ from pares.backtest.walkforward import (
     run_walkforward,
     simulate_window,
 )
+from pares.config.models import SelectionParams
 from pares.stats.screen import PairResult
 
 HOUR = 3_600_000
@@ -642,3 +644,105 @@ def test_daily_returns_are_finite_and_bootstrap_is_stable() -> None:
     returns = daily_returns(curve, initial_micro=20_000_000_000)
     assert len(returns) == 20
     assert np.isfinite(annualized_sharpe(returns))
+
+
+def test_regime_gate_blocks_a_btc_drawdown_and_uses_only_is_closes() -> None:
+    days = pd.date_range("2026-01-01", periods=8, freq="D")
+    levels = pd.DataFrame({"BTC": [100.0, 98.0, 96.0, 94.0, 92.0, 90.0, 82.0, 70.0]}, index=days)
+    selection = SelectionParams(regime_trend_days=7, regime_max_drawdown_pct=0.15)
+    reason = regime_block_reason(levels, selection)
+    assert reason is not None and "below" in reason
+
+    calm = pd.DataFrame({"BTC": [100.0, 101.0, 100.0, 99.0, 100.0, 101.0, 100.0, 96.0]}, index=days)
+    assert regime_block_reason(calm, selection) is None
+
+    missing = pd.DataFrame({"ETH": [100.0, 101.0, 100.0, 99.0, 100.0, 101.0, 100.0, 96.0]}, index=days)
+    reason = regime_block_reason(missing, selection)
+    assert reason is not None and "missing" in reason
+
+
+def test_per_pair_drawdown_blocks_a_new_entry_after_a_loss() -> None:
+    frame = _frame([100.0, 88.0, 88.0, 70.0, 70.0, 70.0], [100.0] * 6)
+    pair = SimPair(
+        a="A",
+        b="B",
+        beta=1.0,
+        q=0.05,
+        half_life_is_days=3.0,
+        mu=0.0,
+        sigma=0.05,
+        frame=frame,
+        adv_a=25_000_000.0,
+        adv_b=25_000_000.0,
+    )
+    kwargs = dict(
+        engine=_engine(per_pair_drawdown_usd=0.01),
+        costs=_costs(taker_fee=0.0, slippage_alpha=0.0, slippage_floor_bps=0.0),
+        funding=FundingTable({}),
+        start_equity_micro=20_000_000_000,
+        mode="strategy",
+        rng=np.random.default_rng(1),
+    )
+    blocked = simulate_window(_window(frame), (pair,), **kwargs)
+    assert blocked.trades == 1
+    assert blocked.entries == 1
+
+    loose = simulate_window(
+        _window(frame),
+        (pair,),
+        **{**kwargs, "engine": _engine(per_pair_drawdown_usd=1_000_000.0)},
+    )
+    assert loose.entries > blocked.entries
+
+
+def test_load_market_gate_fails_closed_when_the_window_is_short() -> None:
+    from pares.backtest.walkforward import load_market
+
+    class ShortReader:
+        def read_bars(self, **kwargs):
+            rows = [
+                {
+                    "open_ts": BASE + index * HOUR,
+                    "open": 100.0,
+                    "high": 101.0,
+                    "low": 99.0,
+                    "close": 100.0,
+                }
+                for index in range(24)
+            ]
+            return pd.DataFrame(rows)
+
+    market = load_market(
+        ShortReader(),
+        venue="okx",
+        market="spot",
+        symbols=["BTC"],
+        start_ms=BASE,
+        end_ms=BASE + 48 * HOUR,
+    )
+    assert "BTC" in market.frames
+    assert len(market.quality) == 2
+    assert not all(result.passed for result in market.quality)
+    assert any("window coverage" in failure for result in market.quality for failure in result.failures)
+
+
+def test_study_refuses_a_market_that_failed_the_quality_gate() -> None:
+    from pares.quality.checks import CheckResult
+
+    plan = WalkForwardPlan(start_ms=BASE, windows=1, is_days=30, oos_days=1, step_days=1)
+    market = MarketData(
+        frames={},
+        quality=(CheckResult(name="okx/spot/BTC/1h", failures=["window coverage 0.00%"]),),
+    )
+    with pytest.raises(ValueError, match="quality gate"):
+        run_study(
+            [],
+            market,
+            plan=plan,
+            engine=_engine(),
+            costs=_costs(),
+            funding=FundingTable({}),
+            null_reps=0,
+            bootstrap_reps=1,
+            bootstrap_block_days=1,
+        )
