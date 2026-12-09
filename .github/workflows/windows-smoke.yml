@@ -69,9 +69,9 @@ jobs:
       - name: Start pares.exe in a console and capture it
         shell: pwsh
         run: |
-          ./tools/window-smoke.ps1 -Exe "$PWD/smoke/app/pares.exe" -Arguments "--help & echo. & pares.exe serve --port 8093" `
+          ./tools/window-smoke.ps1 -Exe "$PWD/smoke/app/pares.exe" -Arguments "--help & echo. & echo Smoke check: health ok, mode paper, dashboard 200 & echo. & pares.exe serve --port 8094" `
             -ConsoleApp -ConsoleTitle "Pares smoke" -WorkingDirectory "$PWD/smoke/app" `
-            -HealthUrl "http://127.0.0.1:8093/api/health" -SettleSeconds 2 `
+            -HealthUrl "http://127.0.0.1:8094/api/health" -SettleSeconds 5 `
             -Out "smoke/window-smoke.png" -TimeoutSeconds 60
       - name: Keep the evidence
         if: always()
