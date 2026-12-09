@@ -19,7 +19,7 @@ SPANISH = {
     "archivo", "archivos", "ventana", "ventanas", "desde", "cuando",
     "puede", "pueden", "para", "serie", "universo", "grupo",
     "sobre", "sin", "el", "los", "las", "una", "del", "al",
-    "paso", "horario", "siguiente",
+    "paso", "horario", "siguiente", "incluidos", "listado",
 }
 
 

@@ -189,11 +189,11 @@ def screen(
         summary = universe_selection.snapshot.summary()
         console.print(
             f"[bold]Universe[/bold] {len(universe_selection.decisions)} declared -> "
-            f"{len(symbols)} incluidos · snapshot {summary['captured']} · "
+            f"{len(symbols)} included · snapshot {summary['captured']} · "
             f"ADV {universe_selection.adv_days} d "
             f"[{_fmt_day(universe_selection.adv_start_ms)}, "
             f"{_fmt_day(universe_selection.adv_end_ms)}) · "
-            "listado ≥ "
+            "listed ≥ "
             f"{universe_selection.min_listed_days} d"
         )
         _print_universe(universe_selection)
