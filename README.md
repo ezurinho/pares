@@ -18,6 +18,8 @@ uv run pares serve
 
 The dashboard runs at `http://127.0.0.1:8088`. It rejects a Host header that is not loopback unless the address is allowed by `--allow-remote`; a wildcard bind accepts IP-literal hosts but not domain names. A reverse proxy that keeps its own domain in Host needs `--public-host`. `uv run pytest` runs the test suite and `uv run ruff check .` runs the lint gate. `uv run pares --help` lists the `backfill`, `verify-data`, `instruments`, `screen`, `stability`, `walkforward`, `positive-control`, `serve`, `evidence` and `carry` commands. `uv run pares --version` prints the release version.
 
+`positive-control` accepts `--beta`, `--half-life`, `--is-days`, `--kill`, `--no-kill`, `--oos-days`, `--seed`, `--spread-sd`, `--step-days` and `--windows`. `stability` accepts `--grid`, `--no-grid`, `--null-reps`, `--output`, `--placebo-reps`, `--power-pair`, `--power-reps`, `--report`, `--seed`, `--step` and `--windows`. `walkforward` adds `--bootstrap-block-days`, `--bootstrap-reps`, `--is-days`, `--kill`, `--no-kill`, `--null-reps`, `--oos-days`, `--report`, `--seed`, `--step-days` and `--windows`.
+
 `backfill` is resumable. The lake and reports live in `data/`, outside git, so a clean checkout starts empty. `uv run pares screen --from 2023-01-01 --days 180` writes a screening report; `--no-universe-filter` runs without the liquidity filter for diagnosis.
 
 ## Remove it

@@ -109,6 +109,8 @@ def main() -> int:
     documented_commands |= set(re.findall(r"`([a-z][a-z0-9-]+)`", readme)) & accepted_commands
 
     problems: list[str] = []
+    if not accepted_commands:
+        problems.append("the root help lists no commands; refusing to pass")
     missing_commands = sorted(accepted_commands - documented_commands)
     extra_commands = sorted(documented_commands - accepted_commands)
     if missing_commands:
@@ -117,7 +119,7 @@ def main() -> int:
         problems.append("README names unknown commands: " + ", ".join(extra_commands))
 
     accepted_flags = flags(root)
-    names = sorted(example_commands & accepted_commands)
+    names = sorted(accepted_commands)
     with ThreadPoolExecutor(max_workers=6) as pool:
         helps = {name: pool.submit(help_text, command, name) for name in names}
         for name in names:
@@ -130,6 +132,8 @@ def main() -> int:
         problems.append("README misses flags: " + ", ".join(missing_flags))
     if extra_flags:
         problems.append("README names unknown flags: " + ", ".join(extra_flags))
+    if not accepted_flags:
+        problems.append("the command help lists no flags; refusing to pass")
 
     real_version = version_text(command)
     match = re.search(r"Release \[?(\d+\.\d+\.\d+)", readme)
