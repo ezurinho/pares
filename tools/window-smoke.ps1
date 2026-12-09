@@ -202,7 +202,8 @@ try {
         top_colour_share = [math]::Round($stats.Share, 4)
         screenshot = $Out
     }
-    $report | ConvertTo-Json | Set-Content -Encoding utf8 "window-smoke.json"
+    $reportPath = [System.IO.Path]::ChangeExtension((Join-Path $PWD $Out), ".json")
+    $report | ConvertTo-Json | Set-Content -Encoding utf8 $reportPath
     Write-Output ($report | ConvertTo-Json -Compress)
 
     if ($stats.Colours -lt 8) { throw "screenshot has only $($stats.Colours) colours; the window did not draw" }
