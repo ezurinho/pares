@@ -7,6 +7,7 @@ from datetime import timezone
 from pathlib import Path
 import typer
 from pares.domain.types import Market
+from pares.domain.types import TIMEFRAME_MINUTES
 from pares.domain.types import timeframe_ms
 from pares.lake.reader import LakeReader
 from pares.lake.writer import LakeWriter
@@ -43,7 +44,12 @@ def backfill(
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
     """Download and persist OHLCV (and funding) history. Idempotent and resumable."""
-    timeframe_ms(timeframe)  # fail fast on an unsupported timeframe
+    try:
+        timeframe_ms(timeframe)  # fail fast on an unsupported timeframe
+    except ValueError as exc:
+        allowed = ", ".join(TIMEFRAME_MINUTES)
+        raise typer.BadParameter(
+            f"timeframe must be one of {allowed}") from exc
     cfg = _load(config_dir)
     venue_name = venue or cfg.settings.primary_venue
     if venue_name not in KNOWN_VENUES:

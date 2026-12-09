@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.18 - 2026-12-09
+
+- An unsupported `--timeframe` is a usage error with the allowed list, not a
+  rich traceback. `pares backfill --timeframe zero` exited 1 and printed the
+  stack; it now exits 2.
+
 ## 0.2.17 - 2026-12-09
 
 - A zero-length window is now a usage error. `screen --days 0`,
