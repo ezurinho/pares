@@ -210,7 +210,10 @@ try {
     Write-Output "window smoke: pass"
 } finally {
     if (-not $KeepRunning) {
-        if ($window -and $window.ProcessId) { Stop-Tree $window.ProcessId }
+        # In console mode the window belongs to the terminal host, not to the
+        # app. Killing that host can kill the runner's own shell. Stop the
+        # cmd.exe tree instead; its child console closes with it.
+        if ($window -and $window.ProcessId -and -not $ConsoleApp) { Stop-Tree $window.ProcessId }
         Stop-Tree $started.Id
     }
 }
