@@ -34,6 +34,38 @@ jobs:
           foreach ($name in @("pares.exe", "web/index.html", "config.default")) {
             if (-not (Test-Path (Join-Path "smoke/app" $name))) { throw "the zip is missing $name" }
           }
+      - name: Run the dashboard and assert its real payloads
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "smoke/app/pares.exe").Path
+          $out = Join-Path $PWD "smoke/server.out.txt"
+          $err = Join-Path $PWD "smoke/server.err.txt"
+          $proc = Start-Process -FilePath $exe -ArgumentList "serve", "--port", "8093" `
+            -WorkingDirectory (Join-Path $PWD "smoke/app") -PassThru `
+            -RedirectStandardOutput $out -RedirectStandardError $err
+          try {
+            $health = $null
+            for ($attempt = 0; $attempt -lt 60; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $health = Invoke-RestMethod "http://127.0.0.1:8093/api/health" -TimeoutSec 2
+                if ($health.status -eq "ok") { break }
+              } catch { }
+            }
+            if ($null -eq $health -or $health.status -ne "ok") {
+              throw "pares health did not report status ok: $($health | ConvertTo-Json -Compress)"
+            }
+            if ($health.mode -ne "paper") { throw "pares health reported mode '$($health.mode)', not paper" }
+            $page = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8093/" -TimeoutSec 5
+            if ($page.StatusCode -ne 200) { throw "pares dashboard returned $($page.StatusCode)" }
+            if ($page.Content -notmatch "Pares") { throw "pares dashboard has no Pares marker" }
+            if ($page.Content -notmatch "paper") { throw "pares dashboard has no paper marker" }
+            $overview = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8093/api/overview" -TimeoutSec 5
+            if ($overview.StatusCode -ne 200) { throw "pares overview returned $($overview.StatusCode)" }
+            Write-Output "workload: status=$($health.status) mode=$($health.mode) page=$($page.StatusCode) overview=$($overview.StatusCode)"
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
       - name: Start pares.exe in a console and capture it
         shell: pwsh
         run: |
@@ -41,7 +73,7 @@ jobs:
             -ConsoleApp -ConsoleTitle "Pares smoke" -WorkingDirectory "$PWD/smoke/app" `
             -HealthUrl "http://127.0.0.1:8093/api/health" -SettleSeconds 2 `
             -Out "smoke/window-smoke.png" -TimeoutSeconds 60
-      - name: Keep the screenshot
+      - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -49,4 +81,6 @@ jobs:
           path: |
             smoke/window-smoke.png
             smoke/window-smoke.json
+            smoke/server.out.txt
+            smoke/server.err.txt
           if-no-files-found: warn
