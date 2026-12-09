@@ -55,6 +55,16 @@ def serve(
 
     from pares.api.app import create_app
 
+    # A bind address is a bare host: a pasted URL or a host:port pair is a
+    # typo, not a remote bind. Saying "pass --allow-remote" for those exposed
+    # the dashboard and then failed with a name-resolution error.
+    host = host.strip()
+    if not host or "://" in host or "/" in host or host.count(":") == 1:
+        raise typer.BadParameter(
+            "host must be a bare address such as 127.0.0.1 or localhost; "
+            "pass the port with --port, not with --host"
+        )
+
     loopback = _is_loopback(host)
     if not loopback and not allow_remote:
         typer.echo(
