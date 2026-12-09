@@ -58,6 +58,7 @@ try {
     $message = $_.Exception.Message
     Set-Content -Encoding ascii $status ("failed: {0}" -f $message)
     Write-Host ("Smoke check failed: {0}" -f $message)
-    if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
     exit 1
+} finally {
+    if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
 }
