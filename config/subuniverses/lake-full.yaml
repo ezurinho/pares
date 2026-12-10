@@ -1,0 +1,16 @@
+# The widest sample the lake holds.
+#
+# The full 23-symbol universe cannot start on 2023-01-01: six symbols listed
+# later, so the coverage gate refuses every window before 2025-11-14. This slice
+# keeps the 17 symbols whose perp series start at the lake start, so the run
+# spans 2023-01-01 to the last full day in the lake. No start date is invented:
+# 2023-01-01 is the first day of the lake.
+#
+# These numbers belong to this slice. Six symbols are outside it, and the report
+# says so.
+name: lake-full
+start: 2023-01-01
+symbols: [BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, LINK, DOT, LTC, BCH, TRX, ATOM, NEAR, APT, OP, UNI]
+why: >
+  The 17 symbols with a perp series from the lake start. SUI, TIA, INJ, ARB,
+  POL and SEI listed later, so they stay out and the coverage gate can pass.

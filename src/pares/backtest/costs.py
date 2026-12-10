@@ -15,7 +15,7 @@ float because they are market data, not accounting balances.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from pares.config.models import Costs
@@ -45,6 +45,23 @@ class CostModel:
             funding_conservative_8h=costs.funding.conservative_8h_rate,
             borrow_daily=costs.borrow.assumed_daily_rate,
             stress=stress,
+        )
+
+    def scaled(self, factor: float) -> "CostModel":
+        """Fees and slippage multiplied, everything else unchanged.
+
+        The sensitivity table asks what happens when the exchange takes more or
+        less than the assumed fee and the impact is bigger or smaller. Funding
+        and borrow are not fee assumptions, so they stay put.
+        """
+        if not factor > 0:
+            raise ValueError(f"cost scale must be positive, got {factor!r}")
+        return replace(
+            self,
+            taker_fee=self.taker_fee * factor,
+            slippage_alpha=self.slippage_alpha * factor,
+            slippage_floor_bps=self.slippage_floor_bps * factor,
+            slippage_cap_bps=self.slippage_cap_bps * factor,
         )
 
     def fee_micro(self, notional_micro: int) -> int:

@@ -36,6 +36,7 @@ def walkforward(
     market: str = typer.Option("perp", "--market", help="spot or perp."),
     venue: str | None = typer.Option(None, "--venue", help="Override the primary venue."),
     null_reps: int = typer.Option(100, "--null-reps", help="Reps per null mode; 0 skips both nulls."),
+    cost_scale: float = typer.Option(1.0, "--cost-scale", help="Multiply fees and slippage; 1.0 is the configured model."),
     bootstrap_reps: int = typer.Option(1_000, "--bootstrap-reps", help="Moving-block bootstrap reps."),
     bootstrap_block_days: int = typer.Option(10, "--bootstrap-block-days", help="Bootstrap block length in days."),
     seed: int = typer.Option(7, "--seed", help="Seed for the null and bootstrap."),
@@ -189,6 +190,7 @@ def walkforward(
         f"IS {is_days} d · OOS {oos_days} d · step {step_days} d · "
         f"{venue_name}/{market} · {len(declared)} declared"
         + (f" · sub-universe {sub.name} from {sub.start}" if sub is not None else "")
+        + (f" · cost x{cost_scale:g}" if cost_scale != 1.0 else "")
     )
     if sub is not None:
         console.print(f"[dim]{sub.why}[/dim]")
@@ -279,7 +281,9 @@ def walkforward(
     engine = EngineParams.from_config(cfg)
     if not kill:
         engine = replace(engine, kill_enabled=False)
-    costs = CostModel.from_config(cfg.costs)
+    if not cost_scale > 0:
+        raise typer.BadParameter("--cost-scale must be positive")
+    costs = CostModel.from_config(cfg.costs).scaled(cost_scale)
 
     def _study_progress(stage: str, done: int, total: int) -> None:
         if stage.startswith("nulo"):
@@ -325,6 +329,12 @@ def walkforward(
         ),
     )
     payload["params"] = asdict(params)
+    if cost_scale != 1.0:
+        payload["meta"]["cost_scale"] = cost_scale
+        payload["limits"].append(
+            f"Costs scaled by {cost_scale:g}: fees and slippage are multiplied, "
+            "funding and borrow are not."
+        )
     if sub is not None:
         # The slice answer must travel with the slice name and start date: a
         # reader who files it under the full universe would compare two sample
@@ -457,6 +467,8 @@ def walkforward(
         reports.mkdir(parents=True, exist_ok=True)
         suffix = "" if engine.kill_enabled else "_nokill"
         tag = f"_{sub.name}" if sub is not None else ""
+        if cost_scale != 1.0:
+            tag += f"_cost{cost_scale:g}x"
         path = reports / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}{tag}.json"
         path.write_text(
             json.dumps(_json_safe(payload), indent=2, ensure_ascii=False) + "\n",

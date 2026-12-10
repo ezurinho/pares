@@ -2,6 +2,11 @@
 
 Paper only. `live_enabled` is false. No order path was used or added.
 
+**The widest sample the lake holds loses money after costs.** Net **-930.04 USD
+(-4.65%)** over 41 windows from 2023-01-01, with a drawdown of 5.01% (1,006.18
+USD). The loss survives a halving of the fee and slippage assumptions and grows
+at double costs. No variant is promoted.
+
 ## Data quality first
 
 `pares verify-data` ran on the lake at 04:15 UTC. All 73 series pass the
@@ -9,11 +14,10 @@ admission gate: coverage is 100% or better per series, no duplicates, no gaps
 above the limit, no flat bars, no non-positive prices. The report is
 `data/quality/20261210T041559Z.json`.
 
-## The full-universe start was blocked
+## Why the full universe cannot start in 2023
 
-The 2023-01-01 start fails the coverage gate because three declared symbols
-listed later. The gate is correct: a window cannot fit a symbol that has no
-history yet.
+Six of the 23 declared symbols listed after the lake start, so the coverage
+gate refuses every window that starts before 2025-11-14.
 
 | Window start | Windows | What blocked it |
 |---|---|---|
@@ -21,103 +25,102 @@ history yet.
 | 2024-01-01 | 8 | POL starts 267 days late (36.35% coverage) |
 | 2025-01-01 | 6 | SEI starts 317 days late (11.86% coverage) |
 
-## The late-listing sub-universe
+That gate is correct. A window cannot fit a symbol that has no history yet.
 
-The slice is declared in `config/subuniverses/late-listings.yaml`: ARB, POL and
-SEI, start `2025-11-15`. The command is
+## The widest sample: 17 symbols from the lake start
 
-```
-pares walkforward --subuniverse config/subuniverses/late-listings.yaml --windows 4
-```
-
-**Backfill ran on 2026-12-10.** It added 21 or 22 bars to each series, up to the
-current bar (the ARB spot series gained 22). It did not move a single start
-date: the venue has no bars before a listing. The lake starts stay at
-2023-03-23 (ARB), 2024-09-24 for the POL perp and 2024-09-04 for its spot
-series, and 2025-11-14 (SEI). Funding history is thinner: the venue publishes
-89 days, from 2026-09-12.
-
-The slice produced **no result**. Every window stopped at the universe rule,
-which runs once per window and is not part of the slice:
-
-| Symbol | Reason | Number at 2025-11-15 | Rule |
-|---|---|---|---|
-| SEI | listed too late | 0.69 days before the start | 365 days |
-| ARB | ADV too low | 21.61 M USD | 25 M USD |
-| POL | ADV too low | 5.23 M USD | 25 M USD |
-
-SEI passes 365 days on 2026-11-14. That leaves 25 days of lake data, less than
-one 180-day in-sample window. **No out-of-sample number exists for these three
-symbols under the current rules. The volume floor still blocks ARB and POL.**
-
-The run now stops with exit code 1 and writes no report when every window has
-no selection. Before this change it wrote a zero-trade report and said "no OOS
-edge", which claimed a test that never ran. The slice is kept because it names
-the block instead of hiding it: when the lake and the ADV grow, the same file
-runs.
-
-## The real out-of-sample number
-
-The full universe starts on `2025-11-15`, the first day every declared symbol
-has a full bar. The raw output is in
-`docs/reports/walkforward-full-2026-12-10.md`. Plan: 4 windows, IS 180 days,
-OOS 30 days, step 30 days, frozen parameters, full costs, funding and stops.
-
-**One window traded.** Window 0 found two pairs and traded 38 times. Windows 1
-to 3 found no pair that passed the screen, so they hold no position and no
-mark. The active horizon is 30 days, not four months: the run has one OOS
-window with a result and three without one.
-
-| Window | OOS | Symbols | Pairs in the shortlist | Trades | Net USD |
-|---|---|---:|---:|---:|---:|
-| 0 | 2026-05-14 → 2026-06-13 | 15 | 2 | 38 | -281.41 |
-| 1 | 2026-06-13 → 2026-07-13 | 14 | 0 | 0 | 0.00 |
-| 2 | 2026-07-13 → 2026-08-12 | 15 | 0 | 0 | 0.00 |
-| 3 | 2026-08-12 → 2026-09-11 | 15 | 0 | 0 | 0.00 |
+`config/subuniverses/lake-full.yaml` keeps the 17 symbols whose perp series
+start on 2023-01-01. No start date is invented: 2023-01-01 is the first day of
+the lake. The run is 41 windows, IS 180 days, OOS 30 days, step 30 days,
+out-of-sample 2023-06-30 → 2026-11-11, with frozen parameters, full costs,
+funding and stops.
 
 | Metric | Value |
 |---|---:|
-| Net after costs | **-281.41 USD** |
-| Return | -1.41% |
-| Sharpe (annualized) | -7.16 |
-| Max drawdown, plan-wide | 1.69% = 338.43 USD |
-| Trades | 38 |
-| Hit rate | 23.68% |
-| Fees / slippage / funding | 147.52 / 29.53 / -10.18 USD |
-| Gross before costs | -94.19 USD |
-| Pairs in window 0 | XRP–AVAX, SOL–AVAX (15 symbols) |
+| Net after costs | **-930.04 USD** |
+| Return | -4.65% |
+| Sharpe (annualized) | -2.00 |
+| Max drawdown, plan-wide | 5.01% = **1,006.18 USD** |
+| Trades | 206 |
+| Hit rate | 38.35% |
+| Fees / slippage / funding | 727.91 / 145.75 / -96.02 USD |
+| Gross before costs | 39.63 USD |
+| Windows with a trade | 4 of 41 (504 out-of-sample days, ends 2024-11-15) |
 
-The strategy is **not** better than chance. It sits at percentile 50.0% of the
-random-pairs null (p = 0.505) and 42.0% of the null that also randomizes entries
-and sides (p = 0.584). The bootstrap 95% Sharpe interval is [-9.14, 4.10] and it
-contains zero. BTC buy-and-hold returned -20.19% over the same span, so the
-market fell and the strategy lost less, but a loss with no measured edge is
-not a result to promote.
+The strategy made **39.63 USD before costs over three and a half years**. Fees
+and slippage took 873.66 USD. The screen found no pair to trade in 37 of the 41
+windows, so the whole loss comes from four windows in 2024.
 
-The kill criteria fail: 38 closed trades of 40, 30 out-of-sample days of 60, and
-a net/costs ratio of -1.50 against 2.00. The drawdown passes: 338.43 USD of the
-1,000 USD budget. The window table quotes the window MTM peak (337.41 USD); the
-drawdown line above is the plan-wide figure, measured from the equity peak. They
-are two measures of the same loss, not two losses.
+### Cost sensitivity
+
+The same 41 windows, with the fee and slippage assumptions multiplied. Funding
+and borrow are unchanged. The 0.5x and 2x runs skip the null and use 100
+bootstrap repeats; the base run uses 100 null reps and 1,000 bootstrap repeats.
+
+| Fees and slippage | Net USD | Return | Sharpe | Max drawdown | Trades |
+|---|---:|---:|---:|---:|---:|
+| 0.5x | -711.99 | -3.56% | -1.51 | 4.96% | 244 |
+| 1x (base) | -930.04 | -4.65% | -2.00 | 5.01% | 206 |
+| 2x | -984.72 | -4.92% | -2.33 | 5.13% | 143 |
+
+The result is negative at every scale. Half the costs still loses 712 USD. The
+0.5x run trades more (244 against 206) because the cost filter admits more
+signals when costs are cheaper, so the loss does not fall by the full fee cut.
+The 2x run trades fewer and loses the most.
+
+### Null and bootstrap
+
+| Null | Reps | Net percentile | p (net) |
+|---|---:|---:|---:|
+| Random pairs | 100 | 46.00% | 0.545 |
+| Random entries and sides | 100 | 43.00% | 0.574 |
+
+The strategy is **not better than chance**: it sits below the middle of both
+nulls. The block bootstrap 95% Sharpe interval is [-3.89, 1.63] and it holds
+zero. BTC buy-and-hold returned 193.54% over the same span (MaxDD 32.31%), so
+this is not a falling market that dragged the strategy down.
+
+### Kill criteria
+
+| Criterion | Result | Detail |
+|---|---|---|
+| Minimum closed trades | pass | 206 of 40 |
+| OOS days | pass | 504 of 60 |
+| Maximum drawdown | **fail** | 1,006.18 USD of 1,000.00 USD |
+| Net/costs | **fail** | -0.96 of 2.00 |
+
+The drawdown crosses the 1,000 USD budget by 6 USD. The net/costs ratio is
+negative.
+
+## The late-listing slice
+
+`config/subuniverses/late-listings.yaml` names ARB, POL and SEI from
+2025-11-15. It produced no result:
+
+| Symbol | Reason | Number at the start | Rule |
+|---|---|---|---|
+| SEI | listed too late | 0.69 days | 365 days |
+| ARB | ADV too low | 21.61 M USD | 25 M USD |
+| POL | ADV too low | 5.23 M USD | 25 M USD |
+
+SEI passes 365 days on 2026-11-14, which leaves 25 days of lake data. The run
+exits 1 and writes no report when every window has no selection.
 
 ## Limits
 
-- **No edge after costs.** The net is negative and the null cannot be told apart
-  from the strategy. This is the whole finding.
-- **The synthetic control fails on this plan** (the planted pair is selected in
-  1 window of 4, the minimum is 2). The report is marked diagnostic: the engine
-  is not certified by the control on a 4-window plan.
-- One active window of four. Longer windows need more lake history after
-  2025-11-15.
-- Funding has no realized coverage in this span (0 of 74 events); the
-  conservative adverse rate is used.
+- 17 of 23 symbols. The six late listings are outside this sample.
+- Four active windows of 41. A 206-trade loss over 504 out-of-sample days is a
+  real result, but it is not a test of every market regime.
+- No realized funding coverage in this span (0 of 856 events); the conservative
+  adverse rate is used.
+- The synthetic positive control **passes** on this plan: 79 trades, +3,460.22
+  USD on a planted edge. The engine can recover an edge, so the negative result
+  is not an engine failure.
 
 ## What to do next
 
-1. Backfill SEI, ARB and POL before their lake start, and raise the ADV sample
-   with older data. Then the sub-universe slice can run.
-2. Run the 41-window reference plan once the lake covers 2023 with every
-   declared symbol. The synthetic control certifies that shape; this one does
-   not.
-3. Do not promote any variant on this report. No number here supports a claim of
-   edge.
+1. Do not promote any variant. The edge is negative at every cost level.
+2. If the screen is kept, test it on the six late listings once their history
+   allows a window, in case the 17-symbol sample is the wrong crowd.
+3. Re-run this plan after the lake grows, and keep the 41-window shape so the
+   control keeps certifying the engine.
