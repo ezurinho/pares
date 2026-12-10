@@ -3,8 +3,9 @@
 Paper only. `live_enabled` is false. No order path was used or added.
 
 **The widest sample the lake holds loses money after costs.** Net **-930.04 USD
-(-4.65%)** over 41 windows from 2023-01-01, with a drawdown of 5.01% (1,006.18
-USD). The loss survives a halving of the fee and slippage assumptions and grows
+(-4.65%)** over 41 windows from 2023-01-01, with a max drawdown of 1,002.36 USD
+(5.01% of the 20,000 USD capital). The kill line measures 1,006.18 USD from the
+equity peak, so it fails. The loss survives a halving of the fee and slippage assumptions and grows
 at double costs. No variant is promoted.
 
 ## Data quality first
@@ -40,15 +41,15 @@ funding and stops.
 | Net after costs | **-930.04 USD** |
 | Return | -4.65% |
 | Sharpe (annualized) | -2.00 |
-| Max drawdown, plan-wide | 5.01% = **1,006.18 USD** |
+| Max drawdown, plan-wide | **1,002.36 USD** = 5.01% of the capital |
 | Trades | 206 |
 | Hit rate | 38.35% |
-| Fees / slippage / funding | 727.91 / 145.75 / -96.02 USD |
+| Costs: fees / slippage / funding | 727.91 / 145.75 / 96.02 USD |
 | Gross before costs | 39.63 USD |
 | Windows with a trade | 4 of 41 (504 out-of-sample days, ends 2024-11-15) |
 
-The strategy made **39.63 USD before costs over three and a half years**. Fees
-and slippage took 873.66 USD. The screen found no pair to trade in 37 of the 41
+The strategy made **39.63 USD before costs over three and a half years**. The
+three costs took **969.68 USD** (fees 727.91, slippage 145.75, funding 96.02). The screen found no pair to trade in 37 of the 41
 windows, so the whole loss comes from four windows in 2024.
 
 ### Cost sensitivity
@@ -86,7 +87,7 @@ this is not a falling market that dragged the strategy down.
 |---|---|---|
 | Minimum closed trades | pass | 206 of 40 |
 | OOS days | pass | 504 of 60 |
-| Maximum drawdown | **fail** | 1,006.18 USD of 1,000.00 USD |
+| Maximum drawdown | **fail** | 1,006.18 USD of 1,000.00 USD, from the peak |
 | Net/costs | **fail** | -0.96 of 2.00 |
 
 The drawdown crosses the 1,000 USD budget by 6 USD. The net/costs ratio is
