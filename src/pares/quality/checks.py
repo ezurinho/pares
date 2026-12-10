@@ -34,6 +34,7 @@ class CheckResult:
     last_ts: int | None = None
     expected_bars: int = 0
     coverage: float = 0.0
+    aligned_ratio: float = 0.0
     duplicates: int = 0
     nonpositive: int = 0
     flat_ratio: float = 0.0
@@ -57,6 +58,7 @@ class CheckResult:
             "last_ts": self.last_ts,
             "expected_bars": self.expected_bars,
             "coverage": round(self.coverage, 6),
+            "aligned_ratio": round(self.aligned_ratio, 6),
             "duplicates": self.duplicates,
             "nonpositive": self.nonpositive,
             "flat_ratio": round(self.flat_ratio, 6),
@@ -182,6 +184,15 @@ def compare_venues(
 
     basis = (merged["close_a"] - merged["close_b"]).abs() / merged["close_b"].abs()
     result.rows = len(merged)
+    # The basis is measured on the join, so two venues that share five bars in a
+    # hundred used to agree with themselves and pass the gate. A comparison that
+    # covers almost nothing is not evidence of anything.
+    smaller = min(len(left), len(right))
+    result.aligned_ratio = result.rows / smaller if smaller else 0.0
+    if result.aligned_ratio < limits.min_coverage:
+        result.failures.append(
+            f"only {result.rows} of {smaller} bars align ({result.aligned_ratio:.2%})"
+        )
     # A zero or non-finite close makes its basis non-finite, and NaN compares
     # false against every threshold: a frame with no comparable close used to
     # pass the gate with a NaN median. The gate needs evidence, so those rows

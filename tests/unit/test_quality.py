@@ -160,3 +160,21 @@ def test_window_coverage_accepts_a_complete_window() -> None:
     )
     assert result.coverage == 1.0
     assert result.passed, result.failures
+
+
+def test_a_venue_comparison_over_a_tiny_overlap_fails() -> None:
+    # The basis is measured on the join, so two venues that share five bars in a
+    # hundred agreed with each other and passed the gate.
+    left = _frame([i * STEP for i in range(100)])
+    right = _frame([(i + 95) * STEP for i in range(100)])
+    result = compare_venues(left, right, name="okx/binance/BTC/1h", symbol="BTC")
+    assert not result.passed
+    assert any("align" in failure for failure in result.failures), result.failures
+    assert abs(result.aligned_ratio - 0.05) < 1e-9
+
+
+def test_a_full_overlap_keeps_its_aligned_ratio() -> None:
+    stamps = [i * STEP for i in range(40)]
+    result = compare_venues(_frame(stamps), _frame(stamps), name="okx/binance/BTC/1h", symbol="BTC")
+    assert result.passed, result.failures
+    assert result.aligned_ratio == 1.0
