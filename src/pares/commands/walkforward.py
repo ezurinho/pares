@@ -253,6 +253,20 @@ def walkforward(
         progress=_window_progress,
     )
     errors = [window for window in windows_data if window.error]
+    # A run where every window stopped at the universe has no trades and no
+    # marks. Reporting it as "no edge" would claim a test that never happened.
+    if windows_data and len(errors) == len(windows_data):
+        console.print(
+            "[red]Walk-forward blocked: no window reached the screen. "
+            "The universe rule left no pair in any window.[/red]"
+        )
+        for window in errors[:3]:
+            console.print(f"[dim]  window {window.plan.index}: {window.error}[/dim]")
+        console.print(
+            "[yellow]No report was written. Fix the universe or pick a start "
+            "date the lake and the rule support.[/yellow]"
+        )
+        raise typer.Exit(code=1)
     if errors:
         console.print(f"[yellow]{len(errors)} windows without a selection:[/yellow]")
         for window in errors[:5]:

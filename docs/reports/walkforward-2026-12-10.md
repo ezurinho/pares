@@ -30,10 +30,16 @@ SEI, start `2025-11-15`. The command is
 pares walkforward --subuniverse config/subuniverses/late-listings.yaml --windows 4
 ```
 
+**Backfill ran on 2026-12-10.** It added 21 bars to the spot and perp series of
+each symbol, up to the current bar. It did not move a single start date: the
+venue has no bars before a listing. The lake starts stay at 2023-03-23 (ARB),
+2024-09-24 (POL) and 2025-11-14 (SEI). Funding history is thinner: the venue
+publishes 89 days, from 2026-09-12.
+
 The slice produced **no result**. Every window stopped at the universe rule,
 which runs once per window and is not part of the slice:
 
-| Symbol | Reason | Number | Rule |
+| Symbol | Reason | Number at 2025-11-15 | Rule |
 |---|---|---|---|
 | SEI | listed too late | 0.69 days before the start | 365 days |
 | ARB | ADV too low | 21.61 M USD | 25 M USD |
@@ -41,8 +47,13 @@ which runs once per window and is not part of the slice:
 
 SEI passes 365 days on 2026-11-14. That leaves 25 days of lake data, less than
 one 180-day in-sample window. **No out-of-sample number exists for these three
-symbols under the current rules.** The slice is kept because it names the block
-instead of hiding it: when the lake and the ADV grow, the same file runs.
+symbols under the current rules. The volume floor still blocks ARB and POL.**
+
+The run now stops with exit code 1 and writes no report when every window has
+no selection. Before this change it wrote a zero-trade report and said "no OOS
+edge", which claimed a test that never ran. The slice is kept because it names
+the block instead of hiding it: when the lake and the ADV grow, the same file
+runs.
 
 ## The real out-of-sample number
 
