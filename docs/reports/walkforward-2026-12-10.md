@@ -90,7 +90,8 @@ To survive these costs, a pair signal must clear all of these:
    null test that rejects chance at the 5% level. Today: 0.54 bps and p
    0.545 / 0.574.
 2. **Or costs near the edge.** All-in cost must fall to 0.54 bps per round
-   trip. Retail perps cost 13.3 bps at this size. That path is closed.
+   trip. The measured cost here is 13.3 bps, and that includes fees, slippage
+   and funding. No retail venue removes all three. That path is closed.
 3. **Or a rarer, larger dislocation.** The screen must enter only when the
    expected reversion covers several times the round-trip cost. Cutting
    turnover 25 times is not a parameter tweak; it is a different signal.
