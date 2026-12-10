@@ -49,15 +49,26 @@ instead of hiding it: when the lake and the ADV grow, the same file runs.
 The full universe starts on `2025-11-15`, the first day every declared symbol
 has a full bar. The raw output is in
 `docs/reports/walkforward-full-2026-12-10.md`. Plan: 4 windows, IS 180 days,
-OOS 30 days, step 30 days, OOS 2026-05-14 → 2026-09-11, frozen parameters, full
-costs, funding and stops.
+OOS 30 days, step 30 days, frozen parameters, full costs, funding and stops.
+
+**One window traded.** Window 0 found two pairs and traded 38 times. Windows 1
+to 3 found no pair that passed the screen, so they hold no position and no
+mark. The active horizon is 30 days, not four months: the run has one OOS
+window with a result and three without one.
+
+| Window | OOS | Symbols | Pairs in the shortlist | Trades | Net USD |
+|---|---|---:|---:|---:|---:|
+| 0 | 2026-05-14 → 2026-06-13 | 15 | 2 | 38 | -281.41 |
+| 1 | 2026-06-13 → 2026-07-13 | 14 | 0 | 0 | 0.00 |
+| 2 | 2026-07-13 → 2026-08-12 | 15 | 0 | 0 | 0.00 |
+| 3 | 2026-08-12 → 2026-09-11 | 15 | 0 | 0 | 0.00 |
 
 | Metric | Value |
 |---|---:|
 | Net after costs | **-281.41 USD** |
 | Return | -1.41% |
 | Sharpe (annualized) | -7.16 |
-| Max drawdown (MTM) | 1.69% / 337.41 USD |
+| Max drawdown, plan-wide | 1.69% = 338.43 USD |
 | Trades | 38 |
 | Hit rate | 23.68% |
 | Fees / slippage / funding | 147.52 / 29.53 / -10.18 USD |
@@ -72,8 +83,10 @@ market fell and the strategy lost less, but a loss with no measured edge is
 not a result to promote.
 
 The kill criteria fail: 38 closed trades of 40, 30 out-of-sample days of 60, and
-a net/costs ratio of -1.50 against 2.00. The drawdown passes at 339 USD of the
-1,000 USD budget.
+a net/costs ratio of -1.50 against 2.00. The drawdown passes: 338.43 USD of the
+1,000 USD budget. The window table quotes the window MTM peak (337.41 USD); the
+drawdown line above is the plan-wide figure, measured from the equity peak. They
+are two measures of the same loss, not two losses.
 
 ## Limits
 
