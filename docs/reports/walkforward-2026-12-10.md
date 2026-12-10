@@ -2,11 +2,16 @@
 
 Paper only. `live_enabled` is false. No order path was used or added.
 
-**The widest sample the lake holds loses money after costs.** Net **-930.04 USD
-(-4.65%)** over 41 windows from 2023-01-01, with a max drawdown of 1,002.36 USD
-(5.01% of the 20,000 USD capital). The kill line measures 1,006.18 USD from the
-equity peak, so it fails. The loss survives a halving of the fee and slippage assumptions and grows
-at double costs. No variant is promoted.
+**With this data and these costs, the pair strategy has no edge.** Over the
+out-of-sample span 2023-06-30 to 2026-11-11 it lost **930.04 USD (-4.65%)** on
+206 trades. Gross before costs was **+39.63 USD**; fees, slippage and funding
+took **969.68 USD**. The kill line failed on both counts: drawdown measured
+**1,006.18 USD** from the equity peak against the 1,000 USD budget, and net
+over costs was **-0.96** against the required 2.00. The result is not better
+than chance: null p **0.545** for random pairs and **0.574** for random entries
+and sides. Bitcoin returned **+193.54%** over the same window, so the loss is
+the strategy's, not the market's. The loss survives a halving of the fee and
+slippage assumptions and grows at double costs. No variant is promoted.
 
 ## Data quality first
 
@@ -49,8 +54,49 @@ funding and stops.
 | Windows with a trade | 4 of 41 (504 out-of-sample days, ends 2024-11-15) |
 
 The strategy made **39.63 USD before costs over three and a half years**. The
-three costs took **969.68 USD** (fees 727.91, slippage 145.75, funding 96.02). The screen found no pair to trade in 37 of the 41
-windows, so the whole loss comes from four windows in 2024.
+three costs took **969.68 USD** (fees 727.91, slippage 145.75, funding 96.02).
+The screen found no pair to trade in 37 of the 41 windows, so the whole loss
+comes from four windows in 2024.
+
+## Turnover: the costs are 24 times the edge
+
+| Per trade | USD |
+|---|---:|
+| Gross | 0.19 |
+| Fees | 3.53 |
+| Slippage | 0.71 |
+| Funding | 0.47 |
+| **Cost** | **4.71** |
+| **Net** | **-4.51** |
+
+206 trades over 504 out-of-sample days is 0.41 trades a day. The average
+notional is 1,766.76 USD per leg. The edge is **0.54 basis points per round
+trip**; the cost is **13.32 basis points**. One basis point is 0.01%.
+
+Only 96 trades (46.6%) made money before costs, and the median trade lost
+2.03 USD gross. A few winners carry the +39.63 USD.
+
+**Break-even.** At 4.71 USD of cost per trade, the average trade must earn
+4.71 USD gross. It earns 0.19. The screen needs **24.5 times more gross per
+trade**, or **24.5 times fewer trades** with the same total gross: about 8
+trades in three and a half years instead of 206. In threshold terms, the
+signal must reject 24 of every 25 trades it now accepts.
+
+## What a real edge would need
+
+To survive these costs, a pair signal must clear all of these:
+
+1. **Gross at least 13.3 bps per round trip** at the current turnover, with a
+   null test that rejects chance at the 5% level. Today: 0.54 bps and p
+   0.545 / 0.574.
+2. **Or costs near the edge.** All-in cost must fall to 0.54 bps per round
+   trip. Retail perps cost 13.3 bps at this size. That path is closed.
+3. **Or a rarer, larger dislocation.** The screen must enter only when the
+   expected reversion covers several times the round-trip cost. Cutting
+   turnover 25 times is not a parameter tweak; it is a different signal.
+4. **Or more evidence.** The edge must be measured after these costs, against
+   the null, on a sample with more than one market regime. Four active
+   windows are not enough to prove a positive result either.
 
 ### Cost sensitivity
 
