@@ -9,10 +9,11 @@ admission gate: coverage is 100% or better per series, no duplicates, no gaps
 above the limit, no flat bars, no non-positive prices. The report is
 `data/quality/20261210T041559Z.json`.
 
-## Walk-forward
+## The full-universe start was blocked
 
-The walk-forward did not run. The data-quality gate inside the command refused
-three windows, so there is no out-of-sample number to report.
+The 2023-01-01 start fails the coverage gate because three declared symbols
+listed later. The gate is correct: a window cannot fit a symbol that has no
+history yet.
 
 | Window start | Windows | What blocked it |
 |---|---|---|
@@ -20,22 +21,78 @@ three windows, so there is no out-of-sample number to report.
 | 2024-01-01 | 8 | POL starts 267 days late (36.35% coverage) |
 | 2025-01-01 | 6 | SEI starts 317 days late (11.86% coverage) |
 
-A pair that lists after the window starts has no history for the in-sample fit.
-The gate refuses the whole run, which is the correct behaviour: a coverage of
-36% is not a sample.
+## The late-listing sub-universe
 
-## What has edge
+The slice is declared in `config/subuniverses/late-listings.yaml`: ARB, POL and
+SEI, start `2025-11-15`. The command is
 
-Nothing yet. There is no out-of-sample result, so no pair has shown an edge
-after costs. The cost model is in place and tested: taker fees, linear slippage
-with a floor, a cap and a stress multiplier, funding from the realised rate or
-the conservative adverse rate, and borrow for a spot leg.
+```
+pares walkforward --subuniverse config/subuniverses/late-listings.yaml --windows 4
+```
+
+The slice produced **no result**. Every window stopped at the universe rule,
+which runs once per window and is not part of the slice:
+
+| Symbol | Reason | Number | Rule |
+|---|---|---|---|
+| SEI | listed too late | 0.69 days before the start | 365 days |
+| ARB | ADV too low | 21.61 M USD | 25 M USD |
+| POL | ADV too low | 5.23 M USD | 25 M USD |
+
+SEI passes 365 days on 2026-11-14. That leaves 25 days of lake data, less than
+one 180-day in-sample window. **No out-of-sample number exists for these three
+symbols under the current rules.** The slice is kept because it names the block
+instead of hiding it: when the lake and the ADV grow, the same file runs.
+
+## The real out-of-sample number
+
+The full universe starts on `2025-11-15`, the first day every declared symbol
+has a full bar. The raw output is in
+`docs/reports/walkforward-full-2026-12-10.md`. Plan: 4 windows, IS 180 days,
+OOS 30 days, step 30 days, OOS 2026-05-14 → 2026-09-11, frozen parameters, full
+costs, funding and stops.
+
+| Metric | Value |
+|---|---:|
+| Net after costs | **-281.41 USD** |
+| Return | -1.41% |
+| Sharpe (annualized) | -7.16 |
+| Max drawdown (MTM) | 1.69% / 337.41 USD |
+| Trades | 38 |
+| Hit rate | 23.68% |
+| Fees / slippage / funding | 147.52 / 29.53 / -10.18 USD |
+| Gross before costs | -94.19 USD |
+| Pairs in window 0 | XRP–AVAX, SOL–AVAX (15 symbols) |
+
+The strategy is **not** better than chance. It sits at percentile 50.0% of the
+random-pairs null (p = 0.505) and 42.0% of the null that also randomizes entries
+and sides (p = 0.584). The bootstrap 95% Sharpe interval is [-9.14, 4.10] and it
+contains zero. BTC buy-and-hold returned -20.19% over the same span, so the
+market fell and the strategy lost less, but a loss with no measured edge is
+not a result to promote.
+
+The kill criteria fail: 38 closed trades of 40, 30 out-of-sample days of 60, and
+a net/costs ratio of -1.50 against 2.00. The drawdown passes at 339 USD of the
+1,000 USD budget.
+
+## Limits
+
+- **No edge after costs.** The net is negative and the null cannot be told apart
+  from the strategy. This is the whole finding.
+- **The synthetic control fails on this plan** (the planted pair is selected in
+  1 window of 4, the minimum is 2). The report is marked diagnostic: the engine
+  is not certified by the control on a 4-window plan.
+- One active window of four. Longer windows need more lake history after
+  2025-11-15.
+- Funding has no realized coverage in this span (0 of 74 events); the
+  conservative adverse rate is used.
 
 ## What to do next
 
-1. Backfill the late listings, or start every window at or after the last
-   listing date in the universe.
-2. Re-run this command with frozen parameters and the null.
-3. Only then read the drawdown and the kill line.
-
-Until then, no claim of edge is supported.
+1. Backfill SEI, ARB and POL before their lake start, and raise the ADV sample
+   with older data. Then the sub-universe slice can run.
+2. Run the 41-window reference plan once the lake covers 2023 with every
+   declared symbol. The synthetic control certifies that shape; this one does
+   not.
+3. Do not promote any variant on this report. No number here supports a claim of
+   edge.

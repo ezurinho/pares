@@ -27,7 +27,8 @@ from pares.cli_helpers import console
 from pares.cli_helpers import _CONTROL_DEFAULTS
 
 def walkforward(
-    start: str = typer.Option("2023-01-01", "--from", help="UTC start of the first IS window."),
+    start: str | None = typer.Option(None, "--from", help="UTC start of the first IS window; defaults to the sub-universe start or 2023-01-01."),
+    subuniverse: Path | None = typer.Option(None, "--subuniverse", help="YAML slice with its own symbols and start date."),
     windows: int = typer.Option(41, "--windows", help="Number of OOS windows."),
     is_days: int | None = typer.Option(None, "--is-days", help="IS length; defaults to walkforward.is_days."),
     oos_days: int | None = typer.Option(None, "--oos-days", help="OOS length; defaults to walkforward.oos_days."),
@@ -65,6 +66,20 @@ def walkforward(
         prepare_windows,
     )
     cfg = _load(config_dir)
+    sub = None
+    if subuniverse is not None:
+        from pares.config.subuniverse import load_subuniverse
+
+        try:
+            sub = load_subuniverse(subuniverse, list(cfg.universe.symbols))
+        except ValueError as exc:
+            raise typer.BadParameter(str(exc)) from exc
+        if start is not None and start != sub.start:
+            console.print(
+                f"[yellow]--from {start} overrides the sub-universe start "
+                f"{sub.start}.[/yellow]"
+            )
+    start = start or (sub.start if sub is not None else "2023-01-01")
     if market not in {"spot", "perp"}:
         raise typer.BadParameter("market must be spot or perp")
     if windows < 1:
@@ -159,7 +174,11 @@ def walkforward(
         )
         raise typer.Exit(code=1)
 
-    declared = list(cfg.universe.symbols)
+    if sub is None:
+        declared = list(cfg.universe.symbols)
+    else:
+        by_symbol = {spec.symbol: spec for spec in cfg.universe.symbols}
+        declared = [by_symbol[name] for name in sub.symbols]
     all_symbols = [spec.symbol for spec in declared]
     if "BTC" not in all_symbols:
         all_symbols.append("BTC")
@@ -168,7 +187,10 @@ def walkforward(
         f"\n[bold]Walk-forward[/bold] {start} · {windows} windows · "
         f"IS {is_days} d · OOS {oos_days} d · step {step_days} d · "
         f"{venue_name}/{market} · {len(declared)} declared"
+        + (f" · sub-universe {sub.name} from {sub.start}" if sub is not None else "")
     )
+    if sub is not None:
+        console.print(f"[dim]{sub.why}[/dim]")
     console.print(
         "[yellow]Paper only: no live execution. Gate and universe unchanged; "
         "each window reselects with the current rule.[/yellow]"
@@ -289,6 +311,15 @@ def walkforward(
         ),
     )
     payload["params"] = asdict(params)
+    if sub is not None:
+        # The slice answer must travel with the slice name and start date: a
+        # reader who files it under the full universe would compare two sample
+        # sizes that have nothing to do with each other.
+        payload["meta"]["subuniverse"] = sub.as_dict()
+        payload["limits"].append(
+            f"Sub-universe {sub.name}: {len(declared)} symbols from {sub.start}. "
+            "These figures are not comparable to the full-universe report."
+        )
     # The real autopsy is only interpretable when the same engine recovered
     # the planted edge. `study_payload` keeps that evidence next to the OOS
     # result instead of relying on a separate console line.
@@ -411,7 +442,8 @@ def walkforward(
         reports = Path(cfg.settings.reports_dir)
         reports.mkdir(parents=True, exist_ok=True)
         suffix = "" if engine.kill_enabled else "_nokill"
-        path = reports / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}.json"
+        tag = f"_{sub.name}" if sub is not None else ""
+        path = reports / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}{tag}.json"
         path.write_text(
             json.dumps(_json_safe(payload), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
@@ -444,7 +476,7 @@ def walkforward(
         console.print(f"Manifest: [bold]{manifest_path}[/bold]")
         markdown_path = report or Path(
             "docs/studies"
-        ) / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}.md"
+        ) / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}{tag}.md"
         markdown_path.parent.mkdir(parents=True, exist_ok=True)
         markdown_path.write_text(render_markdown(payload), encoding="utf-8")
         console.print(f"Markdown: [bold]{markdown_path}[/bold]")

@@ -1,0 +1,17 @@
+# A declared slice of the universe with its own start date.
+#
+# The full universe starts on 2023-01-01. ARB listed on 2023-03-23, POL on
+# 2024-09-24 and SEI on 2025-11-14, so every window that starts before
+# 2025-11-14 fails the coverage gate and refuses the whole run. This slice
+# starts on the first full UTC day after the last of the three appears in the lake (SEI has bars from 07:00 on 2025-11-14).
+#
+# These numbers are for this slice only. Do not add them to the full-universe
+# report.
+name: late-listings
+start: 2025-11-15
+symbols: [ARB, POL, SEI]
+why: >
+  The three symbols listed after 2023-01-01. A window that starts before
+  2025-11-14 cannot fit SEI in its in-sample part, so the full-universe gate
+  refuses it. The slice reports its own out-of-sample result from the day all
+  three have history.
