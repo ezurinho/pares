@@ -30,11 +30,12 @@ SEI, start `2025-11-15`. The command is
 pares walkforward --subuniverse config/subuniverses/late-listings.yaml --windows 4
 ```
 
-**Backfill ran on 2026-12-10.** It added 21 bars to the spot and perp series of
-each symbol, up to the current bar. It did not move a single start date: the
-venue has no bars before a listing. The lake starts stay at 2023-03-23 (ARB),
-2024-09-24 (POL) and 2025-11-14 (SEI). Funding history is thinner: the venue
-publishes 89 days, from 2026-09-12.
+**Backfill ran on 2026-12-10.** It added 21 or 22 bars to each series, up to the
+current bar (the ARB spot series gained 22). It did not move a single start
+date: the venue has no bars before a listing. The lake starts stay at
+2023-03-23 (ARB), 2024-09-24 for the POL perp and 2024-09-04 for its spot
+series, and 2025-11-14 (SEI). Funding history is thinner: the venue publishes
+89 days, from 2026-09-12.
 
 The slice produced **no result**. Every window stopped at the universe rule,
 which runs once per window and is not part of the slice:

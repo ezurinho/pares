@@ -436,6 +436,21 @@ def regime_block_reason(levels: pd.DataFrame, selection) -> str | None:
     return None
 
 
+def no_window_reached(windows) -> str | None:
+    """Reason when every window stopped before the screen, else None.
+
+    A run with no selection in any window has no trades and no marks. It must
+    not write a report: a zero-trade page reads as "no edge" and claims a test
+    that never ran.
+    """
+    if not windows:
+        return None
+    errors = [window for window in windows if getattr(window, "error", None)]
+    if len(errors) != len(windows):
+        return None
+    return errors[0].error
+
+
 def prepare_windows(
     reader: LakeReader,
     cfg: AppConfig,
