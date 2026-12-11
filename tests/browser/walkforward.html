@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>walk-forward harness</title>
+</head>
+<body>
+  <section class="panel panel-walkforward" id="walkforward-panel">
+    <span class="chip" id="walkforward-chip">reading</span>
+    <p class="sub" id="walkforward-sub"></p>
+    <p class="screen-empty" id="walkforward-empty" hidden></p>
+    <div class="chart chart-sm" id="walkforward-chart" style="width:600px;height:150px" hidden></div>
+  </section>
+  <script src="../../web/vendor/uplot.iife.min.js"></script>
+  <script src="../../web/walkforward.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("case") || "data";
+    const windows = [
+      { oos_end: "2026-01-30", net_usd: 120.5 },
+      { oos_end: "2026-03-01", net_usd: -20.5 },
+    ];
+    const payload = mode === "empty"
+      ? { available: false, reason: "No saved walk-forward report" }
+      : {
+        available: true,
+        source: "walkforward_demo.json",
+        windows: mode === "one" ? windows.slice(0, 1) : windows,
+        summary: { windows: mode === "one" ? 1 : 2, net_usd: mode === "one" ? 120.5 : 100, passed_windows: 1, killed_windows: 1 },
+      };
+    const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    window.ParesWalkforward.paint(document, payload, money);
+    requestAnimationFrame(() => {
+      const canvas = document.querySelector("#walkforward-chart canvas");
+      let painted = 0;
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) painted += 1;
+      }
+      document.body.dataset.painted = painted > 0 ? "1" : "0";
+      document.body.dataset.ready = "1";
+    });
+  </script>
+</body>
+</html>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.29 - 2026-12-11
+
+- Test the walk-forward panel in a real headless browser: bars, running total and the empty state.
+- Move the panel into `web/walkforward.js`, so the chart data and its test have one owner.
+
 ## 0.2.28 - 2026-12-11
 
 - Add the walk-forward panel: one OOS net bar per saved window and a clear empty state.

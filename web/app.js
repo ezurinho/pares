@@ -9,7 +9,7 @@ const money = new Intl.NumberFormat("en-US", {
 const int = new Intl.NumberFormat("en-US");
 
 const state = { symbol: "BTC", market: "spot", days: 90, overview: null, screenWindow: null };
-const charts = { price: null, funding: null, basis: null, walkforward: null };
+const charts = { price: null, funding: null, basis: null };
 const REFRESH_MS = 60_000;
 const graphView = window.ParesGraph.create({
   canvas: $("#graph"),
@@ -158,14 +158,6 @@ function ensureChart(kind) {
       bars: true,
     },
     basis: { height: 150, yLabel: "bp", label: "basis", stroke: "#f0c983" },
-    walkforward: {
-      height: 170,
-      yLabel: "USD",
-      label: "OOS net",
-      stroke: "#74dcb8",
-      fill: "rgba(116,220,184,0.22)",
-      bars: true,
-    },
   };
   charts[kind] = makeChart(`${kind}-chart`, specs[kind]);
   return charts[kind];
@@ -436,23 +428,7 @@ async function loadSymbol() {
 async function loadWalkforward() {
   try {
     const payload = await getJSON("/api/walkforward");
-    const rows = payload.available ? payload.windows : [];
-    const hasData = rows.length > 0;
-    $("#walkforward-empty").hidden = hasData;
-    $("#walkforward-chart").hidden = !hasData;
-    $("#walkforward-panel").classList.toggle("is-empty", !hasData);
-    if (!hasData) {
-      $("#walkforward-chip").textContent = "no study";
-      $("#walkforward-sub").textContent = payload.reason || "No saved walk-forward report";
-      return;
-    }
-    const dates = rows.map((row) => Date.parse(`${row.oos_end}T00:00:00Z`) / 1000);
-    const nets = rows.map((row) => row.net_usd);
-    mount("walkforward", true, [dates, nets]);
-    const summary = payload.summary;
-    $("#walkforward-chip").textContent = `${summary.passed_windows}/${summary.windows} pass`;
-    $("#walkforward-sub").textContent =
-      `OOS net ${money.format(summary.net_usd)} · ${summary.killed_windows} killed · ${payload.source}`;
+    window.ParesWalkforward.paint(document, payload, money);
   } catch (error) {
     $("#walkforward-empty").hidden = false;
     $("#walkforward-empty").textContent = "Walk-forward data is unavailable. The rest of the dashboard still works.";
