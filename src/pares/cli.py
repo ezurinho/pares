@@ -9,7 +9,11 @@ from pares.cli_helpers import console as console
 from pares.cli_helpers import plan_windows as plan_windows
 from pares.commands import carry, data, evidence, screen, serve, stability, walkforward
 
-app = typer.Typer(add_completion=False, help="Statistical arbitrage research system (paper only).")
+app = typer.Typer(
+    add_completion=False,
+    help="Statistical arbitrage research system (paper only).",
+    epilog="made by ezur",
+)
 
 
 def _version(value: bool | None) -> None:

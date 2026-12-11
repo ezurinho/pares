@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.23 - 2026-12-11
+
+- Show the maker line in the dashboard footer and the CLI help.
+- Use flat dashboard surfaces without shadows.
+
 ## 0.2.22 - 2026-12-11
 
 - The cost report now covers the near-zero, 3x and 5x levels. The paper result

@@ -58,7 +58,6 @@ body {
   border: 1px solid rgba(255, 143, 163, 0.35);
   border-radius: 8px;
   background: var(--surface);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
   color: var(--text);
   font: 12px/1.4 var(--mono);
 }
@@ -136,10 +135,9 @@ body.has-error .error-banner { top: 84px; }
 .dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--warn);
-  box-shadow: 0 0 0 3px rgba(240, 201, 131, 0.12);
 }
-.status.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(116, 220, 184, 0.14); }
-.status.bad .dot { background: var(--bad); box-shadow: 0 0 0 3px rgba(255, 143, 163, 0.14); }
+.status.ok .dot { background: var(--ok); }
+.status.bad .dot { background: var(--bad); }
 
 .shell {
   display: grid;
@@ -428,12 +426,14 @@ tbody tr:hover { background: var(--surface-2); }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   padding: 0 18px;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font: 11px/1 var(--mono);
   background: var(--surface);
 }
+.foot .made { color: var(--muted); letter-spacing: 0.04em; }
 
 @media (max-width: 1080px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
