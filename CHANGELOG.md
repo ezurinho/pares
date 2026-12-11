@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.25 - 2026-12-11
+
+- `pares backfill --markets` rejects an empty list instead of doing nothing.
+
 ## 0.2.24 - 2026-12-11
 
 - A duplicate timestamp in either venue frame now fails the pair comparison.

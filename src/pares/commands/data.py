@@ -52,16 +52,20 @@ def backfill(
             f"timeframe must be one of {allowed}") from exc
     if max_symbols is not None and max_symbols < 1:
         raise typer.BadParameter("--max-symbols must be at least 1")
+    # An empty --markets list used to skip every series and exit 0, which
+    # looks like a successful backfill. Reject it before touching the lake.
+    wanted = {m.strip().lower() for m in markets.split(",") if m.strip()}
+    if not wanted:
+        raise typer.BadParameter("--markets must include spot or perp")
+    unknown = wanted - {"spot", "perp"}
+    if unknown:
+        raise typer.BadParameter(f"unknown markets: {', '.join(sorted(unknown))}")
+
     cfg = _load(config_dir)
     venue_name = venue or cfg.settings.primary_venue
     if venue_name not in KNOWN_VENUES:
         raise typer.BadParameter("venue must be okx or gate")
     specs = _select_symbols(cfg, symbols, max_symbols)
-
-    wanted = {m.strip().lower() for m in markets.split(",") if m.strip()}
-    unknown = wanted - {"spot", "perp"}
-    if unknown:
-        raise typer.BadParameter(f"unknown markets: {', '.join(sorted(unknown))}")
 
     start_ms = _parse_day(start)
     end_ms = _parse_day(end) if end else int(datetime.now(timezone.utc).timestamp() * 1000)
