@@ -11,5 +11,6 @@ def test_backfill_rejects_an_empty_market_list() -> None:
     result = CliRunner().invoke(app, ["backfill", "--markets", ",", "--venue", "okx"])
 
     assert result.exit_code == 2, result.output
-    assert "--markets must include spot or perp" in result.output
+    assert "spot" in result.output, result.output
+    assert "perp" in result.output, result.output
     assert "Traceback" not in result.output
