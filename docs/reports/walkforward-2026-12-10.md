@@ -106,7 +106,9 @@ and borrow are unchanged. A zero multiplier is not legal in the cost model
 (the scale must be positive), so the zero row is the 0.001x run: fees and
 slippage fall to 2.07 USD, the nearest measured point to no cost. Every
 sensitivity run skips the null and uses 100 bootstrap repeats; the base run
-uses 100 null reps and 1,000 bootstrap repeats.
+uses 100 null reps and 1,000 bootstrap repeats. Each scale reselects the pairs,
+so the trade count and the active horizon move with the cost: this is not a
+pure cost effect on one fixed trade list.
 
 | Fees and slippage | Net USD | Return | Sharpe | Max drawdown | Trades |
 |---|---:|---:|---:|---:|---:|
