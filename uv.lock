@@ -404,7 +404,7 @@ wheels = [
 
 [[package]]
 name = "pares"
-version = "0.2.25"
+version = "0.2.26"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

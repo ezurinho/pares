@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.26 - 2026-12-11
+
+- A non-finite close is returned as null. One bad lake row no longer breaks `/api/series` with a 500.
+
 ## 0.2.25 - 2026-12-11
 
 - `pares backfill --markets` rejects an empty list instead of doing nothing.

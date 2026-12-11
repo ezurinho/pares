@@ -464,12 +464,15 @@ class DashboardData:
         )
         if frame.empty:
             return {"symbol": spec.symbol, "market": market, "t": [], "c": []}
-        return {
+        payload = {
             "symbol": spec.symbol,
             "market": market,
             "t": (frame["open_ts"] // 1000).astype("int64").tolist(),
             "c": frame["close"].astype(float).round(8).tolist(),
         }
+        # JSON cannot carry NaN or infinity. One bad lake row must not turn
+        # the whole series into a 500: keep the time axis and blank the value.
+        return cast(dict, _finite(payload))
 
     def basis(self, symbol: str, days: int) -> dict:
         spec = self._symbol(symbol)
