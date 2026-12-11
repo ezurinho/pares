@@ -81,10 +81,10 @@ jobs:
           $notes = @"
           Unsigned Windows preview build for Pares $version.
 
-          This is a working zip for the paper-only CLI, not a signed production release. Extract it and run pares.exe from that folder. It carries web/ and config.default/; the app uses the default when no config/ exists, so a fresh download starts without a checkout and an existing config is never replaced. It does not enable live trading or real orders. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
+          This is a working build for the paper-only CLI, not a signed production release. The release carries pares.exe as a standalone asset and the same file inside the zip. Extract it and run pares.exe from that folder. It carries web/ and config.default/; the app uses the default when no config/ exists, so a fresh download starts without a checkout and an existing config is never replaced. It does not enable live trading or real orders. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
           "@
           $notes | Set-Content -Encoding utf8 dist/RELEASE_NOTES.txt
-          $hashes = foreach ($file in @("dist/Pares-$version-windows-x64.zip", "LICENSE", "dist/RELEASE_NOTES.txt")) {
+          $hashes = foreach ($file in @("dist/pares.exe", "dist/Pares-$version-windows-x64.zip", "LICENSE", "dist/RELEASE_NOTES.txt")) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
             "$hash  $(Split-Path $file -Leaf)"
           }
@@ -138,6 +138,7 @@ jobs:
             $tag = "v$version-win.1"
           }
           $files = @(
+            "dist/pares.exe",
             "dist/Pares-$version-windows-x64.zip",
             "dist/SHA256SUMS.txt",
             "dist/RELEASE_NOTES.txt",

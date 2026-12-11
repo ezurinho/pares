@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.22 - 2026-12-11
 
+- The cost report now covers the near-zero, 3x and 5x levels. The paper result
+  stays negative at every level, so nothing is promoted.
 - The walk-forward now runs the data-quality gate before any screen. It checks
   each series and the requested window, writes the report to `data/quality/`,
   and exits 1 when a series is short, gapped, duplicated or has no funding.
