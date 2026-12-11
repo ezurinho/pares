@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.24 - 2026-12-11
+
+- A duplicate timestamp in either venue frame now fails the pair comparison.
+  Before, the merge could emit more rows than either side held, push the
+  aligned ratio over 1 and let a pair with a missing bar look fully covered.
+- Added a regression test for the duplicated frame.
+
 ## 0.2.23 - 2026-12-11
 
 - Show the maker line in the dashboard footer and the CLI help.

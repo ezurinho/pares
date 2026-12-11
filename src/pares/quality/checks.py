@@ -175,6 +175,16 @@ def compare_venues(
         result.failures.append("one side has no data")
         return result
 
+    # A duplicate timestamp makes the merge emit more rows than either side
+    # holds. The alignment ratio then goes over 1 and a pair with a missing bar
+    # can look fully covered. Reject the frame before the join.
+    duplicates = int(left["open_ts"].duplicated().sum() + right["open_ts"].duplicated().sum())
+    result.duplicates = duplicates
+    if duplicates:
+        result.failures.append(f"{duplicates} duplicate timestamps in the venue frames")
+        result.passed = False
+        return result
+
     merged = left[["open_ts", "close"]].merge(
         right[["open_ts", "close"]], on="open_ts", suffixes=("_a", "_b")
     )

@@ -162,6 +162,17 @@ def test_window_coverage_accepts_a_complete_window() -> None:
     assert result.passed, result.failures
 
 
+def test_a_duplicate_timestamp_cannot_inflate_the_venue_alignment() -> None:
+    stamps = [i * STEP for i in range(100)]
+    left = _frame(stamps, 100.0)
+    right = _frame(stamps[:-1] + [stamps[-1], stamps[-1]], 100.0)
+    result = compare_venues(left, right, name="basis", symbol="BTC")
+    assert result.duplicates == 1
+    assert result.aligned_ratio == 0.0
+    assert any("duplicate timestamps" in failure for failure in result.failures)
+    assert not result.passed
+
+
 def test_a_venue_comparison_over_a_tiny_overlap_fails() -> None:
     # The basis is measured on the join, so two venues that share five bars in a
     # hundred agreed with each other and passed the gate.
