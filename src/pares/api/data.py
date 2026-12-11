@@ -500,7 +500,17 @@ class DashboardData:
         )
         if merged.empty:
             return empty
+        # A zero or missing reference close is not a basis. Dividing by it
+        # produced inf or NaN, and JSONResponse refused the whole panel with a
+        # 500. Drop the bad pair and keep the time and value axes aligned.
+        merged = merged.replace([float("inf"), float("-inf")], float("nan"))
+        merged = merged[(merged["close_a"] > 0) & (merged["close_b"] > 0)]
         bps = (merged["close_a"] / merged["close_b"] - 1.0) * 10_000
+        finite = bps.map(math.isfinite)
+        merged = merged[finite]
+        bps = bps[finite]
+        if merged.empty:
+            return empty
         return {
             "symbol": spec.symbol,
             "venue": self.venue,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.27 - 2026-12-11
+
+- A basis row with a zero, NaN or infinite reference close is dropped. The chart keeps time and value aligned, and the API no longer returns invalid JSON.
+
 ## 0.2.26 - 2026-12-11
 
 - A non-finite close is returned as null. One bad lake row no longer breaks `/api/series` with a 500.
