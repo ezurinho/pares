@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.30 - 2026-12-11
+
+- Make the browser harness report ready before the first animation frame, so the empty state is testable too.
+
 ## 0.2.29 - 2026-12-11
 
 - Test the walk-forward panel in a real headless browser: bars, running total and the empty state.

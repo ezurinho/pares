@@ -30,6 +30,8 @@
       };
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
     window.ParesWalkforward.paint(document, payload, money);
+    document.body.dataset.ready = "1";
+    document.body.dataset.painted = "0";
     requestAnimationFrame(() => {
       const canvas = document.querySelector("#walkforward-chart canvas");
       let painted = 0;
@@ -39,7 +41,6 @@
         for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) painted += 1;
       }
       document.body.dataset.painted = painted > 0 ? "1" : "0";
-      document.body.dataset.ready = "1";
     });
   </script>
 </body>
