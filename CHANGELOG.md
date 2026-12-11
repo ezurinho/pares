@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.28 - 2026-12-11
+
+- Add the walk-forward panel: one OOS net bar per saved window and a clear empty state.
+- Read the newest saved study through `/api/walkforward`; never invent a window.
+
 ## 0.2.27 - 2026-12-11
 
 - A basis row with a zero, NaN or infinite reference close is dropped. The chart keeps time and value aligned, and the API no longer returns invalid JSON.

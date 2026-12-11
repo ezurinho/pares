@@ -470,3 +470,6 @@ tbody tr:hover { background: var(--surface-2); }
 @media (max-width: 640px) {
   #mesh { display: none; }
 }
+
+.panel-walkforward { padding-bottom: 10px; }
+.panel-walkforward.is-empty .chart { display: none; }

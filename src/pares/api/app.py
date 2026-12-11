@@ -117,6 +117,11 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
         """Manifest status of the saved reports, reused from the inventory."""
         return JSONResponse(data.reports())
 
+    @app.get("/api/walkforward")
+    def walkforward() -> JSONResponse:
+        """Latest saved walk-forward study, by out-of-sample window."""
+        return JSONResponse(data.walkforward())
+
     if web_dir is None:
         log.warning("web/ not found: serving the API only")
     else:

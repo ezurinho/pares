@@ -136,6 +136,62 @@ class DashboardData:
             "failed": sum(1 for c in checks if not c.get("passed")),
         }
 
+    # -- walk-forward report ----------------------------------------------
+    def walkforward(self) -> dict:
+        """Per-window OOS result from the newest saved walk-forward study."""
+        empty = {"available": False, "windows": [], "summary": None}
+        directory = self.cfg.reports_dir
+        if not directory.is_dir():
+            return {**empty, "reason": "no reports directory"}
+        reports = sorted(directory.glob("walkforward_*.json"))
+        if not reports:
+            return {**empty, "reason": "no saved walk-forward report"}
+        path = reports[-1]
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return {**empty, "reason": "walk-forward report cannot be read: %s" % exc}
+        windows = report.get("windows")
+        if not isinstance(windows, list) or not windows:
+            return {**empty, "source": path.name, "reason": "walk-forward report has no windows"}
+        rows = []
+        running = 0.0
+        for window in windows:
+            if not isinstance(window, dict):
+                continue
+            try:
+                net = float(window.get("net_usd") or 0.0)
+            except (TypeError, ValueError):
+                net = 0.0
+            if not math.isfinite(net):
+                net = 0.0
+            running += net
+            rows.append({
+                "index": window.get("index"),
+                "oos_start": window.get("oos_start"),
+                "oos_end": window.get("oos_end"),
+                "net_usd": net,
+                "cumulative_usd": running,
+                "equity_usd": _finite(window.get("end_equity_usd")),
+                "trades": window.get("trades"),
+                "passed": bool(window.get("passed")),
+                "killed": bool(window.get("killed")),
+            })
+        if not rows:
+            return {**empty, "source": path.name, "reason": "walk-forward report has no readable windows"}
+        return {
+            "available": True,
+            "source": path.name,
+            "generated_at": (report.get("meta") or {}).get("generated"),
+            "summary": {
+                "windows": len(rows),
+                "net_usd": round(running, 2),
+                "passed_windows": sum(1 for row in rows if row["passed"]),
+                "killed_windows": sum(1 for row in rows if row["killed"]),
+            },
+            "windows": rows,
+        }
+
     # -- saved reports ----------------------------------------------------
     def reports(self) -> dict:
         """Manifest status of every saved report, from the evidence inventory.
