@@ -99,22 +99,38 @@ To survive these costs, a pair signal must clear all of these:
    the null, on a sample with more than one market regime. Four active
    windows are not enough to prove a positive result either.
 
-### Cost sensitivity
+### Cost sensitivity: zero, 0.5x, 1x, 2x, 3x and 5x
 
 The same 41 windows, with the fee and slippage assumptions multiplied. Funding
-and borrow are unchanged. The 0.5x and 2x runs skip the null and use 100
-bootstrap repeats; the base run uses 100 null reps and 1,000 bootstrap repeats.
+and borrow are unchanged. A zero multiplier is not legal in the cost model
+(the scale must be positive), so the zero row is the 0.001x run: fees and
+slippage fall to 2.07 USD, the nearest measured point to no cost. Every
+sensitivity run skips the null and uses 100 bootstrap repeats; the base run
+uses 100 null reps and 1,000 bootstrap repeats.
 
 | Fees and slippage | Net USD | Return | Sharpe | Max drawdown | Trades |
 |---|---:|---:|---:|---:|---:|
+| 0x (0.001x minus fees) | -251.44 | -1.26% | -0.50 | 4.94% | 461 |
 | 0.5x | -711.99 | -3.56% | -1.51 | 4.96% | 244 |
 | 1x (base) | -930.04 | -4.65% | -2.00 | 5.01% | 206 |
 | 2x | -984.72 | -4.92% | -2.33 | 5.13% | 143 |
+| 3x | -996.66 | -4.98% | -2.38 | 5.10% | 106 |
+| 5x | -999.15 | -5.00% | -2.71 | 5.11% | 76 |
 
-The result is negative at every scale. Half the costs still loses 712 USD. The
-0.5x run trades more (244 against 206) because the cost filter admits more
-signals when costs are cheaper, so the loss does not fall by the full fee cut.
-The 2x run trades fewer and loses the most.
+**Cost it can bear: none.** The 0.001x run (measured net -253.51 USD) pays
+2.07 USD of fees and slippage and 102.75 USD of funding. Remove the fees and
+slippage and the same 461 trades still lose **251.44 USD** with no fee at all:
+funding alone is a cost here.
+The break-even point on these 461 trades is a rebate of 251.44 USD, about 0.55
+USD per trade, not a fee the run can pay. Above 1x the gross rises (357.36 USD at 3x, 507.38 USD
+at 5x) because the screen takes fewer trades, but the net stays near the 1,000
+USD drawdown budget and never recovers.
+
+The result is negative at every scale. The 0.5x run trades more (244 against
+206) because the cost filter admits more signals when costs are cheaper, so
+the loss does not fall by the full fee cut. At 0.001x the filter admits 461
+trades and the gross turns negative before any cost is paid: the signal is
+weak when it is not hidden by the cost bar.
 
 ### Null and bootstrap
 
