@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.40 - 2026-12-12
+
+- Fix the frozen build version. The Windows executable reported 0.2.38 because its fallback string was not updated with the package. A test now compares that fallback with `pyproject.toml`, so a release cannot ship the old number again.
+
 ## 0.2.39 - 2026-12-12
 
 - The walk-forward panel shows the best and worst symbols by net result, with win rate and leg count. It splits the symbols by rank, so a small report does not list the same symbol twice. A symbol win rate is a win count divided by its legs.
