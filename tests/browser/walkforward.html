@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <title>walk-forward harness</title>
+  <link rel="stylesheet" href="../../web/vendor/uplot.min.css" />
+  <link rel="stylesheet" href="../../web/styles.css" />
+  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }</style>
 </head>
 <body>
   <section class="panel panel-walkforward" id="walkforward-panel">
@@ -20,6 +23,13 @@
     <p class="sub" id="walkforward-sub"></p>
     <p class="screen-empty" id="walkforward-empty" hidden></p>
     <div class="chart chart-sm" id="walkforward-chart" style="width:600px;height:150px" hidden></div>
+    <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
+      <table id="walkforward-table">
+        <caption>Out-of-sample result for each window in the saved study</caption>
+        <thead><tr><th scope="col">Window</th><th scope="col">OOS dates</th><th scope="col" class="num">Net</th><th scope="col" class="num">PF</th><th scope="col" class="num">Trades</th><th scope="col">Result</th></tr></thead>
+        <tbody id="walkforward-rows"></tbody>
+      </table>
+    </div>
   </section>
   <script src="../../web/vendor/uplot.iife.min.js"></script>
   <script src="../../web/walkforward.js"></script>
@@ -65,15 +75,21 @@
     document.body.dataset.painted = "0";
     document.body.dataset.exportDisabled = document.querySelector("#walkforward-export").disabled ? "1" : "0";
     document.body.dataset.windows = document.querySelector("#walkforward-chart").dataset.windows || "0";
+    document.body.dataset.barWidth = String(window.ParesWalkforward.options().series[1].bars.size[0]);
     let frames = 0;
     function checkPainted() {
       const canvas = document.querySelector("#walkforward-chart canvas");
       let painted = 0;
+      let bars = 0;
       if (canvas) {
         const ctx = canvas.getContext("2d");
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) painted += 1;
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i + 3] > 0) painted += 1;
+          if (pixels[i + 1] > 150 && pixels[i] < 160 && pixels[i + 3] > 0) bars += 1;
+        }
       }
+      document.body.dataset.barsPainted = bars > 0 ? "1" : "0";
       if (painted > 0 || frames >= 20) {
         document.body.dataset.painted = painted > 0 ? "1" : "0";
         return;

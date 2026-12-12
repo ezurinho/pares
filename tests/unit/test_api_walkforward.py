@@ -94,6 +94,8 @@ def test_the_dashboard_has_the_walkforward_panel(tmp_path: Path) -> None:
 
     assert 'id="walkforward-panel"' in page
     assert 'id="walkforward-chart"' in page
+    assert 'id="walkforward-table"' in page
+    assert "Out-of-sample result for each window" in page
     assert "Walk-forward windows" in page
     assert "/api/walkforward" in script
     assert "loadWalkforward" in script

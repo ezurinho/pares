@@ -45,7 +45,7 @@
       });
     };
     return {
-      height: 170,
+      height: 150,
       padding: [10, 8, 4, 8],
       legend: { show: true },
       scales: { x: { time: true } },
@@ -58,7 +58,8 @@
           fill: "rgba(116,220,184,0.22)",
           paths: () => null,
           points: { show: false },
-          bars: { size: [0.62, 8] },
+          // One day in seconds: a 0.62 s bar is invisible at a daily scale.
+          bars: { size: [0.62 * 86400, 8] },
         },
         {
           label: "running total",
@@ -107,6 +108,41 @@
     return text;
   }
 
+  function paintTable(doc, data, money) {
+    const wrap = doc.querySelector("#walkforward-table-scroll");
+    const body = doc.querySelector("#walkforward-rows");
+    if (!wrap || !body) return;
+    wrap.hidden = !data.hasData;
+    body.replaceChildren();
+    body.dataset.rows = String(data.hasData ? data.rows.length : 0);
+    if (!data.hasData) return;
+    const cell = (text, cls) => {
+      const td = doc.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      return td;
+    };
+    let number = 0;
+    for (const row of data.rows) {
+      number += 1;
+      const tr = doc.createElement("tr");
+      const label = row.index === null || row.index === undefined ? number : Number(row.index) + 1;
+      const oos = [row.oos_start, row.oos_end].filter(Boolean).join(" -> ");
+      const net = Number(row.net_usd);
+      const pf = row.pf === null || row.pf === undefined ? "—" : Number(row.pf).toFixed(3);
+      const result = row.killed ? "killed" : row.passed === false || net < 0 ? "fail" : "pass";
+      tr.append(
+        cell(String(label)),
+        cell(oos || "—"),
+        cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        cell(pf, "num"),
+        cell(row.trades === null || row.trades === undefined ? "—" : String(row.trades), "num"),
+        cell(result, result === "pass" ? "tag ok" : "tag bad"),
+      );
+      body.append(tr);
+    }
+  }
+
   function paint(doc, payload, money) {
     const query = (selector) => doc.querySelector(selector);
     const panel = query("#walkforward-panel");
@@ -117,6 +153,7 @@
     const limit = query("#walkforward-limit");
     const data = view(payload, limit ? limit.value : "all");
     if (limit) limit.onchange = () => paint(doc, payload, money);
+    paintTable(doc, data, money);
     const exportBtn = query("#walkforward-export");
     if (exportBtn) {
       exportBtn.disabled = !data.hasData;
@@ -134,7 +171,7 @@
 
     const spec = options();
     // uPlot expects the bar path helper on each bar series.
-    spec.series[1].paths = window.uPlot.paths.bars({ size: [0.62, 8] });
+    spec.series[1].paths = window.uPlot.paths.bars({ size: [0.62 * 86400, 8] });
     const values = [data.labels, data.nets, data.cumulative];
     if (!target._walkforwardChart) {
       target._walkforwardChart = new window.uPlot(spec, values, target);
@@ -142,7 +179,7 @@
       target._walkforwardChart.setData(values);
     }
     if (target.clientWidth) {
-      target._walkforwardChart.setSize({ width: target.clientWidth, height: 170 });
+      target._walkforwardChart.setSize({ width: target.clientWidth, height: 150 });
     }
     target.dataset.windows = String(data.rows.length);
     target.dataset.cumulative = String(data.cumulative[data.cumulative.length - 1]);
@@ -154,5 +191,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paint };
 })();

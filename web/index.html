@@ -108,6 +108,22 @@
           </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
           <div class="chart chart-sm" id="walkforward-chart" hidden></div>
+          <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
+            <table id="walkforward-table">
+              <caption>Out-of-sample result for each window in the saved study</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Window</th>
+                  <th scope="col">OOS dates</th>
+                  <th scope="col" class="num">Net</th>
+                  <th scope="col" class="num">PF</th>
+                  <th scope="col" class="num">Trades</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody id="walkforward-rows"></tbody>
+            </table>
+          </div>
         </section>
 
         <section class="panel panel-graph is-empty" id="graph-panel">

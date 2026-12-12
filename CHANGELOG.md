@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.35 - 2026-12-12
+
+- The walk-forward panel has a table under the chart: one row per window with OOS dates, net, profit factor, trades and result. The browser test reads the table and its empty state.
+
 ## 0.2.34 - 2026-12-11
 
 - Wait for the chart canvas to paint before the browser test reads its pixels; no gate changes.

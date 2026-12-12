@@ -71,6 +71,15 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "OOS net $100" in dom
     assert 'id="walkforward-empty" hidden' in dom
     assert 'id="walkforward-chart" style="width:600px;height:150px"' in dom
+    assert 'data-rows="2"' in dom
+    assert 'data-bar-width="53568"' in dom
+    assert 'data-bars-painted="1"' in dom
+    assert "Out-of-sample result for each window" in dom
+    assert "2026-01-30 -&gt; 2026-02-28" in dom
+    assert "1.800" in dom
+    assert "0.600" in dom
+    assert ">pass<" in dom
+    assert ">fail<" in dom
 
 
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
@@ -103,6 +112,7 @@ def test_the_window_filter_paints_only_the_last_five() -> None:
 
     assert 'data-ready="1"' in dom
     assert 'data-windows="5"' in dom
+    assert 'data-rows="5"' in dom
     assert "· 5/14" in dom
     assert 'id="walkforward-limit"' in dom
 
@@ -117,3 +127,5 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'id="walkforward-chart" style="width:600px;height:150px" hidden' in dom
     assert 'data-painted="0"' in dom
     assert 'data-export-disabled="1"' in dom
+    assert 'data-rows="0"' in dom
+    assert 'id="walkforward-table-scroll" hidden' in dom

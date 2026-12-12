@@ -279,6 +279,10 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .wf-export:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .wf-export:disabled { color: var(--muted); cursor: not-allowed; }
 .chart-sm { height: 150px; }
+.wf-table { max-height: 246px; margin-top: 30px; border-top: 1px solid var(--line); }
+.wf-table caption { padding: 8px 0 6px; color: var(--muted); font: 11px/1.4 var(--mono); text-align: left; }
+.wf-table .pos { color: var(--ok); }
+.wf-table .neg { color: var(--bad); }
 .uplot { font-family: var(--mono) !important; }
 .u-legend { display: none; }
 
