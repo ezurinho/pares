@@ -191,7 +191,13 @@
       bar.append(fill);
       shareCell.append(bar, doc.createTextNode(share === null ? "—" : `${(share * 100).toFixed(1)}%`));
       const net = Number(row.net_usd);
+      const legs = Number(row.legs);
+      const perLeg = legs > 0 && Number.isFinite(net) ? net / legs : null;
       const dd = Number(row.drawdown_usd);
+      const perLegCell = doc.createElement("td");
+      perLegCell.className = "num";
+      perLegCell.dataset.netLeg = perLeg === null ? "" : perLeg.toFixed(2);
+      perLegCell.textContent = perLeg === null ? "—" : money.format(perLeg);
       const ddCell = doc.createElement("td");
       ddCell.className = "share";
       const ddBar = doc.createElement("i");
@@ -210,6 +216,7 @@
         cell(money.format(Number(row.funding_usd) || 0), "num"),
         cell(Number.isFinite(cost) ? money.format(cost) : "—", cost < 0 ? "num neg" : "num"),
         cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        perLegCell,
         ddCell,
         shareCell,
       );

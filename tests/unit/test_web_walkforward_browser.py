@@ -88,6 +88,8 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "Cost and drawdown by symbol" in dom
     assert ">BTC<" in dom
     assert "$15" in dom
+    assert 'data-net-leg="22.50"' in dom
+    assert 'data-net-leg="20.00"' in dom
     assert "$12" in dom
     assert "50.0%" in dom
     assert "width: 50%;" in dom

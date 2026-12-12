@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.42 - 2026-12-12
+
+- feat: show the net result of each symbol for each leg
+
 ## 0.2.41 - 2026-12-12
 
 - The walk-forward panel warns when a symbol breaks its prior worst window.
