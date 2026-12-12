@@ -170,6 +170,7 @@
     wrap.hidden = rows.length === 0;
     body.replaceChildren();
     body.dataset.rows = String(rows.length);
+    const maxDd = Math.max(0, ...rows.map((row) => Number(row.drawdown_usd) || 0));
     const cell = (text, cls) => {
       const td = doc.createElement("td");
       td.textContent = text;
@@ -188,6 +189,18 @@
       fill.style.width = share === null ? "0%" : `${Math.max(0, Math.min(100, share * 100)).toFixed(1)}%`;
       bar.append(fill);
       shareCell.append(bar, doc.createTextNode(share === null ? "—" : `${(share * 100).toFixed(1)}%`));
+      const net = Number(row.net_usd);
+      const dd = Number(row.drawdown_usd);
+      const ddCell = doc.createElement("td");
+      ddCell.className = "share";
+      const ddBar = doc.createElement("i");
+      ddBar.className = "cost-share dd-share";
+      const ddFill = doc.createElement("span");
+      ddFill.style.width = maxDd > 0 && Number.isFinite(dd)
+        ? `${Math.max(0, Math.min(100, (dd / maxDd) * 100)).toFixed(1)}%`
+        : "0%";
+      ddBar.append(ddFill);
+      ddCell.append(ddBar, doc.createTextNode(Number.isFinite(dd) ? money.format(dd) : "—"));
       tr.append(
         cell(String(row.symbol || "—")),
         cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
@@ -195,6 +208,8 @@
         cell(money.format(Number(row.slippage_usd) || 0), "num"),
         cell(money.format(Number(row.funding_usd) || 0), "num"),
         cell(Number.isFinite(cost) ? money.format(cost) : "—", cost < 0 ? "num neg" : "num"),
+        cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        ddCell,
         shareCell,
       );
       body.append(tr);

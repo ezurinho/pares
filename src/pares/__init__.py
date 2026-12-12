@@ -12,4 +12,4 @@ except PackageNotFoundError:  # a source tree that was never installed
         with _project.open("rb") as _handle:
             __version__ = tomllib.load(_handle)["project"]["version"]
     else:  # a frozen build without dist-info and without the project file
-        __version__ = "0.2.37"
+        __version__ = "0.2.38"

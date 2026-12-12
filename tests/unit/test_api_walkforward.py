@@ -92,10 +92,14 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
         "slippage_usd": 11.5,
         "funding_usd": 0.0,
         "cost_usd": 16.0,
+        "net_usd": 15.0,
+        "drawdown_usd": 25.0,
         "share": 0.4571,
     }
     assert payload["cost_by_symbol"][1]["cost_usd"] == 12.5
+    assert payload["cost_by_symbol"][1]["drawdown_usd"] == 15.0
     assert payload["cost_by_symbol"][2]["cost_usd"] == 6.5
+    assert payload["cost_by_symbol"][2]["drawdown_usd"] == 10.0
 
 
 def test_a_report_without_a_cost_bill_does_not_invent_5x(tmp_path: Path) -> None:
@@ -121,6 +125,7 @@ def test_trades_without_both_legs_do_not_invent_symbol_costs(tmp_path: Path) -> 
     payload = client.get("/api/walkforward").json()
 
     assert payload["cost_by_symbol"][0]["symbol"] == "BTC"
+    assert payload["cost_by_symbol"][0]["drawdown_usd"] == 25.0
     assert payload["summary"]["symbols"] == 3
 
 
@@ -145,7 +150,7 @@ def test_the_dashboard_has_the_walkforward_panel(tmp_path: Path) -> None:
     assert 'id="walkforward-chart"' in page
     assert 'id="walkforward-table"' in page
     assert 'id="walkforward-cost-table"' in page
-    assert "Cost by symbol" in page
+    assert "Cost and drawdown by symbol" in page
     assert "Out-of-sample result for each window" in page
     assert "Walk-forward windows" in page
     assert "/api/walkforward" in script

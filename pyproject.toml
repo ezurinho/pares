@@ -1,6 +1,6 @@
 [project]
 name = "pares"
-version = "0.2.37"
+version = "0.2.38"
 description = "Statistical pair arbitrage on crypto (paper only)"
 requires-python = ">=3.12,<3.14"
 dependencies = [

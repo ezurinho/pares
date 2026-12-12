@@ -286,9 +286,11 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .wf-costs { max-height: 210px; margin-top: 22px; border-top: 1px solid var(--line); }
 .wf-costs caption { padding: 8px 0 6px; color: var(--muted); font: 11px/1.4 var(--mono); text-align: left; }
 .wf-costs .neg { color: var(--bad); }
+.wf-costs .pos { color: var(--ok); }
 .wf-costs td.share { min-width: 118px; white-space: nowrap; }
 .cost-share { display: inline-block; width: 64px; height: 5px; margin-right: 7px; border: 1px solid var(--line-strong); vertical-align: middle; }
 .cost-share span { display: block; height: 100%; background: var(--accent); }
+.cost-share.dd-share span { background: var(--bad); }
 .uplot { font-family: var(--mono) !important; }
 .u-legend { display: none; }
 

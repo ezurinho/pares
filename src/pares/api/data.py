@@ -162,8 +162,8 @@ class DashboardData:
         # A pair trade has two legs. The report gives one cost bill for the
         # trade, so each leg carries half of fees, slippage and funding. This
         # is attribution for the panel, not a second cost model.
-        by_symbol: dict[str, dict[str, float]] = {}
-        for trade in report.get("trades") or []:
+        by_symbol: dict[str, dict[str, Any]] = {}
+        for order, trade in enumerate(report.get("trades") or []):
             if not isinstance(trade, dict):
                 continue
             try:
@@ -189,22 +189,34 @@ class DashboardData:
             for symbol in dict.fromkeys(symbols):
                 row = by_symbol.setdefault(
                     symbol,
-                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0},
+                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0, "pnl": []},
                 )
-                row["fees"] += values[0] * share
-                row["slippage"] += values[1] * share
-                row["funding"] += values[2] * share
-                row["legs"] += 1
-        costs = []
+                row["fees"] = float(row["fees"]) + values[0] * share
+                row["slippage"] = float(row["slippage"]) + values[1] * share
+                row["funding"] = float(row["funding"]) + values[2] * share
+                row["legs"] = float(row["legs"]) + 1
+                row["pnl"].append((order, net * share))
+        costs: list[dict[str, Any]] = []
         for symbol, row in by_symbol.items():
-            cost = row["fees"] + row["slippage"] - row["funding"]
+            cost = float(row["fees"]) + float(row["slippage"]) - float(row["funding"])
+            equity = 0.0
+            peak = 0.0
+            drawdown = 0.0
+            net_total = 0.0
+            for _order, pnl in sorted(row["pnl"], key=lambda point: point[0]):
+                equity += pnl
+                peak = max(peak, equity)
+                drawdown = max(drawdown, peak - equity)
+                net_total += pnl
             costs.append({
                 "symbol": symbol,
                 "legs": int(row["legs"]),
-                "fees_usd": round(row["fees"], 2),
-                "slippage_usd": round(row["slippage"], 2),
-                "funding_usd": round(row["funding"], 2),
+                "fees_usd": round(float(row["fees"]), 2),
+                "slippage_usd": round(float(row["slippage"]), 2),
+                "funding_usd": round(float(row["funding"]), 2),
                 "cost_usd": round(cost, 2),
+                "net_usd": round(net_total, 2),
+                "drawdown_usd": round(drawdown, 2),
             })
         costs.sort(key=lambda row: (-row["cost_usd"], row["symbol"]))
         total_cost = round(sum(row["cost_usd"] for row in costs), 2)
