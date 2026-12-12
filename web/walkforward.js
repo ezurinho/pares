@@ -67,6 +67,43 @@
     };
   }
 
+  function cell(value) {
+    const text = value === null || value === undefined ? "" : String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }
+
+  function csv(rows) {
+    const header = ["window", "IS", "OOS", "net", "PF", "trades"];
+    const lines = (rows || []).map((row, i) => {
+      const is = [row.is_start, row.is_end].filter(Boolean).join(" -> ");
+      const oos = [row.oos_start, row.oos_end].filter(Boolean).join(" -> ");
+      const net = Number.isFinite(Number(row.net_usd)) ? Number(row.net_usd).toFixed(2) : "";
+      const pf = row.pf === null || row.pf === undefined ? "" : Number(row.pf).toFixed(3);
+      return [
+        row.index === null || row.index === undefined ? i + 1 : Number(row.index) + 1,
+        is,
+        oos,
+        net,
+        pf,
+        row.trades === null || row.trades === undefined ? "" : row.trades,
+      ].map(cell).join(",");
+    });
+    return [header.join(","), ...lines].join("\r\n") + "\r\n";
+  }
+
+  function download(rows) {
+    const text = csv(rows);
+    const end = rows && rows.length ? String(rows[rows.length - 1].oos_end || "report") : "empty";
+    const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pares-walkforward-${end.replace(/[^0-9-]/g, "") || "report"}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    return text;
+  }
+
   function paint(doc, payload, money) {
     const query = (selector) => doc.querySelector(selector);
     const panel = query("#walkforward-panel");
@@ -75,6 +112,11 @@
     const empty = query("#walkforward-empty");
     const target = query("#walkforward-chart");
     const data = view(payload);
+    const exportBtn = query("#walkforward-export");
+    if (exportBtn) {
+      exportBtn.disabled = !data.hasData;
+      exportBtn.onclick = data.hasData ? () => download(data.rows) : null;
+    }
 
     empty.hidden = data.hasData;
     target.hidden = !data.hasData;
@@ -106,5 +148,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, paint };
+  window.ParesWalkforward = { view, options, csv, download, paint };
 })();

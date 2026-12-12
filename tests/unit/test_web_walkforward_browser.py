@@ -82,6 +82,22 @@ def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
     assert "1/1 pass" in dom
 
 
+def test_the_export_button_downloads_a_csv_with_every_column() -> None:
+    dom = _dom("click")
+
+    assert 'data-export-disabled="0"' in dom
+    assert 'data-filename="pares-walkforward-2026-03-30.csv"' in dom
+    assert "window,IS,OOS,net,PF,trades" in dom
+    assert "1,2026-01-01 -&gt; 2026-01-30,2026-01-30 -&gt; 2026-02-28,120.50,1.800,4" in dom
+    assert "2,2026-01-31 -&gt; 2026-02-28,2026-02-28 -&gt; 2026-03-30,-20.50,0.600,2" in dom
+
+
+def test_csv_quotes_a_field_with_a_comma_and_a_quote() -> None:
+    dom = _dom("escape")
+
+    assert '"2026-01-30, ""x""' in dom
+
+
 def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     dom = _dom("empty")
 
@@ -91,3 +107,4 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'id="walkforward-empty" style=""' not in dom
     assert 'id="walkforward-chart" style="width:600px;height:150px" hidden' in dom
     assert 'data-painted="0"' in dom
+    assert 'data-export-disabled="1"' in dom

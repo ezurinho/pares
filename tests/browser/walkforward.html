@@ -6,20 +6,25 @@
 </head>
 <body>
   <section class="panel panel-walkforward" id="walkforward-panel">
-    <span class="chip" id="walkforward-chip">reading</span>
+    <div class="wf-actions">
+      <span class="chip" id="walkforward-chip">reading</span>
+      <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
+    </div>
     <p class="sub" id="walkforward-sub"></p>
     <p class="screen-empty" id="walkforward-empty" hidden></p>
     <div class="chart chart-sm" id="walkforward-chart" style="width:600px;height:150px" hidden></div>
   </section>
   <script src="../../web/vendor/uplot.iife.min.js"></script>
   <script src="../../web/walkforward.js"></script>
+  <pre id="csv-out" hidden></pre>
   <script>
     const params = new URLSearchParams(location.search);
     const mode = params.get("case") || "data";
     const windows = [
-      { oos_end: "2026-01-30", net_usd: 120.5 },
-      { oos_end: "2026-03-01", net_usd: -20.5 },
+      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, pf: 1.8, trades: 4 },
+      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, pf: 0.6, trades: 2 },
     ];
+    if (mode === "escape") windows[0].oos_start = '2026-01-30, "x"';
     const payload = mode === "empty"
       ? { available: false, reason: "No saved walk-forward report" }
       : {
@@ -30,8 +35,18 @@
       };
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
     window.ParesWalkforward.paint(document, payload, money);
+    URL.createObjectURL = (blob) => {
+      blob.text().then((text) => { document.querySelector("#csv-out").textContent = text; });
+      return "blob:test";
+    };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {
+      document.body.dataset.filename = this.download;
+    };
+    if (mode === "click" || mode === "escape") document.querySelector("#walkforward-export").click();
     document.body.dataset.ready = "1";
     document.body.dataset.painted = "0";
+    document.body.dataset.exportDisabled = document.querySelector("#walkforward-export").disabled ? "1" : "0";
     requestAnimationFrame(() => {
       const canvas = document.querySelector("#walkforward-chart canvas");
       let painted = 0;

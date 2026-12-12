@@ -94,7 +94,10 @@
               <h2>Walk-forward windows</h2>
               <p class="sub" id="walkforward-sub">Out-of-sample net result, by window</p>
             </div>
-            <span class="chip" id="walkforward-chip">reading</span>
+            <div class="wf-actions">
+              <span class="chip" id="walkforward-chip">reading</span>
+              <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
+            </div>
           </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
           <div class="chart chart-sm" id="walkforward-chart" hidden></div>

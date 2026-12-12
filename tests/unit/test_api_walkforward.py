@@ -20,6 +20,8 @@ def _client(tmp_path: Path) -> TestClient:
         "windows": [
             {
                 "index": 0,
+                "is_start": "2025-07-05",
+                "is_end": "2026-01-01",
                 "oos_start": "2026-01-01",
                 "oos_end": "2026-01-30",
                 "net_usd": 120.5,
@@ -30,6 +32,8 @@ def _client(tmp_path: Path) -> TestClient:
             },
             {
                 "index": 1,
+                "is_start": "2025-07-05",
+                "is_end": "2026-01-31",
                 "oos_start": "2026-01-31",
                 "oos_end": "2026-03-01",
                 "net_usd": -20.5,
@@ -38,6 +42,12 @@ def _client(tmp_path: Path) -> TestClient:
                 "passed": False,
                 "killed": True,
             },
+        ],
+        "trades": [
+            {"window": 0, "net_usd": 80.0},
+            {"window": 0, "net_usd": -20.0},
+            {"window": 1, "net_usd": 10.0},
+            {"window": 1, "net_usd": -30.0},
         ],
     }
     (tmp_path / "data" / "reports" / "walkforward_demo.json").write_text(
@@ -60,6 +70,9 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
     assert [row["net_usd"] for row in payload["windows"]] == [120.5, -20.5]
     assert payload["windows"][0]["cumulative_usd"] == 120.5
     assert payload["windows"][1]["cumulative_usd"] == 100.0
+    assert payload["windows"][0]["is_start"] == "2025-07-05"
+    assert payload["windows"][0]["pf"] == 4.0
+    assert payload["windows"][1]["pf"] == 0.3333
 
 
 def test_walkforward_endpoint_explains_an_empty_directory(tmp_path: Path) -> None:

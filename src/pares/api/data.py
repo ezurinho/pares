@@ -154,6 +154,22 @@ class DashboardData:
         windows = report.get("windows")
         if not isinstance(windows, list) or not windows:
             return {**empty, "source": path.name, "reason": "walk-forward report has no windows"}
+        # One pass over the closed trades gives a profit factor for each
+        # window. The report saves the trades, so the dashboard does not have
+        # to invent a PF from the net result.
+        wins: dict[object, float] = {}
+        losses: dict[object, float] = {}
+        for trade in report.get("trades") or []:
+            if not isinstance(trade, dict):
+                continue
+            try:
+                net = float(trade.get("net_usd") or 0.0)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(net):
+                continue
+            bucket = wins if net > 0 else losses
+            bucket[trade.get("window")] = bucket.get(trade.get("window"), 0.0) + abs(net)
         rows = []
         running = 0.0
         for window in windows:
@@ -166,11 +182,24 @@ class DashboardData:
             if not math.isfinite(net):
                 net = 0.0
             running += net
+            index = window.get("index")
+            won = wins.get(index, 0.0)
+            lost = losses.get(index, 0.0)
+            stored = window.get("pf")
+            try:
+                pf = float(stored) if stored is not None else (won / lost if lost else None)
+            except (TypeError, ValueError):
+                pf = won / lost if lost else None
+            if pf is not None and not math.isfinite(pf):
+                pf = None
             rows.append({
-                "index": window.get("index"),
+                "index": index,
+                "is_start": window.get("is_start"),
+                "is_end": window.get("is_end"),
                 "oos_start": window.get("oos_start"),
                 "oos_end": window.get("oos_end"),
                 "net_usd": net,
+                "pf": round(pf, 4) if pf is not None else None,
                 "cumulative_usd": running,
                 "equity_usd": _finite(window.get("end_equity_usd")),
                 "trades": window.get("trades"),

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.31 - 2026-12-11
+
+- Export the walk-forward windows as CSV: window, in-sample, out-of-sample, net, profit factor and trades.
+- Read the in-sample dates and the profit factor from the saved report; quote commas and quotes in the file.
+
 ## 0.2.30 - 2026-12-11
 
 - Make the browser harness report ready before the first animation frame, so the empty state is testable too.
