@@ -40,6 +40,7 @@
       net5Total,
       cumulative,
       costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
+      alerts: Array.isArray(payload.worst_window_alerts) ? payload.worst_window_alerts : [],
       summary: payload.summary || {},
       reason: payload.reason || "No saved walk-forward report",
       source: payload.source || "",
@@ -254,6 +255,29 @@
     }
   }
 
+  function paintWorstWindowAlerts(doc, data, money) {
+    const box = doc.querySelector("#walkforward-alert");
+    const body = doc.querySelector("#walkforward-alert-rows");
+    const empty = doc.querySelector("#walkforward-alert-empty");
+    const count = doc.querySelector("#walkforward-alert-count");
+    if (!box || !body || !empty || !count) return;
+    const alerts = data.alerts;
+    box.hidden = !data.hasData;
+    body.replaceChildren();
+    box.dataset.alerts = String(alerts.length);
+    empty.hidden = alerts.length > 0;
+    count.textContent = alerts.length ? `${alerts.length} symbol${alerts.length === 1 ? "" : "s"}` : "none";
+    for (const alert of alerts) {
+      const li = doc.createElement("li");
+      const symbol = String(alert.symbol || "—");
+      const net = Number(alert.net_usd);
+      const prior = Number(alert.prior_worst_usd);
+      li.dataset.symbol = symbol;
+      li.textContent = `${symbol}: ${money.format(Number.isFinite(net) ? net : 0)} in window ${alert.window}, worse than ${money.format(Number.isFinite(prior) ? prior : 0)}.`;
+      body.append(li);
+    }
+  }
+
   function paint(doc, payload, money) {
     const query = (selector) => doc.querySelector(selector);
     const panel = query("#walkforward-panel");
@@ -266,6 +290,7 @@
     if (limit) limit.onchange = () => paint(doc, payload, money);
     paintTable(doc, data, money);
     paintEdgeTable(doc, data, money);
+    paintWorstWindowAlerts(doc, data, money);
     paintCostTable(doc, data, money);
     const exportBtn = query("#walkforward-export");
     if (exportBtn) {
@@ -308,5 +333,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintCostTable, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWorstWindowAlerts, paintCostTable, paint };
 })();

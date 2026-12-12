@@ -295,6 +295,13 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .wf-costs .neg { color: var(--bad); }
 .wf-costs .pos { color: var(--ok); }
 .wf-costs td.share { min-width: 118px; white-space: nowrap; }
+.wf-alert { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 8px; }
+.wf-alert-head { display: flex; justify-content: space-between; color: var(--muted); font: 11px/1.4 var(--mono); text-transform: uppercase; }
+.wf-alert-head b { color: var(--bad); font-weight: 400; text-transform: none; }
+.wf-alert ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.wf-alert li { color: var(--text); font: 12px/1.7 var(--mono); border-top: 1px solid var(--line); }
+.wf-alert li::before { content: "! "; color: var(--bad); }
+.wf-alert p { margin: 6px 0 0; color: var(--muted); font: 11px/1.4 var(--mono); }
 .cost-share { display: inline-block; width: 64px; height: 5px; margin-right: 7px; border: 1px solid var(--line-strong); vertical-align: middle; }
 .cost-share span { display: block; height: 100%; background: var(--accent); }
 .cost-share.dd-share span { background: var(--bad); }

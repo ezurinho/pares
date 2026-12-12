@@ -139,7 +139,8 @@ class DashboardData:
     # -- walk-forward report ----------------------------------------------
     def walkforward(self) -> dict:
         """Per-window OOS result from the newest saved walk-forward study."""
-        empty = {"available": False, "windows": [], "summary": None, "cost_by_symbol": []}
+        empty = {"available": False, "windows": [], "summary": None,
+                 "cost_by_symbol": [], "worst_window_alerts": []}
         directory = self.cfg.reports_dir
         if not directory.is_dir():
             return {**empty, "reason": "no reports directory"}
@@ -163,6 +164,7 @@ class DashboardData:
         # trade, so each leg carries half of fees, slippage and funding. This
         # is attribution for the panel, not a second cost model.
         by_symbol: dict[str, dict[str, Any]] = {}
+        by_symbol_window: dict[str, dict[object, float]] = {}
         for order, trade in enumerate(report.get("trades") or []):
             if not isinstance(trade, dict):
                 continue
@@ -200,6 +202,9 @@ class DashboardData:
                 elif net < 0:
                     row["losses"] = float(row["losses"]) + 1
                 row["pnl"].append((order, net * share))
+                window_values = by_symbol_window.setdefault(symbol, {})
+                window_key = trade.get("window")
+                window_values[window_key] = float(window_values.get(window_key, 0.0)) + net * share
         costs: list[dict[str, Any]] = []
         for symbol, row in by_symbol.items():
             cost = float(row["fees"]) + float(row["slippage"]) - float(row["funding"])
@@ -285,6 +290,30 @@ class DashboardData:
             })
         if not rows:
             return {**empty, "source": path.name, "reason": "walk-forward report has no readable windows"}
+        # A symbol breaks its prior worst window when its net in the newest
+        # window is below every earlier window. Only observed windows count;
+        # a missing symbol in the latest window is not a zero.
+        latest = rows[-1]["index"]
+        latest_position = len(rows)
+        alerts: list[dict[str, Any]] = []
+        for symbol, values in by_symbol_window.items():
+            if latest not in values:
+                continue
+            earlier = [float(value) for key, value in values.items()
+                       if key != latest and math.isfinite(float(value))]
+            if not earlier:
+                continue
+            prior_worst = min(earlier)
+            current = float(values[latest])
+            if current < prior_worst - 1e-9:
+                alerts.append({
+                    "symbol": symbol,
+                    "window": latest_position,
+                    "window_index": latest,
+                    "net_usd": round(current, 2),
+                    "prior_worst_usd": round(prior_worst, 2),
+                })
+        alerts.sort(key=lambda row: (row["net_usd"], row["symbol"]))
         return {
             "available": True,
             "source": path.name,
@@ -299,6 +328,7 @@ class DashboardData:
             },
             "windows": rows,
             "cost_by_symbol": costs,
+            "worst_window_alerts": alerts,
         }
 
     # -- saved reports ----------------------------------------------------

@@ -105,6 +105,12 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
     assert payload["cost_by_symbol"][1]["drawdown_usd"] == 15.0
     assert payload["cost_by_symbol"][2]["cost_usd"] == 6.5
     assert payload["cost_by_symbol"][2]["drawdown_usd"] == 10.0
+    assert payload["worst_window_alerts"] == [
+        {"symbol": "BTC", "window": 2, "window_index": 1,
+         "net_usd": -15.0, "prior_worst_usd": 30.0},
+        {"symbol": "ETH", "window": 2, "window_index": 1,
+         "net_usd": -10.0, "prior_worst_usd": 40.0},
+    ]
 
 
 def test_a_report_without_a_cost_bill_does_not_invent_5x(tmp_path: Path) -> None:
@@ -143,6 +149,7 @@ def test_walkforward_endpoint_explains_an_empty_directory(tmp_path: Path) -> Non
 
     assert payload["available"] is False
     assert payload["windows"] == []
+    assert payload["worst_window_alerts"] == []
     assert payload["reason"] == "no saved walk-forward report"
 
 

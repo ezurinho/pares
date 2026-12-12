@@ -98,6 +98,9 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert dom.index(">Best<") < dom.index(">Worst<")
     assert ">100%<" in dom
     assert ">0%<" in dom
+    assert 'id="walkforward-alert" data-alerts="1"' in dom
+    assert "new worst window" in dom
+    assert "BTC: -$34 in window 2, worse than -$20." in dom
 
 
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
