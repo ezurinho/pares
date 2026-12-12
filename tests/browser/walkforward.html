@@ -47,7 +47,8 @@
     document.body.dataset.ready = "1";
     document.body.dataset.painted = "0";
     document.body.dataset.exportDisabled = document.querySelector("#walkforward-export").disabled ? "1" : "0";
-    requestAnimationFrame(() => {
+    let frames = 0;
+    function checkPainted() {
       const canvas = document.querySelector("#walkforward-chart canvas");
       let painted = 0;
       if (canvas) {
@@ -55,8 +56,14 @@
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         for (let i = 3; i < pixels.length; i += 4) if (pixels[i] > 0) painted += 1;
       }
-      document.body.dataset.painted = painted > 0 ? "1" : "0";
-    });
+      if (painted > 0 || frames >= 20) {
+        document.body.dataset.painted = painted > 0 ? "1" : "0";
+        return;
+      }
+      frames += 1;
+      requestAnimationFrame(checkPainted);
+    }
+    requestAnimationFrame(checkPainted);
   </script>
 </body>
 </html>

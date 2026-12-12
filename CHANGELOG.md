@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.2.31 - 2026-12-11
+## 0.2.32 - 2026-12-11
 
+- Wait for the chart canvas to paint before the browser test reads its pixels; no gate changes.
 - Export the walk-forward windows as CSV: window, in-sample, out-of-sample, net, profit factor and trades.
 - Read the in-sample dates and the profit factor from the saved report; quote commas and quotes in the file.
 
