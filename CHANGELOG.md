@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.39 - 2026-12-12
+
+- The walk-forward panel shows the best and worst symbols by net result, with win rate and leg count. It splits the symbols by rank, so a small report does not list the same symbol twice. A symbol win rate is a win count divided by its legs.
+
 ## 0.2.38 - 2026-12-12
 
 - Show the worst drawdown of each symbol in the walk-forward table. Each pair trade splits its net result equally between its two legs, and a flat bar compares the depths. The table stays empty when the report has no trade legs.

@@ -88,6 +88,9 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
     assert payload["cost_by_symbol"][0] == {
         "symbol": "BTC",
         "legs": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate": 0.3333,
         "fees_usd": 4.5,
         "slippage_usd": 11.5,
         "funding_usd": 0.0,
@@ -96,6 +99,8 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
         "drawdown_usd": 25.0,
         "share": 0.4571,
     }
+    assert payload["cost_by_symbol"][1]["win_rate"] == 0.6667
+    assert payload["cost_by_symbol"][2]["win_rate"] == 0.5
     assert payload["cost_by_symbol"][1]["cost_usd"] == 12.5
     assert payload["cost_by_symbol"][1]["drawdown_usd"] == 15.0
     assert payload["cost_by_symbol"][2]["cost_usd"] == 6.5
@@ -150,7 +155,9 @@ def test_the_dashboard_has_the_walkforward_panel(tmp_path: Path) -> None:
     assert 'id="walkforward-chart"' in page
     assert 'id="walkforward-table"' in page
     assert 'id="walkforward-cost-table"' in page
+    assert 'id="walkforward-edge-table"' in page
     assert "Cost and drawdown by symbol" in page
+    assert "Best and worst symbols by net result" in page
     assert "Out-of-sample result for each window" in page
     assert "Walk-forward windows" in page
     assert "/api/walkforward" in script

@@ -283,6 +283,13 @@ h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 .wf-table caption { padding: 8px 0 6px; color: var(--muted); font: 11px/1.4 var(--mono); text-align: left; }
 .wf-table .pos { color: var(--ok); }
 .wf-table .neg { color: var(--bad); }
+.wf-edge { max-height: 180px; margin-top: 22px; border-top: 1px solid var(--line); }
+.wf-edge caption { padding: 8px 0 6px; color: var(--muted); font: 11px/1.4 var(--mono); text-align: left; }
+.wf-edge .tag { color: var(--muted); font: 11px/1.4 var(--mono); text-transform: uppercase; }
+.wf-edge .tag.best { color: var(--ok); }
+.wf-edge .tag.worst { color: var(--bad); }
+.wf-edge .neg { color: var(--bad); }
+.wf-edge .pos { color: var(--ok); }
 .wf-costs { max-height: 210px; margin-top: 22px; border-top: 1px solid var(--line); }
 .wf-costs caption { padding: 8px 0 6px; color: var(--muted); font: 11px/1.4 var(--mono); text-align: left; }
 .wf-costs .neg { color: var(--bad); }

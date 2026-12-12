@@ -108,6 +108,21 @@
           </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
           <div class="chart chart-sm" id="walkforward-chart" hidden></div>
+          <div class="table-scroll wf-edge" id="walkforward-edge-scroll" hidden>
+            <table id="walkforward-edge-table">
+              <caption>Best and worst symbols by net result. Each leg carries half of its pair result.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Group</th>
+                  <th scope="col">Symbol</th>
+                  <th scope="col" class="num">Net</th>
+                  <th scope="col" class="num">Win rate</th>
+                  <th scope="col" class="num">Legs</th>
+                </tr>
+              </thead>
+              <tbody id="walkforward-edge-rows"></tbody>
+            </table>
+          </div>
           <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
             <table id="walkforward-table">
               <caption>Out-of-sample result for each window in the saved study</caption>

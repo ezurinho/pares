@@ -92,6 +92,12 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "50.0%" in dom
     assert "width: 50%;" in dom
     assert "dd-share" in dom
+    assert 'id="walkforward-edge-rows" data-rows="3"' in dom
+    assert "Best and worst symbols by net result" in dom
+    assert "Each leg carries half of its pair result" in dom
+    assert dom.index(">Best<") < dom.index(">Worst<")
+    assert ">100%<" in dom
+    assert ">0%<" in dom
 
 
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
@@ -141,3 +147,4 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'data-export-disabled="1"' in dom
     assert 'data-rows="0"' in dom
     assert 'id="walkforward-table-scroll" hidden' in dom
+    assert 'id="walkforward-edge-scroll" hidden' in dom

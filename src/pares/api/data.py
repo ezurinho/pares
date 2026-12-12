@@ -189,12 +189,16 @@ class DashboardData:
             for symbol in dict.fromkeys(symbols):
                 row = by_symbol.setdefault(
                     symbol,
-                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0, "pnl": []},
+                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0, "wins": 0.0, "losses": 0.0, "pnl": []},
                 )
                 row["fees"] = float(row["fees"]) + values[0] * share
                 row["slippage"] = float(row["slippage"]) + values[1] * share
                 row["funding"] = float(row["funding"]) + values[2] * share
                 row["legs"] = float(row["legs"]) + 1
+                if net > 0:
+                    row["wins"] = float(row["wins"]) + 1
+                elif net < 0:
+                    row["losses"] = float(row["losses"]) + 1
                 row["pnl"].append((order, net * share))
         costs: list[dict[str, Any]] = []
         for symbol, row in by_symbol.items():
@@ -211,6 +215,10 @@ class DashboardData:
             costs.append({
                 "symbol": symbol,
                 "legs": int(row["legs"]),
+                "wins": int(row["wins"]),
+                "losses": int(row["losses"]),
+                "win_rate": (round(float(row["wins"]) / float(row["legs"]), 4)
+                             if float(row["legs"]) else None),
                 "fees_usd": round(float(row["fees"]), 2),
                 "slippage_usd": round(float(row["slippage"]), 2),
                 "funding_usd": round(float(row["funding"]), 2),

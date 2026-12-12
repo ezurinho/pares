@@ -216,6 +216,44 @@
     }
   }
 
+  function paintEdgeTable(doc, data, money) {
+    const wrap = doc.querySelector("#walkforward-edge-scroll");
+    const body = doc.querySelector("#walkforward-edge-rows");
+    if (!wrap || !body) return;
+    const ranked = (data.costs || [])
+      .filter((row) => Number.isFinite(Number(row.net_usd)))
+      .slice()
+      .sort((a, b) => Number(b.net_usd) - Number(a.net_usd)
+        || String(a.symbol || "").localeCompare(String(b.symbol || "")));
+    const bestCount = Math.min(3, Math.ceil(ranked.length / 2));
+    const worstCount = Math.min(3, ranked.length - bestCount);
+    const picked = ranked.slice(0, bestCount).map((row) => ({ row, group: "Best" }))
+      .concat(ranked.slice(ranked.length - worstCount).reverse()
+        .map((row) => ({ row, group: "Worst" })));
+    wrap.hidden = picked.length === 0;
+    body.replaceChildren();
+    body.dataset.rows = String(picked.length);
+    const cell = (text, cls) => {
+      const td = doc.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      return td;
+    };
+    for (const { row, group } of picked) {
+      const tr = doc.createElement("tr");
+      const net = Number(row.net_usd);
+      const rate = row.win_rate === null || row.win_rate === undefined ? null : Number(row.win_rate);
+      tr.append(
+        cell(group, `tag ${group.toLowerCase()}`),
+        cell(String(row.symbol || "—")),
+        cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        cell(rate === null || !Number.isFinite(rate) ? "—" : `${(rate * 100).toFixed(0)}%`, "num"),
+        cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
+      );
+      body.append(tr);
+    }
+  }
+
   function paint(doc, payload, money) {
     const query = (selector) => doc.querySelector(selector);
     const panel = query("#walkforward-panel");
@@ -227,6 +265,7 @@
     const data = view(payload, limit ? limit.value : "all");
     if (limit) limit.onchange = () => paint(doc, payload, money);
     paintTable(doc, data, money);
+    paintEdgeTable(doc, data, money);
     paintCostTable(doc, data, money);
     const exportBtn = query("#walkforward-export");
     if (exportBtn) {
@@ -269,5 +308,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintCostTable, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintCostTable, paint };
 })();
