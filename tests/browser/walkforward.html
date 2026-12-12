@@ -8,6 +8,13 @@
   <section class="panel panel-walkforward" id="walkforward-panel">
     <div class="wf-actions">
       <span class="chip" id="walkforward-chip">reading</span>
+      <label class="wf-limit-label">Windows
+        <select id="walkforward-limit" aria-label="Windows to show">
+          <option value="5">Last 5</option>
+          <option value="10">Last 10</option>
+          <option value="all" selected>All</option>
+        </select>
+      </label>
       <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
     </div>
     <p class="sub" id="walkforward-sub"></p>
@@ -25,6 +32,11 @@
       { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, pf: 0.6, trades: 2 },
     ];
     if (mode === "escape") windows[0].oos_start = '2026-01-30, "x"';
+    if (mode === "filter") {
+      for (let i = 0; i < 12; i += 1) {
+        windows.push({ index: i + 2, is_start: "2026-03-01", is_end: "2026-03-30", oos_start: "2026-03-30", oos_end: `2026-04-${String(i + 1).padStart(2, "0")}`, net_usd: i + 1, pf: 1.1, trades: 1 });
+      }
+    }
     const payload = mode === "empty"
       ? { available: false, reason: "No saved walk-forward report" }
       : {
@@ -35,6 +47,11 @@
       };
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
     window.ParesWalkforward.paint(document, payload, money);
+    if (mode === "filter") {
+      const select = document.querySelector("#walkforward-limit");
+      select.value = "5";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     URL.createObjectURL = (blob) => {
       blob.text().then((text) => { document.querySelector("#csv-out").textContent = text; });
       return "blob:test";
@@ -47,6 +64,7 @@
     document.body.dataset.ready = "1";
     document.body.dataset.painted = "0";
     document.body.dataset.exportDisabled = document.querySelector("#walkforward-export").disabled ? "1" : "0";
+    document.body.dataset.windows = document.querySelector("#walkforward-chart").dataset.windows || "0";
     let frames = 0;
     function checkPainted() {
       const canvas = document.querySelector("#walkforward-chart canvas");

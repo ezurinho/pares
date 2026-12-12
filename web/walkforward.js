@@ -14,8 +14,10 @@
     font: "11px ui-monospace, monospace",
   };
 
-  function view(payload) {
-    const rows = payload && payload.available ? payload.windows || [] : [];
+  function view(payload, limit) {
+    const all = payload && payload.available ? payload.windows || [] : [];
+    const keep = limit === "5" || limit === "10" ? Number(limit) : all.length;
+    const rows = all.slice(Math.max(0, all.length - keep));
     let running = 0;
     const cumulative = rows.map((row) => {
       running += Number(row.net_usd) || 0;
@@ -24,6 +26,7 @@
     return {
       hasData: rows.length > 0,
       rows,
+      total: all.length,
       labels: rows.map((row) => Date.parse(`${row.oos_end}T00:00:00Z`) / 1000),
       nets: rows.map((row) => Number(row.net_usd) || 0),
       cumulative,
@@ -111,7 +114,9 @@
     const sub = query("#walkforward-sub");
     const empty = query("#walkforward-empty");
     const target = query("#walkforward-chart");
-    const data = view(payload);
+    const limit = query("#walkforward-limit");
+    const data = view(payload, limit ? limit.value : "all");
+    if (limit) limit.onchange = () => paint(doc, payload, money);
     const exportBtn = query("#walkforward-export");
     if (exportBtn) {
       exportBtn.disabled = !data.hasData;
@@ -141,7 +146,8 @@
     }
     target.dataset.windows = String(data.rows.length);
     target.dataset.cumulative = String(data.cumulative[data.cumulative.length - 1]);
-    chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`;
+    chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`
+      + (data.total > data.rows.length ? ` · ${data.rows.length}/${data.total}` : "");
     sub.textContent =
       `OOS net ${money.format(data.summary.net_usd || 0)} · ` +
       `${data.summary.killed_windows || 0} killed · ${data.source}`;

@@ -98,6 +98,15 @@ def test_csv_quotes_a_field_with_a_comma_and_a_quote() -> None:
     assert '"2026-01-30, ""x""' in dom
 
 
+def test_the_window_filter_paints_only_the_last_five() -> None:
+    dom = _dom("filter")
+
+    assert 'data-ready="1"' in dom
+    assert 'data-windows="5"' in dom
+    assert "· 5/14" in dom
+    assert 'id="walkforward-limit"' in dom
+
+
 def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     dom = _dom("empty")
 
