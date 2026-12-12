@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.41 - 2026-12-12
+
+- The walk-forward panel warns when a symbol breaks its prior worst window.
+  It compares the newest window net with every earlier window for that symbol
+  and names the current and prior values. A symbol that was absent from the
+  newest window is not counted as zero. A browser test checks the warning.
+
 ## 0.2.40 - 2026-12-12
 
 - Fix the frozen build version. The Windows executable reported 0.2.38 because its fallback string was not updated with the package. A test now compares that fallback with `pyproject.toml`, so a release cannot ship the old number again.
