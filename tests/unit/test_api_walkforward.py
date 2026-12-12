@@ -25,6 +25,10 @@ def _client(tmp_path: Path) -> TestClient:
                 "oos_start": "2026-01-01",
                 "oos_end": "2026-01-30",
                 "net_usd": 120.5,
+                "gross_usd": 140.0,
+                "fees_usd": 5.0,
+                "slippage_usd": 14.5,
+                "funding_usd": 0.0,
                 "end_equity_usd": 10120.5,
                 "trades": 4,
                 "passed": True,
@@ -37,6 +41,10 @@ def _client(tmp_path: Path) -> TestClient:
                 "oos_start": "2026-01-31",
                 "oos_end": "2026-03-01",
                 "net_usd": -20.5,
+                "gross_usd": -10.0,
+                "fees_usd": 2.0,
+                "slippage_usd": 8.5,
+                "funding_usd": 0.0,
                 "end_equity_usd": 10100.0,
                 "trades": 2,
                 "passed": False,
@@ -68,11 +76,25 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
         "killed_windows": 1,
     }
     assert [row["net_usd"] for row in payload["windows"]] == [120.5, -20.5]
+    assert [row["net_5x_usd"] for row in payload["windows"]] == [42.5, -62.5]
     assert payload["windows"][0]["cumulative_usd"] == 120.5
     assert payload["windows"][1]["cumulative_usd"] == 100.0
     assert payload["windows"][0]["is_start"] == "2025-07-05"
     assert payload["windows"][0]["pf"] == 4.0
     assert payload["windows"][1]["pf"] == 0.3333
+
+
+def test_a_report_without_a_cost_bill_does_not_invent_5x(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    path = tmp_path / "data" / "reports" / "walkforward_demo.json"
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["windows"][0].pop("fees_usd")
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+    payload = client.get("/api/walkforward").json()
+
+    assert payload["windows"][0]["net_5x_usd"] is None
+    assert payload["windows"][1]["net_5x_usd"] == -62.5
 
 
 def test_walkforward_endpoint_explains_an_empty_directory(tmp_path: Path) -> None:

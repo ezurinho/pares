@@ -23,12 +23,21 @@
       running += Number(row.net_usd) || 0;
       return Math.round(running * 100) / 100;
     });
+    const net5 = rows.map((row) => {
+      const value = Number(row.net_5x_usd);
+      return Number.isFinite(value) ? value : null;
+    });
+    const net5Total = net5.every((value) => value !== null)
+      ? Math.round(net5.reduce((sum, value) => sum + value, 0) * 100) / 100
+      : null;
     return {
       hasData: rows.length > 0,
       rows,
       total: all.length,
       labels: rows.map((row) => Date.parse(`${row.oos_end}T00:00:00Z`) / 1000),
       nets: rows.map((row) => Number(row.net_usd) || 0),
+      net5,
+      net5Total,
       cumulative,
       summary: payload.summary || {},
       reason: payload.reason || "No saved walk-forward report",
@@ -67,6 +76,12 @@
           width: 1.4,
           points: { show: true, size: 4 },
         },
+        {
+          label: "5x cost net",
+          stroke: "#ffbf69",
+          width: 1.2,
+          points: { show: true, size: 3 },
+        },
       ],
     };
   }
@@ -77,7 +92,7 @@
   }
 
   function csv(rows) {
-    const header = ["window", "IS", "OOS", "net", "PF", "trades"];
+    const header = ["window", "IS", "OOS", "net", "net_5x", "PF", "trades"];
     const lines = (rows || []).map((row, i) => {
       const is = [row.is_start, row.is_end].filter(Boolean).join(" -> ");
       const oos = [row.oos_start, row.oos_end].filter(Boolean).join(" -> ");
@@ -88,6 +103,7 @@
         is,
         oos,
         net,
+        Number.isFinite(Number(row.net_5x_usd)) ? Number(row.net_5x_usd).toFixed(2) : "",
         pf,
         row.trades === null || row.trades === undefined ? "" : row.trades,
       ].map(cell).join(",");
@@ -129,12 +145,14 @@
       const label = row.index === null || row.index === undefined ? number : Number(row.index) + 1;
       const oos = [row.oos_start, row.oos_end].filter(Boolean).join(" -> ");
       const net = Number(row.net_usd);
+      const net5 = Number.isFinite(Number(row.net_5x_usd)) ? Number(row.net_5x_usd) : null;
       const pf = row.pf === null || row.pf === undefined ? "—" : Number(row.pf).toFixed(3);
       const result = row.killed ? "killed" : row.passed === false || net < 0 ? "fail" : "pass";
       tr.append(
         cell(String(label)),
         cell(oos || "—"),
         cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        cell(net5 === null ? "—" : money.format(net5), net5 !== null && net5 < 0 ? "num neg" : "num pos"),
         cell(pf, "num"),
         cell(row.trades === null || row.trades === undefined ? "—" : String(row.trades), "num"),
         cell(result, result === "pass" ? "tag ok" : "tag bad"),
@@ -172,7 +190,7 @@
     const spec = options();
     // uPlot expects the bar path helper on each bar series.
     spec.series[1].paths = window.uPlot.paths.bars({ size: [0.62 * 86400, 8] });
-    const values = [data.labels, data.nets, data.cumulative];
+    const values = [data.labels, data.nets, data.cumulative, data.net5];
     if (!target._walkforwardChart) {
       target._walkforwardChart = new window.uPlot(spec, values, target);
     } else {
@@ -183,10 +201,13 @@
     }
     target.dataset.windows = String(data.rows.length);
     target.dataset.cumulative = String(data.cumulative[data.cumulative.length - 1]);
+    target.dataset.net5 = data.net5Total === null ? "" : String(data.net5Total);
+    target.dataset.series = String(spec.series.length);
     chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`
       + (data.total > data.rows.length ? ` · ${data.rows.length}/${data.total}` : "");
     sub.textContent =
       `OOS net ${money.format(data.summary.net_usd || 0)} · ` +
+      (data.net5Total === null ? "5x cost: no bill · " : `5x cost ${money.format(data.net5Total)} · `) +
       `${data.summary.killed_windows || 0} killed · ${data.source}`;
     return data;
   }

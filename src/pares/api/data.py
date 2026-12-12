@@ -192,6 +192,21 @@ class DashboardData:
                 pf = won / lost if lost else None
             if pf is not None and not math.isfinite(pf):
                 pf = None
+            # The report stores the cost bill per window. A 5x fee and
+            # slippage stress is the same trades at five times those costs;
+            # funding is signed and stays as reported. An old report without
+            # the bill is not guessed: the field stays null.
+            net_5x = None
+            try:
+                gross = float(window["gross_usd"])
+                fees = float(window["fees_usd"])
+                slippage = float(window["slippage_usd"])
+                funding = float(window["funding_usd"])
+                stressed = gross - 5.0 * (fees + slippage) + funding
+                if math.isfinite(stressed):
+                    net_5x = round(stressed, 2)
+            except (KeyError, TypeError, ValueError):
+                net_5x = None
             rows.append({
                 "index": index,
                 "is_start": window.get("is_start"),
@@ -199,6 +214,7 @@ class DashboardData:
                 "oos_start": window.get("oos_start"),
                 "oos_end": window.get("oos_end"),
                 "net_usd": net,
+                "net_5x_usd": net_5x,
                 "pf": round(pf, 4) if pf is not None else None,
                 "cumulative_usd": running,
                 "equity_usd": _finite(window.get("end_equity_usd")),

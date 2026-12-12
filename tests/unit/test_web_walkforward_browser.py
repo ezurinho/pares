@@ -67,8 +67,12 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'data-painted="1"' in dom
     assert 'data-windows="2"' in dom
     assert 'data-cumulative="100"' in dom
+    assert 'data-net5="-20"' in dom
+    assert 'data-series="4"' in dom
+    assert "Net 5x" in dom
     assert "1/2 pass" in dom
     assert "OOS net $100" in dom
+    assert "5x cost -$20" in dom
     assert 'id="walkforward-empty" hidden' in dom
     assert 'id="walkforward-chart" style="width:600px;height:150px"' in dom
     assert 'data-rows="2"' in dom
@@ -96,9 +100,9 @@ def test_the_export_button_downloads_a_csv_with_every_column() -> None:
 
     assert 'data-export-disabled="0"' in dom
     assert 'data-filename="pares-walkforward-2026-03-30.csv"' in dom
-    assert "window,IS,OOS,net,PF,trades" in dom
-    assert "1,2026-01-01 -&gt; 2026-01-30,2026-01-30 -&gt; 2026-02-28,120.50,1.800,4" in dom
-    assert "2,2026-01-31 -&gt; 2026-02-28,2026-02-28 -&gt; 2026-03-30,-20.50,0.600,2" in dom
+    assert "window,IS,OOS,net,net_5x,PF,trades" in dom
+    assert "1,2026-01-01 -&gt; 2026-01-30,2026-01-30 -&gt; 2026-02-28,120.50,42.50,1.800,4" in dom
+    assert "2,2026-01-31 -&gt; 2026-02-28,2026-02-28 -&gt; 2026-03-30,-20.50,-62.50,0.600,2" in dom
 
 
 def test_csv_quotes_a_field_with_a_comma_and_a_quote() -> None:

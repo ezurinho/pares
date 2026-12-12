@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.36 - 2026-12-12
+
+- Show the walk-forward result at 1x and 5x fee and slippage on the same chart, with a Net 5x table column and CSV field. An old report without a cost bill stays empty instead of inventing a number.
+
 ## 0.2.35 - 2026-12-12
 
 - The walk-forward panel has a table under the chart: one row per window with OOS dates, net, profit factor, trades and result. The browser test reads the table and its empty state.

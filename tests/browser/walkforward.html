@@ -26,7 +26,7 @@
     <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
       <table id="walkforward-table">
         <caption>Out-of-sample result for each window in the saved study</caption>
-        <thead><tr><th scope="col">Window</th><th scope="col">OOS dates</th><th scope="col" class="num">Net</th><th scope="col" class="num">PF</th><th scope="col" class="num">Trades</th><th scope="col">Result</th></tr></thead>
+        <thead><tr><th scope="col">Window</th><th scope="col">OOS dates</th><th scope="col" class="num">Net</th><th scope="col" class="num">Net 5x</th><th scope="col" class="num">PF</th><th scope="col" class="num">Trades</th><th scope="col">Result</th></tr></thead>
         <tbody id="walkforward-rows"></tbody>
       </table>
     </div>
@@ -38,8 +38,8 @@
     const params = new URLSearchParams(location.search);
     const mode = params.get("case") || "data";
     const windows = [
-      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, pf: 1.8, trades: 4 },
-      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, pf: 0.6, trades: 2 },
+      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, net_5x_usd: 42.5, pf: 1.8, trades: 4 },
+      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
     ];
     if (mode === "escape") windows[0].oos_start = '2026-01-30, "x"';
     if (mode === "filter") {
