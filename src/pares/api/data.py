@@ -139,7 +139,7 @@ class DashboardData:
     # -- walk-forward report ----------------------------------------------
     def walkforward(self) -> dict:
         """Per-window OOS result from the newest saved walk-forward study."""
-        empty = {"available": False, "windows": [], "summary": None}
+        empty = {"available": False, "windows": [], "summary": None, "cost_by_symbol": []}
         directory = self.cfg.reports_dir
         if not directory.is_dir():
             return {**empty, "reason": "no reports directory"}
@@ -159,6 +159,10 @@ class DashboardData:
         # to invent a PF from the net result.
         wins: dict[object, float] = {}
         losses: dict[object, float] = {}
+        # A pair trade has two legs. The report gives one cost bill for the
+        # trade, so each leg carries half of fees, slippage and funding. This
+        # is attribution for the panel, not a second cost model.
+        by_symbol: dict[str, dict[str, float]] = {}
         for trade in report.get("trades") or []:
             if not isinstance(trade, dict):
                 continue
@@ -170,6 +174,43 @@ class DashboardData:
                 continue
             bucket = wins if net > 0 else losses
             bucket[trade.get("window")] = bucket.get(trade.get("window"), 0.0) + abs(net)
+            symbols = [str(trade.get(key) or "").strip().upper() for key in ("a", "b")]
+            symbols = [symbol for symbol in symbols if symbol]
+            if not symbols:
+                continue
+            values = []
+            for key in ("fees_usd", "slippage_usd", "funding_usd"):
+                try:
+                    value = float(trade.get(key) or 0.0)
+                except (TypeError, ValueError):
+                    value = 0.0
+                values.append(value if math.isfinite(value) else 0.0)
+            share = 1.0 / len(symbols)
+            for symbol in dict.fromkeys(symbols):
+                row = by_symbol.setdefault(
+                    symbol,
+                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0},
+                )
+                row["fees"] += values[0] * share
+                row["slippage"] += values[1] * share
+                row["funding"] += values[2] * share
+                row["legs"] += 1
+        costs = []
+        for symbol, row in by_symbol.items():
+            cost = row["fees"] + row["slippage"] - row["funding"]
+            costs.append({
+                "symbol": symbol,
+                "legs": int(row["legs"]),
+                "fees_usd": round(row["fees"], 2),
+                "slippage_usd": round(row["slippage"], 2),
+                "funding_usd": round(row["funding"], 2),
+                "cost_usd": round(cost, 2),
+            })
+        costs.sort(key=lambda row: (-row["cost_usd"], row["symbol"]))
+        total_cost = round(sum(row["cost_usd"] for row in costs), 2)
+        for row in costs:
+            row["share"] = (round(row["cost_usd"] / total_cost, 4)
+                            if total_cost > 0 else None)
         rows = []
         running = 0.0
         for window in windows:
@@ -233,8 +274,11 @@ class DashboardData:
                 "net_usd": round(running, 2),
                 "passed_windows": sum(1 for row in rows if row["passed"]),
                 "killed_windows": sum(1 for row in rows if row["killed"]),
+                "cost_usd": total_cost,
+                "symbols": len(costs),
             },
             "windows": rows,
+            "cost_by_symbol": costs,
         }
 
     # -- saved reports ----------------------------------------------------

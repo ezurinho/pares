@@ -84,6 +84,12 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "0.600" in dom
     assert ">pass<" in dom
     assert ">fail<" in dom
+    assert 'data-rows="3"' in dom
+    assert "Cost by symbol" in dom
+    assert ">BTC<" in dom
+    assert "$15" in dom
+    assert "50.0%" in dom
+    assert "width: 50%;" in dom
 
 
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:

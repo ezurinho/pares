@@ -39,6 +39,7 @@
       net5,
       net5Total,
       cumulative,
+      costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
       summary: payload.summary || {},
       reason: payload.reason || "No saved walk-forward report",
       source: payload.source || "",
@@ -161,6 +162,45 @@
     }
   }
 
+  function paintCostTable(doc, data, money) {
+    const wrap = doc.querySelector("#walkforward-cost-scroll");
+    const body = doc.querySelector("#walkforward-cost-rows");
+    if (!wrap || !body) return;
+    const rows = data.costs || [];
+    wrap.hidden = rows.length === 0;
+    body.replaceChildren();
+    body.dataset.rows = String(rows.length);
+    const cell = (text, cls) => {
+      const td = doc.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      return td;
+    };
+    for (const row of rows) {
+      const tr = doc.createElement("tr");
+      const cost = Number(row.cost_usd);
+      const share = row.share === null || row.share === undefined ? null : Number(row.share);
+      const shareCell = doc.createElement("td");
+      shareCell.className = "share";
+      const bar = doc.createElement("i");
+      bar.className = "cost-share";
+      const fill = doc.createElement("span");
+      fill.style.width = share === null ? "0%" : `${Math.max(0, Math.min(100, share * 100)).toFixed(1)}%`;
+      bar.append(fill);
+      shareCell.append(bar, doc.createTextNode(share === null ? "—" : `${(share * 100).toFixed(1)}%`));
+      tr.append(
+        cell(String(row.symbol || "—")),
+        cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
+        cell(money.format(Number(row.fees_usd) || 0), "num"),
+        cell(money.format(Number(row.slippage_usd) || 0), "num"),
+        cell(money.format(Number(row.funding_usd) || 0), "num"),
+        cell(Number.isFinite(cost) ? money.format(cost) : "—", cost < 0 ? "num neg" : "num"),
+        shareCell,
+      );
+      body.append(tr);
+    }
+  }
+
   function paint(doc, payload, money) {
     const query = (selector) => doc.querySelector(selector);
     const panel = query("#walkforward-panel");
@@ -172,6 +212,7 @@
     const data = view(payload, limit ? limit.value : "all");
     if (limit) limit.onchange = () => paint(doc, payload, money);
     paintTable(doc, data, money);
+    paintCostTable(doc, data, money);
     const exportBtn = query("#walkforward-export");
     if (exportBtn) {
       exportBtn.disabled = !data.hasData;
@@ -208,9 +249,10 @@
     sub.textContent =
       `OOS net ${money.format(data.summary.net_usd || 0)} · ` +
       (data.net5Total === null ? "5x cost: no bill · " : `5x cost ${money.format(data.net5Total)} · `) +
+      `cost ${money.format(data.summary.cost_usd || 0)} · ` +
       `${data.summary.killed_windows || 0} killed · ${data.source}`;
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paintCostTable, paint };
 })();

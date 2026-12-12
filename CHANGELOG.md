@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.37 - 2026-12-12
+
+- Split the walk-forward cost bill by symbol: fees, slippage, funding, total cost and share. Each pair trade gives half of its bill to each leg. The table stays empty when the report has no trade legs, instead of inventing a split.
+
 ## 0.2.36 - 2026-12-12
 
 - Show the walk-forward result at 1x and 5x fee and slippage on the same chart, with a Net 5x table column and CSV field. An old report without a cost bill stays empty instead of inventing a number.
